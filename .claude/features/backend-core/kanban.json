@@ -16,12 +16,21 @@
             "Add one smoke test that imports the app package",
             "Commit the change with a scoped build(backend): scaffold uv project with ruff and pytest message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Created branch backend-core/text-prep from main.",
+            "Installed uv 0.13.15 with Homebrew first (added: uv was missing; maintainer ran it).",
+            "Wrote backend/pyproject.toml by hand instead of uv init (amended: uv init adds a hello-world main.py and README this project doesn't want); pinned Python 3.12 via .python-version and requires-python.",
+            "Added runtime and dev dependencies with uv add; uv.lock committed.",
+            "Configured ruff (line length 100, lint rule sets E/F/W/I/B/UP/SIM/ASYNC/RUF) and pytest (asyncio_mode=auto, pythonpath='.').",
+            "Smoke test written first and failed at collection (no app package), then passed once app/__init__.py existed.",
+            "Added .env.example (fake on by default, optional local key, STORE_DIR) and extended the root .gitignore (secrets, Python, Android, .DS_Store).",
+            "Checks: pytest 1 passed, ruff check and ruff format --check clean."
+        ],
         "commit": null,
         "verify": [
             "host-test"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-13"
     },
     {
