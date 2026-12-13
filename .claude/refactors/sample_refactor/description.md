@@ -1,0 +1,6 @@
+[//]: # (Describe the refactoring task here. Include:)
+[//]: # (- What needs to be refactored, e.g. class name, module, package)
+[//]: # (- Why it needs refactoring, e.g. too coupled, hard to test, violates clean architecture, too complex)
+[//]: # (- Success criteria: how will you know when the refactor is done?)
+[//]: # (- What is explicitly out of scope, i.e. what should NOT change)
+[//]: # (- Whether tests should accompany the refactor)

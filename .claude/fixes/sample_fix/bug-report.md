@@ -1,0 +1,7 @@
+[//]: # (Describe the bug here. Include:)
+[//]: # (- What is happening vs what should happen)
+[//]: # (- Steps to reproduce)
+[//]: # (- Which build variant/environment it occurs in, e.g. debug/release/prod)
+[//]: # (- How frequently it occurs, e.g. always / intermittent)
+[//]: # (- Affected screen or feature area)
+[//]: # (- Any relevant logs, crash reports, or Bugsee recordings)
