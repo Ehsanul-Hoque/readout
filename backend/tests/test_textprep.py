@@ -34,3 +34,47 @@ def test_markdown_syntax_is_not_spoken(written: str, spoken: str) -> None:
 )
 def test_plain_text_is_unchanged(plain: str) -> None:
     assert prepare_text(plain) == plain
+
+
+@pytest.mark.parametrize(
+    ("written", "spoken"),
+    [
+        pytest.param(
+            "Intro:\n\n```python\nfor i in range(3):\n    print(i)\n```\n\nAfter.",
+            "Intro:\n\nCode sample skipped.\n\nAfter.",
+            id="fenced-with-language",
+        ),
+        pytest.param("```\nx = 1\n```", "Code sample skipped.", id="fenced-no-language"),
+        pytest.param("~~~\nx = 1\n~~~", "Code sample skipped.", id="tilde-fence"),
+        pytest.param(
+            "```\n# not a heading\n- not a list\n```",
+            "Code sample skipped.",
+            id="markdown-inside-fence-ignored",
+        ),
+        pytest.param("Start\n\n```js\nunclosed()", "Start\n\nCode sample skipped.", id="unclosed"),
+    ],
+)
+def test_code_blocks_become_a_spoken_placeholder(written: str, spoken: str) -> None:
+    assert prepare_text(written) == spoken
+
+
+@pytest.mark.parametrize(
+    ("written", "spoken"),
+    [
+        pytest.param("Set `max_size` first", "Set max size first", id="snake-case"),
+        pytest.param("Call `client.stream` now", "Call client dot stream now", id="dotted"),
+        pytest.param("Then `run()` it", "Then run it", id="call-parens-dropped"),
+        pytest.param("Python calls `__init__`", "Python calls dunder init", id="dunder"),
+        pytest.param("Check `x == 1` later", "Check x == 1 later", id="expression-unquoted"),
+        pytest.param(
+            "Set `timeout = 2.5` seconds",
+            "Set timeout = 2.5 seconds",
+            id="expression-keeps-decimal",
+        ),
+        pytest.param(
+            "Use `MAX_SIZE` and `obj.method()`", "Use MAX SIZE and obj dot method", id="two-spans"
+        ),
+    ],
+)
+def test_inline_code_reads_naturally_without_backticks(written: str, spoken: str) -> None:
+    assert prepare_text(written) == spoken

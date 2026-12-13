@@ -84,14 +84,15 @@
             "Single * and _ only count as emphasis at word edges, so snake_case and `2 * 3` are untouched (added: a case the plan didn't name).",
             "Mutation-checked 6 ways (drop link, drop image, naive italic, unanchored list marker, no blank-line collapse, blank lines squashed); each broke its target case. Details in progress.md.",
             "Set asyncio_default_fixture_loop_scope in pyproject to silence a pytest-asyncio deprecation warning (added).",
-            "Checks: pytest 16 passed, ruff check and format clean."
+            "Checks: pytest 16 passed, ruff check and format clean.",
+            "Committed feat(textprep): add rule pipeline and markdown stripping."
         ],
-        "commit": null,
+        "commit": "90d5ddb",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-13"
     },
     {
@@ -107,13 +108,20 @@
             "Mutation-check: swap the rule order and confirm a test fails",
             "Commit the change with a scoped feat(textprep): speak code blocks and inline code naturally message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Stubbed replace_code_blocks and speak_inline_code (identity), put them before strip_markdown in RULES, and wrote 11 table cases; RED: all 11 failed on assertions.",
+            "GREEN slice 1: fenced blocks (``` or ~~~, any language tag) become 'Code sample skipped.'; an unclosed fence runs to the end of the text (added: the plan didn't name it).",
+            "GREEN slice 2: inline code drops its backticks. Identifiers are spoken: _ becomes a space, . becomes 'dot', trailing () is dropped, and __name__ becomes 'dunder name' (added: makes Python read naturally, and makes the rule order observable). Non-identifiers such as `x == 1` are left for later rules.",
+            "Mutation run 1: markdown-before-code, no end-of-text close and keep-parens were caught. Inline-before-fences survived: the order between the two code rules can't matter (the inline regex excludes newlines and backticks), so the comment now names only the order that matters. The identifier guard survived: added an `expression-keeps-decimal` case, then it was caught.",
+            "Amended: the plan's single 'swap the rule order' mutation became two order mutations, because only one of the two orders is load-bearing.",
+            "Checks: pytest 28 passed, ruff check and format clean."
+        ],
         "commit": null,
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-13"
     },
     {

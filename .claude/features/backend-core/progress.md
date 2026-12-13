@@ -21,3 +21,16 @@
   - Blank-line collapse removed: `horizontal-rule` failed.
   - Blank lines squashed to one newline: `paragraphs-kept` and `horizontal-rule` failed.
 - Notes for next developer: rules are plain regexes, not a Markdown parser. That's deliberate: the input is pasted prose, and a parser would add a dependency and hide the rules from a reader. Code fences and inline code are not handled yet (TASK-004), and the code rules must run before `strip_markdown`, because emphasis and list rules would mangle code. `_tidy_whitespace` is private; later rules can call it if they leave gaps.
+
+## [2026-12-14 12:00] TASK-004: code blocks and inline code
+- What changed: two new rules run before `strip_markdown`.
+  - `replace_code_blocks`: fenced blocks (``` or ~~~, with or without a language, unclosed to the end of the text) become "Code sample skipped.".
+  - `speak_inline_code`: drops backticks and speaks identifiers. `max_size` becomes "max size", `client.stream` becomes "client dot stream", `run()` becomes "run", and `__init__` becomes "dunder init". Expressions like `x == 1` or `timeout = 2.5` keep their text for the math and number rules.
+- Files modified: `backend/app/textprep.py`, `backend/tests/test_textprep.py`.
+- Mutation results (each restored afterwards):
+  - Markdown rules before the code rules: `dunder` failed (the bold rule eats `__init__`).
+  - No end-of-text close for fences: `unclosed` failed.
+  - Keeping the `()`: `call-parens-dropped` and `two-spans` failed.
+  - Identifier guard removed: survived at first, because no case exercised it. Added `expression-keeps-decimal` and it then failed (`2.5` would become "2 dot 5").
+  - Inline-code rule before the fence rule: survived. That's correct, not a test gap: the inline regex `` `([^`\n]+)` `` can't match across a fence, so only "code before Markdown" is load-bearing, and the code comment now says exactly that.
+- Notes for next developer: "dunder" is the community spoken form for Python magic names. Identifier speech only covers ASCII-style identifiers (`[A-Za-z_][\w.]*`, optional `()`). The math rule (TASK-006) will speak operators inside kept expressions, and the number rule (TASK-007) the decimals.

@@ -47,7 +47,41 @@ def _tidy_whitespace(text: str) -> str:
     return text.strip()
 
 
-RULES: list[Rule] = [strip_markdown]
+# A fence of 3+ backticks or tildes, up to a matching closing fence or the end of the text.
+_CODE_BLOCK = re.compile(
+    r"^ {0,3}(`{3,}|~{3,})[^\n]*\n.*?(?:^ {0,3}\1[ \t]*$|\Z)", re.MULTILINE | re.DOTALL
+)
+CODE_BLOCK_PLACEHOLDER = "Code sample skipped."
+
+
+def replace_code_blocks(text: str) -> str:
+    """Replace fenced code blocks with a short spoken placeholder; code read aloud is noise."""
+    return _CODE_BLOCK.sub(CODE_BLOCK_PLACEHOLDER, text)
+
+
+_INLINE_CODE = re.compile(r"`([^`\n]+)`")
+_IDENTIFIER = re.compile(r"[A-Za-z_][\w.]*(?:\(\))?")
+_DUNDER = re.compile(r"__(\w+?)__")
+
+
+def speak_inline_code(text: str) -> str:
+    """Drop backticks; read identifiers the way a person says them aloud."""
+    return _INLINE_CODE.sub(lambda m: _speak_identifier(m.group(1)), text)
+
+
+def _speak_identifier(code: str) -> str:
+    # Anything that isn't a plain identifier (e.g. `x == 1`) is left for later rules.
+    if not _IDENTIFIER.fullmatch(code):
+        return code
+    code = code.removesuffix("()")
+    if dunder := _DUNDER.fullmatch(code):
+        return f"dunder {dunder.group(1)}"
+    words = code.replace(".", " dot ").replace("_", " ")
+    return " ".join(words.split())
+
+
+# Code rules run before strip_markdown, whose emphasis rule would turn `__init__` into "init".
+RULES: list[Rule] = [replace_code_blocks, speak_inline_code, strip_markdown]
 
 
 def prepare_text(text: str) -> str:
