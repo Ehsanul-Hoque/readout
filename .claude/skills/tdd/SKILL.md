@@ -121,6 +121,22 @@ After all tests pass, look for [refactor candidates](refactoring.md):
 
 **Never refactor while RED.** Get to GREEN first.
 
+## Mutation Check
+
+After GREEN, prove the tests discriminate: break the code on purpose and confirm a test fails. Don't do it
+with ad-hoc edits; write a spec and run `.claude/scripts/mutate.py`, which places each mutation by line
+and anchor, runs pytest, restores every file and proves the restore byte for byte:
+
+```
+python3 -I .claude/scripts/mutate.py .claude/features/<feature>/mutations/<ITEM-ID>.json --dry-run
+python3 -I .claude/scripts/mutate.py .claude/features/<feature>/mutations/<ITEM-ID>.json
+```
+
+Keep the spec in the feature's `mutations/` folder, named after the kanban item, so the evidence stays
+with the work. A mutation that SURVIVES is either a missing test (add the case, run again) or a change
+that genuinely can't matter (say why in progress.md and in the code comment, if one claims otherwise).
+Every case that passed against the stub must be broken by at least one mutation.
+
 ## Checklist Per Cycle
 
 ```
