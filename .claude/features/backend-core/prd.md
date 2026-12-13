@@ -177,13 +177,13 @@ In the `api` variant only rule 1 (and code-block removal) runs, and ElevenLabs n
 ## Out of Scope
 
 - `R2Store`, the Dockerfile, Cloud Run, Secret Manager, Workload Identity Federation and deploy CI (hosting feature).
-- The GitHub Actions test workflow (hosting/CI feature).
 - Everything Android, including the confirm sheet and the privacy copy UI. The backend README privacy note is in scope only as a draft paragraph.
 - Word or paragraph timing (with-timestamps endpoint), offline download, LLM text preparation, analytics collection for the A/B test, user accounts.
 - Multi-instance coordination (distributed rate limits or dedupe): the service runs as one instance by design.
 
 ## Further Notes
 
+- **Delivery in four cycles**, each on its own branch `backend-core/<cycle>` with its own PR and review item: 1) `text-prep` (scaffold, CI, rules, chunking, variants); 2) `store-client` (cache key, settings, DiskStore, ElevenLabs clients); 3) `api` (endpoints, streaming tee, dedupe, disconnect); 4) `hardening` (`/me`, rate limits, logging, README, real-API check, A/B flag). The minimal GitHub Actions workflow (ruff + pytest on PRs) is in scope, in cycle 1, so every PR shows a check; the deploy workflow stays in the hosting feature.
 - The working method: Claude implements item by item, test-first; the author reviews and commits every item. The final kanban item runs the `readout-code-reviewer` agent.
 - Cut order if time runs short: the A/B flag (`/config` and the `api` variant) goes first. Keep it in the last implementation items so it can be dropped without touching others.
 - Keep the code scannable: no extra layers, no abstraction with one implementation except the two the design names (`AudioStore`, `ElevenLabsClient`), which exist for the fake and for R2.

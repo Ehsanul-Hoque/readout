@@ -1,2 +1,696 @@
 [
+    {
+        "id": "TASK-001",
+        "category": "task",
+        "priority": 1,
+        "cycle": "text-prep",
+        "depends_on": null,
+        "description": "Scaffold the backend/ Python project with uv, ruff and pytest so an empty test suite runs green.",
+        "steps": [
+            "Create branch backend-core/text-prep from main",
+            "uv init backend/ for Python 3.12 with an app/ package and a tests/ folder",
+            "Add dependencies: fastapi, uvicorn, pydantic, pydantic-settings, httpx, num2words; dev: pytest, pytest-asyncio, respx, ruff",
+            "Configure ruff (lint + format, line length 100) and pytest (asyncio_mode=auto) in pyproject.toml",
+            "Add .env.example (ELEVENLABS_FAKE=1, optional ELEVENLABS_KEY, STORE_DIR) with comments; never a real key",
+            "Extend the root .gitignore: .env, .venv/, __pycache__/, .pytest_cache/, .ruff_cache/, backend/.audio-cache/, plus Android ones for later (build/, .gradle/, local.properties, *.jks, *.keystore)",
+            "Add one smoke test that imports the app package",
+            "Commit the change with a scoped build(backend): scaffold uv project with ruff and pytest message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test"
+        ],
+        "status": "todo",
+        "created": "2026-12-13"
+    },
+    {
+        "id": "TASK-002",
+        "category": "task",
+        "priority": 2,
+        "cycle": "text-prep",
+        "depends_on": "TASK-001",
+        "description": "Add a GitHub Actions workflow that runs ruff and pytest for backend/ on every PR and push to main.",
+        "steps": [
+            "Create .github/workflows/backend.yml triggered on pull_request and push to main, filtered to backend/** and the workflow file",
+            "Use astral-sh/setup-uv with caching, uv sync --locked, then ruff check, ruff format --check, pytest",
+            "Run the same three commands locally to confirm they pass",
+            "Commit the change with a scoped ci(backend): run ruff and pytest on PRs message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test"
+        ],
+        "status": "todo",
+        "created": "2026-12-13"
+    },
+    {
+        "id": "TASK-003",
+        "category": "task",
+        "priority": 3,
+        "cycle": "text-prep",
+        "depends_on": "TASK-001",
+        "description": "Add the text-preparation pipeline (ordered list of pure rules) with the Markdown-stripping rule.",
+        "steps": [
+            "Write table-driven tests first: headings, emphasis, list markers, blockquotes, links become link text, images dropped, plain text unchanged",
+            "Implement the textprep module: a Rule type (str -> str), an ordered RULES list, and a prepare_text(text) entry that applies them",
+            "Implement the strip_markdown rule to pass the tests",
+            "Mutation-check: remove the link rule and the image rule in turn and confirm tests fail",
+            "Commit the change with a scoped feat(textprep): add rule pipeline and markdown stripping message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "status": "todo",
+        "created": "2026-12-13"
+    },
+    {
+        "id": "TASK-004",
+        "category": "task",
+        "priority": 4,
+        "cycle": "text-prep",
+        "depends_on": "TASK-003",
+        "description": "Add the code rules: fenced code blocks become a spoken placeholder, inline code becomes a readable identifier.",
+        "steps": [
+            "Write table-driven tests: fenced block (with and without language) becomes 'Code sample skipped.', inline `snake_case` and `obj.method` read naturally, backticks never spoken",
+            "Implement both rules and place them before markdown stripping in RULES (order matters: fences must not be mangled first)",
+            "Mutation-check: swap the rule order and confirm a test fails",
+            "Commit the change with a scoped feat(textprep): speak code blocks and inline code naturally message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "status": "todo",
+        "created": "2026-12-13"
+    },
+    {
+        "id": "TASK-005",
+        "category": "task",
+        "priority": 5,
+        "cycle": "text-prep",
+        "depends_on": "TASK-003",
+        "description": "Add the URL rule: bare URLs are read as their domain name.",
+        "steps": [
+            "Write table-driven tests: https URL with path becomes 'github dot com'-style domain text, www prefix dropped, URL inside a sentence keeps the sentence, markdown link text is not affected",
+            "Implement the rule and add it to RULES after markdown stripping",
+            "Mutation-check: keep the path and confirm tests fail",
+            "Commit the change with a scoped feat(textprep): read bare URLs as their domain message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "status": "todo",
+        "created": "2026-12-13"
+    },
+    {
+        "id": "TASK-006",
+        "category": "task",
+        "priority": 6,
+        "cycle": "text-prep",
+        "depends_on": "TASK-003",
+        "description": "Add the math and symbol rule: Big-O, powers and common operators are read as words.",
+        "steps": [
+            "Write table-driven tests: O(n) -> 'O of n', O(n log n), O(1), n^2 -> 'n squared', n^3, ==, !=, <=, >=, ->, the arrow character, %, &",
+            "Implement as a lookup table plus a Big-O regex; add it to RULES",
+            "Mutation-check: drop one table entry and confirm its row fails",
+            "Commit the change with a scoped feat(textprep): read big-O and math symbols aloud message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "status": "todo",
+        "created": "2026-12-13"
+    },
+    {
+        "id": "TASK-007",
+        "category": "task",
+        "priority": 7,
+        "cycle": "text-prep",
+        "depends_on": [
+            "TASK-005",
+            "TASK-006"
+        ],
+        "description": "Add the number rule: numbers become words via num2words, with years, decimals and ordinals handled and version strings protected.",
+        "steps": [
+            "Write table-driven tests: 42, 1,234, 3.14, 1999 and 2026 read as years, 1st/2nd/21st as ordinals, 50% after the symbol rule, v2.5 and 1.2.3 stay readable and are not turned into one long number",
+            "Implement the rule last in RULES so URL, math and version handling run first",
+            "Mutation-check: disable year handling and the version guard in turn and confirm tests fail",
+            "Commit the change with a scoped feat(textprep): spell out numbers, years and ordinals message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "status": "todo",
+        "created": "2026-12-13"
+    },
+    {
+        "id": "TASK-008",
+        "category": "task",
+        "priority": 8,
+        "cycle": "text-prep",
+        "depends_on": "TASK-007",
+        "description": "Add chunking: split prepared documents into paragraph chunks with source and spoken text, merge short ones, split long ones, and cap document length.",
+        "steps": [
+            "Write tests: blank-line paragraphs become chunks; a paragraph under ~200 chars merges into the next; one over ~800 chars splits at sentence ends; each chunk keeps its source text and spoken text; neighbours' spoken text is available per chunk; empty text and text over 10,000 chars raise typed errors; editing one paragraph leaves the other chunks' spoken text identical",
+            "Implement chunk_document(text) returning a list of Chunk models (index, source_text, spoken_text, previous_text, next_text), with thresholds as named constants",
+            "Mutation-check: break the merge threshold and the sentence split and confirm tests fail",
+            "Commit the change with a scoped feat(textprep): chunk documents by paragraph message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "status": "todo",
+        "created": "2026-12-13"
+    },
+    {
+        "id": "TASK-009",
+        "category": "task",
+        "priority": 9,
+        "cycle": "text-prep",
+        "depends_on": "TASK-008",
+        "description": "Add text-prep variants and versioning: the rules variant runs every rule, the api variant runs only markdown and code removal, and each has its own prep_version.",
+        "steps": [
+            "Write tests: prepare_document(text, variant='rules') applies all rules; variant='api' leaves numbers and symbols for ElevenLabs but still strips markdown and code; prep_version differs per variant (e.g. 'rules-1', 'api-1')",
+            "Implement the Variant enum, PREP_VERSION per variant, and prepare_document(text, variant) as the module's single public entry point",
+            "Mutation-check: make the api variant run all rules and confirm a test fails",
+            "Commit the change with a scoped feat(textprep): add rules and api prep variants message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "status": "todo",
+        "created": "2026-12-13"
+    },
+    {
+        "id": "REVIEW-001",
+        "category": "review",
+        "priority": 10,
+        "cycle": "text-prep",
+        "depends_on": [
+            "TASK-002",
+            "TASK-004",
+            "TASK-009"
+        ],
+        "description": "Review cycle 1 (text-prep) with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
+        "steps": [
+            "Run the full backend checks: uv run ruff check, uv run ruff format --check, uv run pytest",
+            "Dispatch the readout-code-reviewer subagent with the folder .claude/features/backend-core/, base ref = the commit before this cycle's first commit, and tell it to write review-report-text-prep.md (not review-report.md) so earlier cycles' reports survive",
+            "Report the verdict; for BLOCKED, add FIX items (found_in this review id) and finish them before closing the cycle",
+            "Run validate_kanban.py with --repo . to prove every commit SHA in this cycle exists",
+            "Maintainer pushes branch backend-core/text-prep, opens a PR to main, waits for the backend CI check, and merges",
+            "No commit from this item unless the reviewer's working-tree fixes need one: suggest a scoped fix(backend): ... commit message for the maintainer"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "review"
+        ],
+        "status": "todo",
+        "created": "2026-12-13"
+    },
+    {
+        "id": "TASK-010",
+        "category": "task",
+        "priority": 11,
+        "cycle": "store-client",
+        "depends_on": "REVIEW-001",
+        "description": "Add the cache identity function: a 16-hex sha256 of spoken text, voice, model, voice settings and prep version.",
+        "steps": [
+            "Create branch backend-core/store-client from main (after the text-prep PR is merged)",
+            "Write tests: same inputs give the same key; changing each component changes it; neighbour text and playback speed are not inputs; key is 16 lowercase hex chars",
+            "Implement chunk_key(...) over a canonical JSON serialization, with a comment on why neighbours and speed are excluded",
+            "Mutation-check: drop voice_id from the serialization and confirm a test fails",
+            "Commit the change with a scoped feat(cache): add content-hash chunk key message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "status": "todo",
+        "created": "2026-12-13"
+    },
+    {
+        "id": "TASK-011",
+        "category": "task",
+        "priority": 12,
+        "cycle": "store-client",
+        "depends_on": "REVIEW-001",
+        "description": "Add typed settings with pydantic-settings: store directory, fake switch (default on), optional local key fallback, rate-limit values.",
+        "steps": [
+            "Write tests: defaults (fake on, local store dir), env overrides, ELEVENLABS_KEY optional and never shown in repr",
+            "Implement Settings with SecretStr for the key",
+            "Commit the change with a scoped feat(config): add typed settings message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test"
+        ],
+        "status": "todo",
+        "created": "2026-12-13"
+    },
+    {
+        "id": "TASK-012",
+        "category": "task",
+        "priority": 13,
+        "cycle": "store-client",
+        "depends_on": "TASK-010",
+        "description": "Add the AudioStore protocol and DiskStore: chunk specs, audio existence, whole and range reads, and atomic audio writes.",
+        "steps": [
+            "Write tests against DiskStore on tmp_path: spec round trip; has_audio false then true; full read; byte-range read; a write that is aborted (exception mid-way) leaves no audio and no temp file visible as audio",
+            "Define the ChunkSpec model (spoken text, voice, model, settings, prep version, previous/next text) and the AudioStore protocol",
+            "Implement DiskStore with temp-file-then-rename commits",
+            "Mutation-check: write directly to the final path and confirm the abort test fails",
+            "Commit the change with a scoped feat(store): add AudioStore protocol and DiskStore message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "status": "todo",
+        "created": "2026-12-13"
+    },
+    {
+        "id": "TASK-013",
+        "category": "task",
+        "priority": 14,
+        "cycle": "store-client",
+        "depends_on": "TASK-012",
+        "description": "Add the ElevenLabsClient protocol, typed upstream errors, and FakeElevenLabs that streams a bundled short MP3 in timed pieces and counts calls.",
+        "steps": [
+            "Add a tiny valid MP3 test asset (a second or two, generated locally; record how in progress.md)",
+            "Write tests: the fake yields several pieces that concatenate to the asset; call count increments per stream; a configurable failure mode raises a typed error mid-stream; subscription returns fixed numbers",
+            "Define the protocol (stream_speech(spec, key) -> async iterator of bytes; subscription(key)) and errors (InvalidKey, OutOfCredits, RateLimited, UpstreamError)",
+            "Implement FakeElevenLabs",
+            "Commit the change with a scoped feat(eleven): add client protocol and fake client message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "status": "todo",
+        "created": "2026-12-13"
+    },
+    {
+        "id": "TASK-014",
+        "category": "task",
+        "priority": 15,
+        "cycle": "store-client",
+        "depends_on": "TASK-013",
+        "description": "Add HttpElevenLabs: async httpx streaming against the TTS stream endpoint and the subscription endpoint, with upstream errors mapped to typed errors.",
+        "steps": [
+            "Write respx tests: request goes to /v1/text-to-speech/{voice_id}/stream with output_format=mp3_44100_128; xi-api-key header carries the key; body has model_id eleven_multilingual_v2, previous_text, next_text, apply_text_normalization; streamed body is yielded in pieces; 401, 402/quota and 429 map to the typed errors; subscription maps remaining credits and reset date, and a permission error maps to 'valid, credits unknown'",
+            "Implement HttpElevenLabs with one shared AsyncClient and sensible timeouts",
+            "Mutation-check: drop previous_text from the body and break one error mapping; confirm tests fail",
+            "Commit the change with a scoped feat(eleven): add streaming HTTP client message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "status": "todo",
+        "created": "2026-12-13"
+    },
+    {
+        "id": "REVIEW-002",
+        "category": "review",
+        "priority": 16,
+        "cycle": "store-client",
+        "depends_on": [
+            "TASK-011",
+            "TASK-014"
+        ],
+        "description": "Review cycle 2 (store-client) with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
+        "steps": [
+            "Run the full backend checks: uv run ruff check, uv run ruff format --check, uv run pytest",
+            "Dispatch the readout-code-reviewer subagent with the folder .claude/features/backend-core/, base ref = the commit before this cycle's first commit, and tell it to write review-report-store-client.md (not review-report.md) so earlier cycles' reports survive",
+            "Report the verdict; for BLOCKED, add FIX items (found_in this review id) and finish them before closing the cycle",
+            "Run validate_kanban.py with --repo . to prove every commit SHA in this cycle exists",
+            "Maintainer pushes branch backend-core/store-client, opens a PR to main, waits for the backend CI check, and merges",
+            "No commit from this item unless the reviewer's working-tree fixes need one: suggest a scoped fix(backend): ... commit message for the maintainer"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "review"
+        ],
+        "status": "todo",
+        "created": "2026-12-13"
+    },
+    {
+        "id": "TASK-015",
+        "category": "task",
+        "priority": 17,
+        "cycle": "api",
+        "depends_on": "REVIEW-002",
+        "description": "Add the FastAPI app factory with injected settings, store and client, plus GET /healthz and GET /v1/voices.",
+        "steps": [
+            "Create branch backend-core/api from main (after the store-client PR is merged)",
+            "Write httpx AsyncClient tests: /healthz returns 200; /v1/voices returns the four voices (Brian, Eric, Daniel, George) with id, name, description",
+            "Implement create_app(settings, store, eleven) and a module-level app for uvicorn that picks FakeElevenLabs or HttpElevenLabs from settings",
+            "Add the shared test fixture (app with fake client and DiskStore on tmp_path)",
+            "Commit the change with a scoped feat(api): add app factory, health and voices message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test"
+        ],
+        "status": "todo",
+        "created": "2026-12-13"
+    },
+    {
+        "id": "TASK-016",
+        "category": "task",
+        "priority": 18,
+        "cycle": "api",
+        "depends_on": [
+            "TASK-009",
+            "TASK-010",
+            "TASK-015"
+        ],
+        "description": "Add POST /v1/documents: prepare and chunk the text, write chunk specs, and return the manifest with cached flags and the credit estimate, spending nothing.",
+        "steps": [
+            "Write tests: manifest fields (prep_version, variant, model_id, estimated_credits, chunks with index, hash, source_text, spoken_text, chars, cached, url); estimate counts only uncached chunks; specs are written to the store; fake client call count stays 0; 400 empty text, 413 over 10,000 chars, 422 unknown voice, 401 missing key header",
+            "Implement request/response Pydantic models and the route (variant defaults to rules until the A/B item)",
+            "Mutation-check: count cached chunks in the estimate and confirm a test fails",
+            "Commit the change with a scoped feat(api): add document manifest endpoint message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "status": "todo",
+        "created": "2026-12-13"
+    },
+    {
+        "id": "TASK-017",
+        "category": "task",
+        "priority": 19,
+        "cycle": "api",
+        "depends_on": "TASK-016",
+        "description": "Add the chunk service and GET /v1/chunks/{hash}.mp3 for hits, unknown hashes and keyless misses.",
+        "steps": [
+            "Write tests: a hit returns 200 audio/mpeg with X-Readout-Cache: hit and X-Readout-Credits: 0 and needs no key; a Range request on a hit returns 206 with the right bytes; unknown hash returns 404; a miss without a key returns 401 and calls nothing upstream",
+            "Implement the ChunkService entry point serve(hash, key, range) and the route",
+            "Mutation-check: drop the key check on a miss and confirm a test fails",
+            "Commit the change with a scoped feat(chunks): serve cached chunk audio with range support message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "status": "todo",
+        "created": "2026-12-13"
+    },
+    {
+        "id": "TASK-018",
+        "category": "task",
+        "priority": 20,
+        "cycle": "api",
+        "depends_on": [
+            "TASK-014",
+            "TASK-017"
+        ],
+        "description": "Add the miss path: stream audio from ElevenLabs to the client while buffering it, commit to the store only on completion, and map upstream errors.",
+        "steps": [
+            "Write tests: first GET is a miss with X-Readout-Cache: miss and X-Readout-Credits equal to the chunk chars, and the body equals the fake asset; the second GET is a hit with identical bytes; a fake failure before the first byte returns 401/402/429 JSON; a failure mid-stream closes the response and caches nothing",
+            "Implement the tee in ChunkService using the spec's previous_text/next_text and the variant's normalization setting",
+            "Mutation-check: commit before the stream completes and confirm the mid-stream failure test fails",
+            "Commit the change with a scoped feat(chunks): stream and cache fresh chunk audio message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "status": "todo",
+        "created": "2026-12-13"
+    },
+    {
+        "id": "TASK-019",
+        "category": "task",
+        "priority": 21,
+        "cycle": "api",
+        "depends_on": "TASK-018",
+        "description": "Add in-flight deduplication by hash and a global semaphore capping upstream ElevenLabs calls at 2.",
+        "steps": [
+            "Write tests: two concurrent misses for the same hash produce one fake generation and identical bodies; three different concurrent misses never run more than 2 upstream streams at once (fake records peak concurrency); the semaphore is released after an upstream error",
+            "Implement the in-flight map (hash -> shared generation that late joiners can read from the start) and the semaphore",
+            "Mutation-check: remove the in-flight lookup and confirm the dedupe test fails",
+            "Commit the change with a scoped feat(chunks): dedupe concurrent misses and cap upstream calls message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "status": "todo",
+        "created": "2026-12-13"
+    },
+    {
+        "id": "TASK-020",
+        "category": "task",
+        "priority": 22,
+        "cycle": "api",
+        "depends_on": "TASK-019",
+        "description": "Keep generating after a client disconnects mid-miss, and cache the full audio.",
+        "steps": [
+            "Write a test: the client reads the first piece then disconnects; after the generation finishes, the audio is in the store and a later GET is a hit with the full asset",
+            "Run generation as a background task owned by the service, not by the response, so cancellation of the response doesn't cancel it",
+            "Mutation-check: tie generation to the response lifetime and confirm the test fails",
+            "Commit the change with a scoped feat(chunks): finish and cache generation after client disconnect message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "status": "todo",
+        "created": "2026-12-13"
+    },
+    {
+        "id": "REVIEW-003",
+        "category": "review",
+        "priority": 23,
+        "cycle": "api",
+        "depends_on": "TASK-020",
+        "description": "Review cycle 3 (api) with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
+        "steps": [
+            "Run the full backend checks: uv run ruff check, uv run ruff format --check, uv run pytest",
+            "Dispatch the readout-code-reviewer subagent with the folder .claude/features/backend-core/, base ref = the commit before this cycle's first commit, and tell it to write review-report-api.md (not review-report.md) so earlier cycles' reports survive",
+            "Report the verdict; for BLOCKED, add FIX items (found_in this review id) and finish them before closing the cycle",
+            "Run validate_kanban.py with --repo . to prove every commit SHA in this cycle exists",
+            "Maintainer pushes branch backend-core/api, opens a PR to main, waits for the backend CI check, and merges",
+            "No commit from this item unless the reviewer's working-tree fixes need one: suggest a scoped fix(backend): ... commit message for the maintainer"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "review"
+        ],
+        "status": "todo",
+        "created": "2026-12-13"
+    },
+    {
+        "id": "TASK-021",
+        "category": "task",
+        "priority": 24,
+        "cycle": "hardening",
+        "depends_on": "REVIEW-003",
+        "description": "Add GET /v1/me: validate the caller's key and return remaining credits and reset date, tolerating restricted keys.",
+        "steps": [
+            "Create branch backend-core/hardening from main (after the api PR is merged)",
+            "Write tests: valid key returns valid true with credits and reset date; invalid key returns 401; a restricted key returns valid true with credits null; missing header returns 401",
+            "Implement the route using the client's subscription call",
+            "Commit the change with a scoped feat(api): add key check and credit balance endpoint message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "status": "todo",
+        "created": "2026-12-13"
+    },
+    {
+        "id": "TASK-022",
+        "category": "task",
+        "priority": 25,
+        "cycle": "hardening",
+        "depends_on": "REVIEW-003",
+        "description": "Add in-memory rate limits: document creation per client IP and misses per key hash, returning 429.",
+        "steps": [
+            "Write tests with low limits from settings: the N+1th POST from one IP in the window returns 429; misses from one key beyond the limit return 429 while hits stay unlimited; different keys have separate budgets",
+            "Implement a small sliding-window limiter and wire it into the two routes",
+            "Mutation-check: key the miss limiter by IP instead of key hash and confirm a test fails",
+            "Commit the change with a scoped feat(api): rate limit documents and fresh chunks message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "status": "todo",
+        "created": "2026-12-13"
+    },
+    {
+        "id": "TASK-023",
+        "category": "task",
+        "priority": 26,
+        "cycle": "hardening",
+        "depends_on": "REVIEW-003",
+        "description": "Log ElevenLabs time-to-first-byte per miss and make sure raw API keys never appear in logs.",
+        "steps": [
+            "Write tests with caplog: a miss logs hash, key hash (short) and time to first upstream byte; across POST, miss, /me and an upstream error, the raw key string never appears in any log record",
+            "Implement structured log lines in the chunk service and a key_fingerprint helper",
+            "Mutation-check: log the raw key in the error path and confirm the test fails",
+            "Commit the change with a scoped feat(chunks): log time to first byte without leaking keys message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "status": "todo",
+        "created": "2026-12-13"
+    },
+    {
+        "id": "TASK-024",
+        "category": "task",
+        "priority": 27,
+        "cycle": "hardening",
+        "depends_on": [
+            "TASK-021",
+            "TASK-022",
+            "TASK-023"
+        ],
+        "description": "Write the backend README section: run locally, run tests, switch to the real API, the API contract summary, and the draft privacy note.",
+        "steps": [
+            "Write backend/README.md: uv sync, uv run uvicorn command, ELEVENLABS_FAKE and the local key fallback, uv run pytest, endpoint table, cache and privacy note in the same wording as the design doc's in-app copy",
+            "Follow the README from a clean clone of the branch to confirm every command works",
+            "Commit the change with a scoped docs(backend): add run, test and API guide message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "docs-only"
+        ],
+        "status": "todo",
+        "created": "2026-12-13"
+    },
+    {
+        "id": "TASK-025",
+        "category": "task",
+        "priority": 28,
+        "cycle": "hardening",
+        "depends_on": "TASK-024",
+        "description": "Verify once against the real ElevenLabs API: a short chunk streams as playable MP3, replays as a hit, and neighbour-text billing is observed.",
+        "steps": [
+            "With the maintainer's key in a local .env, run the server with ELEVENLABS_FAKE=0",
+            "Check balance via /v1/me, POST a two-paragraph document of about 150 chars, GET both chunks (miss), GET them again (hit), check balance again",
+            "Play the MP3s locally; record time to first byte, credits spent and whether previous_text/next_text were billed in progress.md",
+            "If neighbour text is billed, update the estimate formula and its test",
+            "Commit the change with a scoped fix(api): include neighbour text in credit estimate message only if the formula changed; otherwise no commit"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "real-api"
+        ],
+        "status": "todo",
+        "created": "2026-12-13"
+    },
+    {
+        "id": "TASK-026",
+        "category": "task",
+        "priority": 29,
+        "cycle": "hardening",
+        "depends_on": [
+            "TASK-016",
+            "TASK-018",
+            "REVIEW-003"
+        ],
+        "description": "Add the A/B flag: GET /v1/config assigns rules or api by hashing the install id, and documents and chunks honour the variant. First to cut if time runs short.",
+        "steps": [
+            "Write tests: same install id always gets the same variant; over 1,000 random ids the split is within 45-55%; POST with an install id uses that variant's prep and prep_version; the api variant's spec sets apply_text_normalization on and rules sets it off; the same text under two variants gets two different hashes",
+            "Implement the assignment function, the /v1/config route and install_id on the document request",
+            "Mutation-check: leave the variant out of prep_version and confirm the two-hashes test fails",
+            "Commit the change with a scoped feat(api): add server-driven text prep A/B flag message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "status": "todo",
+        "created": "2026-12-13"
+    },
+    {
+        "id": "REVIEW-004",
+        "category": "review",
+        "priority": 30,
+        "cycle": "hardening",
+        "depends_on": [
+            "TASK-025",
+            "TASK-026"
+        ],
+        "description": "Review cycle 4 (hardening) with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
+        "steps": [
+            "Run the full backend checks: uv run ruff check, uv run ruff format --check, uv run pytest",
+            "Dispatch the readout-code-reviewer subagent with the folder .claude/features/backend-core/, base ref = the commit before this cycle's first commit, and tell it to write review-report-hardening.md (not review-report.md) so earlier cycles' reports survive",
+            "Report the verdict; for BLOCKED, add FIX items (found_in this review id) and finish them before closing the cycle",
+            "Run validate_kanban.py with --repo . to prove every commit SHA in this cycle exists",
+            "Maintainer pushes branch backend-core/hardening, opens a PR to main, waits for the backend CI check, and merges",
+            "No commit from this item unless the reviewer's working-tree fixes need one: suggest a scoped fix(backend): ... commit message for the maintainer"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "review"
+        ],
+        "status": "todo",
+        "created": "2026-12-13"
+    }
 ]
