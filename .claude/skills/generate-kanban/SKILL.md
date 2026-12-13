@@ -49,3 +49,5 @@ This skill generates work items from a source document. The caller tells it whic
 6. Write the complete array to `kanban.json` in the same folder as the source document.
 
 7. **Validate it:** `python3 -I .claude/scripts/validate_kanban.py <folder>/kanban.json --repo .` and fix every `ERROR` before showing the kanban to the maintainer (warnings are judgement calls — read them). Run it again whenever items are added or completed, and at the cycle's close, where it also proves every `commit` SHA exists. For a kanban written before 2026-10-27, add `--legacy` so the newer fields are only warnings.
+
+8. **Later edits go through the helper**, not by reading and rewriting the whole file: `python3 -I .claude/scripts/kanban.py next|list|show|update` (see `--help`). It changes only `status`, `commit`, `blocked_on` and appends to `actual_steps`, so the planned `steps` stay untouched.
