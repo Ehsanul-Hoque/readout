@@ -24,13 +24,14 @@
             "Configured ruff (line length 100, lint rule sets E/F/W/I/B/UP/SIM/ASYNC/RUF) and pytest (asyncio_mode=auto, pythonpath='.').",
             "Smoke test written first and failed at collection (no app package), then passed once app/__init__.py existed.",
             "Added .env.example (fake on by default, optional local key, STORE_DIR) and extended the root .gitignore (secrets, Python, Android, .DS_Store).",
-            "Checks: pytest 1 passed, ruff check and ruff format --check clean."
+            "Checks: pytest 1 passed, ruff check and ruff format --check clean.",
+            "Committed build(backend): scaffold uv project with ruff and pytest."
         ],
-        "commit": null,
+        "commit": "05c14df",
         "verify": [
             "host-test"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-13"
     },
     {
@@ -46,12 +47,18 @@
             "Run the same three commands locally to confirm they pass",
             "Commit the change with a scoped ci(backend): run ruff and pytest on PRs message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Created .github/workflows/backend.yml: runs on pull_request and on push to main, filtered to backend/** and the workflow file.",
+            "Used actions/checkout@v7 and astral-sh/setup-uv@v10 (latest majors, looked up with gh api), with the uv cache keyed on backend/uv.lock.",
+            "Added read-only contents permission, a per-ref concurrency group that cancels stale runs, and a 10-minute timeout (added: not in the plan; cheap safety).",
+            "Ran uv sync --locked, ruff check, ruff format --check and pytest locally: all pass; YAML parses.",
+            "No red-green loop: workflow config has no unit test. The real proof is the check going green on the text-prep PR, which is why the status is to-be-tested."
+        ],
         "commit": null,
         "verify": [
             "host-test"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-13"
     },
     {
