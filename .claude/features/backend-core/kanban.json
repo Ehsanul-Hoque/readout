@@ -114,14 +114,15 @@
             "GREEN slice 2: inline code drops its backticks. Identifiers are spoken: _ becomes a space, . becomes 'dot', trailing () is dropped, and __name__ becomes 'dunder name' (added: makes Python read naturally, and makes the rule order observable). Non-identifiers such as `x == 1` are left for later rules.",
             "Mutation run 1: markdown-before-code, no end-of-text close and keep-parens were caught. Inline-before-fences survived: the order between the two code rules can't matter (the inline regex excludes newlines and backticks), so the comment now names only the order that matters. The identifier guard survived: added an `expression-keeps-decimal` case, then it was caught.",
             "Amended: the plan's single 'swap the rule order' mutation became two order mutations, because only one of the two orders is load-bearing.",
-            "Checks: pytest 28 passed, ruff check and format clean."
+            "Checks: pytest 28 passed, ruff check and format clean.",
+            "Committed feat(textprep): speak code blocks and inline code naturally."
         ],
-        "commit": null,
+        "commit": "c84fc2b",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-13"
     },
     {
