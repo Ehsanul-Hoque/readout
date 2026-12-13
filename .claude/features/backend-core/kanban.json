@@ -52,9 +52,10 @@
             "Used actions/checkout@v7 and astral-sh/setup-uv@v10 (latest majors, looked up with gh api), with the uv cache keyed on backend/uv.lock.",
             "Added read-only contents permission, a per-ref concurrency group that cancels stale runs, and a 10-minute timeout (added: not in the plan; cheap safety).",
             "Ran uv sync --locked, ruff check, ruff format --check and pytest locally: all pass; YAML parses.",
-            "No red-green loop: workflow config has no unit test. The real proof is the check going green on the text-prep PR, which is why the status is to-be-tested."
+            "No red-green loop: workflow config has no unit test. The real proof is the check going green on the text-prep PR, which is why the status is to-be-tested.",
+            "Committed ci(backend): run ruff and pytest on PRs."
         ],
-        "commit": null,
+        "commit": "253cb2f",
         "verify": [
             "host-test"
         ],
@@ -75,13 +76,22 @@
             "Mutation-check: remove the link rule and the image rule in turn and confirm tests fail",
             "Commit the change with a scoped feat(textprep): add rule pipeline and markdown stripping message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Stubbed app/textprep.py (prepare_text returned \"\", strip_markdown was identity) and wrote 15 table-driven cases: 11 Markdown cases plus 4 plain-text cases that must stay unchanged (paragraph breaks, snake_case in prose, a lone asterisk).",
+            "RED: all 15 failed on assertions.",
+            "GREEN slice 1: prepare_text applies RULES in order; the 4 plain-text cases then passed against the identity rule (noted, mutation-checked below).",
+            "GREEN slice 2: strip_markdown as ordered compiled regexes (image, link, horizontal rule, heading, blockquote, list marker, bold, strikethrough, italic) plus a private whitespace tidy that keeps paragraph breaks. Added: strikethrough and horizontal rules, which the plan didn't list.",
+            "Single * and _ only count as emphasis at word edges, so snake_case and `2 * 3` are untouched (added: a case the plan didn't name).",
+            "Mutation-checked 6 ways (drop link, drop image, naive italic, unanchored list marker, no blank-line collapse, blank lines squashed); each broke its target case. Details in progress.md.",
+            "Set asyncio_default_fixture_loop_scope in pyproject to silence a pytest-asyncio deprecation warning (added).",
+            "Checks: pytest 16 passed, ruff check and format clean."
+        ],
         "commit": null,
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-13"
     },
     {
