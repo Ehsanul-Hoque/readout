@@ -123,7 +123,9 @@ and `git grep -nE 'sk_[A-Za-z0-9]{20,}|xi-api-key'` for leaked keys. Report the 
 
 ## Output: `review-report.md` in the cycle folder
 
-Write `<cycle-folder>/review-report.md`. Overwrite it if present (one report per cycle). Structure:
+Write `<cycle-folder>/review-report.md`, or `<cycle-folder>/review-report-<cycle>.md` when the kanban
+groups items by `cycle` (the caller names the cycle; review only that cycle's items and diff).
+Overwrite it if present (one report per cycle). Structure:
 
 ```
 # <cycle> — Review Report

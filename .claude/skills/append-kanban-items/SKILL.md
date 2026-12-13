@@ -34,6 +34,7 @@ This skill appends new work items to an existing `kanban.json` based on a scope 
    - `category`: `task`, `fix`, or `refactor`.
    - `priority`: continue from the current max priority + 1 (or assign within an internal chain). Lower number = higher priority.
    - `depends_on`: the item(s) that must reach `done` before this item can start — one id string, a list of ids when it needs several, or `null`.
+   - `cycle` (only when the kanban uses cycles): the cycle the item belongs to. Add it to a cycle whose review item is not yet `done`, and make that review item depend on it too (add it to the review's `depends_on`; this is the one change allowed to an existing non-superseded item). If every cycle is closed, start a new cycle: its first item creates the branch and depends on the last review, and the new cycle gets its own review item at the end (next free `REVIEW-` id).
    - `description`: one sentence describing what this item does.
    - `steps`: the planned steps — ordered list of concrete sub-steps. The final step of every item must be a git commit (e.g. `"Commit the change with a scoped <type>(<scope>): <description> message"`) so the work is committed before moving on to the next item.
    - `actual_steps`: `[]` — filled while building with what was actually done (amended / added / dropped steps, with why), never by editing `steps`.
@@ -54,7 +55,8 @@ This skill appends new work items to an existing `kanban.json` based on a scope 
    - No two items share an id.
    - Every `depends_on` reference — each id, when it is a list — points to an item that exists in the kanban.
    - Every `supersedes` reference points to an existing item that has been flipped to `superseded` in this run.
+   - If the kanban uses cycles: every new item has a `cycle`, and every cycle still ends with a review item that follows all of its items.
 
-7. Write the updated array back to `kanban.json` — existing non-superseded items unchanged, superseded items with status flipped + `superseded_by` added, new items appended at the end.
+7. Write the updated array back to `kanban.json` — existing non-superseded items unchanged (except a cycle's review item gaining a `depends_on` entry, as above), superseded items with status flipped + `superseded_by` added, new items appended at the end.
 
 8. Validate: `python3 -I .claude/scripts/validate_kanban.py <folder>/kanban.json --repo .` (add `--legacy` for a kanban written before 2026-10-27) and fix every `ERROR`.

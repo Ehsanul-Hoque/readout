@@ -4,6 +4,9 @@
 Usage:
     python3 -I .claude/scripts/validate_kanban.py <path/to/kanban.json> [--repo <git dir>] [--legacy]
 
+Optional `cycle` field: once any item has one, every item needs one, and every cycle must have a
+review item that follows all of the cycle's non-superseded items through depends_on.
+
 Errors make the exit status 1; warnings do not. --legacy treats the fields added on 2026-10-27
 (actual_steps, commit, verify, found_in) as optional, for kanbans written before them.
 Only the standard library is used, and nothing is written.
@@ -181,6 +184,41 @@ def main(argv):
     for node in by_id:
         if node not in state:
             visit(node, [])
+
+    # Optional `cycle` grouping: a kanban split into cycles (one branch + PR each) must give every
+    # item a cycle, and close every cycle with one review item that follows all of the cycle's work.
+    if any(isinstance(it, dict) and "cycle" in it for it in items):
+        def ancestors(node, seen):
+            for dep in as_list(by_id[node].get("depends_on")):
+                if dep in by_id and dep not in seen:
+                    seen.add(dep)
+                    ancestors(dep, seen)
+            return seen
+
+        cycles = {}
+        for item_id, item in by_id.items():
+            cycle = item.get("cycle")
+            if not isinstance(cycle, str) or not cycle.strip():
+                err(item_id, "cycle must be a non-empty string once any item in the kanban has one")
+                continue
+            cycles.setdefault(cycle, []).append(item_id)
+        for cycle, ids in cycles.items():
+            reviews = [i for i in ids if by_id[i].get("category") == "review"]
+            work = [i for i in ids if by_id[i].get("category") != "review"
+                    and by_id[i].get("status") != "superseded"]
+            if not reviews:
+                err(f"cycle {cycle!r}", "has no review item; every cycle ends with one")
+                continue
+            if len(reviews) > 1:
+                warn(f"cycle {cycle!r}", f"has {len(reviews)} review items: {', '.join(reviews)}")
+            for review in reviews:
+                missing = [i for i in work if i not in ancestors(review, set())]
+                if missing:
+                    err(review, f"must follow every item in cycle {cycle!r} through depends_on; "
+                                f"not reached: {', '.join(missing)}")
+                last = max((by_id[i].get("priority", 0) for i in work), default=0)
+                if isinstance(last, int) and by_id[review].get("priority", 0) <= last:
+                    warn(review, f"priority should be lower (a larger number) than every item in cycle {cycle!r}")
 
     for line in errors:
         print(f"ERROR   {line}")
