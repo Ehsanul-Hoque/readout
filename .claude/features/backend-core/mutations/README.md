@@ -26,6 +26,7 @@ python3 -I .claude/scripts/mutate.py .claude/features/backend-core/mutations/TAS
 | TASK-013 fake client | `TASK-013.json` | 6 | |
 | TASK-014 HTTP client | `TASK-014.json` | 11 | |
 | FIX-004 non-object error body | `FIX-004.json` | 1 | From REVIEW-002 (fix written by the reviewer). |
+| FIX-005 voice id in the path | `FIX-005.json` | 3 | From REVIEW-002. |
 
 Last full run: 2026-12-14, all 64 killed, against the code after REVIEW-001's fixes.
 

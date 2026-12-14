@@ -194,3 +194,10 @@
 - REVIEW-002 verdict: PASS-WITH-FIXES. 0 P0, 0 P1, 2 P2, 2 P3; every applicable hard rule holds. The report is `review-report-store-client.md`. At the maintainer's request, each fix is its own item and its own commit: FIX-004, FIX-005 and FIX-006.
 - FIX-004 (the reviewer's P2, fixed by the reviewer): `_error_code` assumed the error body was a JSON object, so a proxy's `["bad gateway"]` or `null` raised `AttributeError` instead of an `ElevenLabsError`. It now reads `detail` only from an object. There's a new test case, `502-non-object-body`, and a mutation spec: 1 of 1 killed.
 - Files modified: `backend/app/eleven.py`, `backend/tests/test_eleven_http.py`, `mutations/FIX-004.json`, `mutations/README.md`.
+
+## [2026-12-15 10:00] FIX-005: a voice id can no longer change the request path
+- Root cause: `voice_id` went into `/v1/text-to-speech/{voice_id}/stream` unescaped, and httpx resolves dot segments. So `../../user` sent the request, with the user's key, to `https://api.elevenlabs.io/user/stream`.
+- Why not quoting: `quote(voice_id, safe="")` handles `/`, but leaves `..` as it is (dots are safe URL characters), and `/v1/text-to-speech/../stream` still resolves to `/v1/stream`. Checked before choosing the fix.
+- What changed: `HttpElevenLabs.stream_speech` accepts only letters and digits as a voice id (`_VOICE_ID.fullmatch`) and raises `ValueError` otherwise, before any request is made.
+- Files modified: `backend/app/eleven.py`, `backend/tests/test_eleven_http.py`, `mutations/FIX-005.json`, three re-anchored specs, `mutations/README.md`.
+- Notes for next developer: cycle 3's `POST /v1/documents` must also reject voice ids outside the shortlist (422), so a client never reaches this check. This check is the last line of defence, not the first.

@@ -197,3 +197,16 @@ async def test_connection_dropping_mid_stream_becomes_an_upstream_error(
             received.append(piece)
 
     assert received == [b"first-piece"]
+
+
+@pytest.mark.parametrize("voice_id", ["../../user", "..", "a/b", "voice id", "", "v%2F"])
+@respx.mock
+async def test_voice_id_that_could_change_the_request_path_is_refused(
+    eleven: HttpElevenLabs, voice_id: str
+) -> None:
+    route = respx.route()  # anything at all: nothing may be sent
+
+    with pytest.raises(ValueError):
+        await collect(eleven, SPEC.model_copy(update={"voice_id": voice_id}))
+
+    assert not route.called

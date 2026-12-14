@@ -1,6 +1,7 @@
 """Talking to ElevenLabs: the client protocol, its typed errors, and a fake for dev and tests."""
 
 import asyncio
+import re
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime
 from pathlib import Path
@@ -98,6 +99,9 @@ class FakeElevenLabs:
 _TIMEOUT = httpx.Timeout(connect=5.0, read=60.0, write=10.0, pool=5.0)
 # insufficient_permissions is documented; missing_permissions is accepted as a precaution.
 _RESTRICTED_KEY_CODES = {"insufficient_permissions", "missing_permissions"}
+# ElevenLabs voice ids are letters and digits (e.g. nPczCjzI2devNBz1zQrb). The id goes into the URL
+# path, so anything else is refused: quoting alone would let ".." through and change the endpoint.
+_VOICE_ID = re.compile(r"[A-Za-z0-9]+")
 
 
 class HttpElevenLabs:
@@ -115,6 +119,8 @@ class HttpElevenLabs:
         self.base_url = base_url
 
     async def stream_speech(self, spec: ChunkSpec, key: str) -> AsyncIterator[bytes]:
+        if not _VOICE_ID.fullmatch(spec.voice_id):
+            raise ValueError(f"not an ElevenLabs voice id: {spec.voice_id!r}")
         body = {
             "text": spec.spoken_text,
             "model_id": spec.model_id,

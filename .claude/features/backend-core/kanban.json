@@ -564,15 +564,16 @@
         ],
         "actual_steps": [
             "Fix written by the readout-code-reviewer agent during REVIEW-002 (reproduced first: a JSON body like [\"bad gateway\"] raised AttributeError in _error_code); it added the 502-non-object-body case, which failed before and passes after.",
-            "Checked by me: diff read, pytest 152 passed. Added the mutation check the reviewer didn't run (mutations/FIX-004.json): removing the guard is killed by 502-non-object-body."
+            "Checked by me: diff read, pytest 152 passed. Added the mutation check the reviewer didn't run (mutations/FIX-004.json): removing the guard is killed by 502-non-object-body.",
+            "Committed fix(eleven): map non-object error bodies to typed errors."
         ],
-        "commit": null,
+        "commit": "51df4fa",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
         "found_in": "REVIEW-002",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-15"
     },
     {
@@ -588,14 +589,19 @@
             "Mutation-check: drop the quoting and confirm the test fails",
             "Commit the change with a scoped fix(eleven): escape voice_id in the request path message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Checked the plan first: quote(voice_id, safe='') leaves '..' unchanged (dots are safe characters), and httpx then resolves /v1/text-to-speech/../stream to /v1/stream. So quoting alone does not fix it.",
+            "Amended: validate instead of quote. ElevenLabs voice ids are letters and digits; anything else raises ValueError before any request is sent.",
+            "Test first: six unsafe ids ('../../user', '..', 'a/b', 'voice id', '', 'v%2F') must raise ValueError and send nothing (respx catch-all route not called). RED: 6 failed; GREEN with _VOICE_ID.fullmatch.",
+            "Mutation-checked (mutations/FIX-005.json): 3 of 3 killed (no check, search instead of fullmatch, dots allowed); TASK-013, TASK-014 and FIX-004 specs re-anchored. pytest 158 passed, ruff clean."
+        ],
         "commit": null,
         "verify": [
             "host-test",
             "mutation-checked"
         ],
         "found_in": "REVIEW-002",
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-15"
     },
     {
