@@ -119,15 +119,21 @@ def mutants(mutation: dict) -> dict[pathlib.Path, tuple[bytes, str]]:
 
 def run_with_limit(command: list[str], cwd: pathlib.Path, limit: int) -> subprocess.CompletedProcess | None:
     """Run [command]; on timeout kill its whole process group (uv starts pytest as a child) and return None."""
-    proc = subprocess.Popen(
-        command, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True
-    )
-    try:
-        out, err = proc.communicate(timeout=limit)
-    except subprocess.TimeoutExpired:
-        os.killpg(proc.pid, signal.SIGKILL)
-        proc.communicate()
-        return None
+    # A fresh, empty bytecode cache for every run. Python trusts a .pyc whose source has the same
+    # mtime (to the second) and size, so two same-length mutants run within one second would
+    # otherwise test the first mutant twice.
+    with tempfile.TemporaryDirectory(prefix="mutate-pycache-") as pycache:
+        env = {**os.environ, "PYTHONPYCACHEPREFIX": pycache}
+        proc = subprocess.Popen(
+            command, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+            start_new_session=True,
+        )
+        try:
+            out, err = proc.communicate(timeout=limit)
+        except subprocess.TimeoutExpired:
+            os.killpg(proc.pid, signal.SIGKILL)
+            proc.communicate()
+            return None
     return subprocess.CompletedProcess(command, proc.returncode, out, err)
 
 
