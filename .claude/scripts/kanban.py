@@ -4,6 +4,7 @@
     python3 -I .claude/scripts/kanban.py next   <kanban.json>
     python3 -I .claude/scripts/kanban.py list   <kanban.json> [--cycle NAME]
     python3 -I .claude/scripts/kanban.py show   <kanban.json> ID
+    python3 -I .claude/scripts/kanban.py tidy   <kanban.json>
     python3 -I .claude/scripts/kanban.py update <kanban.json> ID [--status S] [--commit SHA[,SHA]]
                                                   [--blocked-on TEXT | --unblock] [--step TEXT]...
 
@@ -12,6 +13,7 @@ next   - the next actionable item as JSON (the /feature Phase 3 rules), or NONE.
 list   - one line per item: id, status, cycle, description.
 show   - one item as JSON.
 update - change status, commit, blocked_on, or append actual_steps; `steps` is never touched.
+tidy   - rewrite every item with its keys in the canonical order (save() always does this).
 
 Run validate_kanban.py after any update.
 """
@@ -31,8 +33,22 @@ def load(path: str) -> list[dict]:
     return json.loads(text) if text else []
 
 
+# Every item is written with its keys in this order, however it was built; unknown keys go last.
+KEY_ORDER = [
+    "_comment", "id", "category", "priority", "cycle", "depends_on", "description", "steps",
+    "actual_steps", "commit", "verify", "found_in", "status", "blocked_on", "created",
+    "supersedes", "superseded_by",
+]
+
+
+def ordered(item: dict) -> dict:
+    rank = {key: n for n, key in enumerate(KEY_ORDER)}
+    return dict(sorted(item.items(), key=lambda kv: rank.get(kv[0], len(KEY_ORDER))))
+
+
 def save(path: str, items: list[dict]) -> None:
-    Path(path).write_text(json.dumps(items, indent=4, ensure_ascii=False) + "\n", encoding="utf-8")
+    text = json.dumps([ordered(i) for i in items], indent=4, ensure_ascii=False)
+    Path(path).write_text(text + "\n", encoding="utf-8")
 
 
 def as_list(value) -> list:
@@ -117,6 +133,13 @@ def cmd_show(args) -> int:
     return 0
 
 
+def cmd_tidy(args) -> int:
+    items = load(args.kanban)
+    save(args.kanban, items)
+    print(f"{len(items)} items written in key order")
+    return 0
+
+
 def cmd_update(args) -> int:
     items = load(args.kanban)
     item = find(items, args.id)
@@ -160,6 +183,10 @@ def main(argv: list[str]) -> int:
     p.add_argument("kanban")
     p.add_argument("id")
     p.set_defaults(func=cmd_show)
+
+    p = sub.add_parser("tidy")
+    p.add_argument("kanban")
+    p.set_defaults(func=cmd_tidy)
 
     p = sub.add_parser("update")
     p.add_argument("kanban")
