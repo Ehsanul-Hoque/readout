@@ -127,3 +127,14 @@
   - `test_key_format_is_pinned` freezes `0894611e30a46317` for the test inputs. It's a self-frozen value on purpose: not proof of correctness, but an alarm. Any change to the encoding orphans every cached chunk, so if it fails, the change has to be deliberate (and should probably come with a `prep_version` bump instead).
   - The 16-character prefix is 64 bits, collision-safe for this cache's size by a wide margin.
   - TASK-012's `ChunkSpec` should hold exactly these key inputs plus `previous_text`/`next_text`, and compute its key with this function.
+
+## [2026-12-14 21:00] TASK-011: typed settings
+- What changed: `app/config.py` `Settings`, built with pydantic-settings. It reads environment variables, plus a `.env` in the working directory.
+  - `STORE_DIR`: default `.audio-cache`.
+  - `ELEVENLABS_FAKE`: default **on**, so nothing spends credits unless asked.
+  - `ELEVENLABS_KEY`: a `SecretStr`, optional, and a local fallback only.
+  - `DOCUMENTS_PER_MINUTE` (20) and `MISSES_PER_MINUTE` (30): must be positive.
+  - `.env.example` now lists the rate limits too.
+- Files modified: `backend/app/config.py` (new), `backend/tests/test_config.py` (new), `backend/.env.example`, `mutations/TASK-011.json`, `mutations/README.md`.
+- Mutation results (unplanned, 4 of 4 killed): key typed as a plain `str`, `.env` not read (survived at first; the test overrode the env file, so it now `chdir`s and calls plain `Settings()`), fake off by default, and a zero rate limit allowed.
+- Notes for next developer: tests must build `Settings(_env_file=None)` (or chdir to a temp dir) so a developer's real `.env` never leaks into a test. The config tests also clear the five variables with an autouse fixture. The key is only ever read with `.get_secret_value()`, at the point of the upstream call.
