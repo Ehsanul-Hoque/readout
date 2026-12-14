@@ -1,0 +1,30 @@
+# Mutation specs — backend-core
+
+One spec per kanban item whose `verify` includes `mutation-checked`. Run any of them from the repo root:
+
+```
+python3 -I .claude/scripts/mutate.py .claude/features/backend-core/mutations/TASK-00N.json --dry-run
+python3 -I .claude/scripts/mutate.py .claude/features/backend-core/mutations/TASK-00N.json
+```
+
+| Item | Spec | Mutations | Notes |
+|---|---|---|---|
+| TASK-001 scaffold | — | — | `host-test` only: a smoke test of the project setup; there is no logic to mutate. |
+| TASK-002 CI workflow | — | — | `host-test` only: workflow YAML; proven by the check going green on the PR, not by tests. |
+| TASK-003 Markdown | `TASK-003.json` | 6 | Mutated by hand at the time; recreated as a spec on 2026-12-14 against the current code. |
+| TASK-004 code rules | `TASK-004.json` | 4 | Recreated the same way. The "inline-code rule before the fence rule" mutation is left out on purpose: it survives because that order can't matter (see progress.md). |
+| TASK-005 URLs | `TASK-005.json` | 10 | |
+| TASK-006 math, emails | `TASK-006.json` | 12 | |
+| TASK-007 numbers | `TASK-007.json` | 9 | |
+| TASK-008 chunking | `TASK-008.json` | 8 | |
+| TASK-009 variants | `TASK-009.json` | 8 | |
+| FIX-002 linear regexes | `FIX-002.json` | 2 | From REVIEW-001. |
+| FIX-003 ranges, minus | `FIX-003.json` | 5 | From REVIEW-001. |
+
+Last full run: 2026-12-14, all 64 killed, against the code after REVIEW-001's fixes.
+
+Line numbers drift as later items add code. `mutate.py` follows the drift: when an anchor is no
+longer on its stated line, the edit moves to the anchor's only occurrence, or to the occurrence
+nearest the stated line, and the result says `[moved: ...]`. Check moved mutations with `--dry-run`,
+then run with `--update` to write the new lines into the spec. If an item *changes* the anchored code
+itself, the mutation is NOT-APPLIED: update its `old` text by hand.

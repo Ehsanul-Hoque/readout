@@ -1,1 +1,20 @@
 docs/plans/
+
+# Secrets
+.env
+*.jks
+*.keystore
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+backend/.audio-cache/
+
+# Android
+build/
+.gradle/
+local.properties
+.idea/
+.DS_Store

@@ -1,1 +1,120 @@
 ## Progress log
+
+## [2026-12-14 10:00] TASK-001: scaffold backend uv project
+- What changed: new `backend/` Python 3.12 project managed by uv, with FastAPI, uvicorn, Pydantic, pydantic-settings, httpx and num2words; dev tools pytest, pytest-asyncio, respx and ruff. Smoke test, `.env.example`, and root `.gitignore` rules for secrets, Python and Android.
+- Files modified: `.gitignore`, `backend/pyproject.toml`, `backend/uv.lock`, `backend/.python-version`, `backend/.env.example`, `backend/app/__init__.py`, `backend/tests/test_smoke.py`.
+- Notes for next developer: run everything from `backend/` with `uv run ...`. `pythonpath = ["."]` lets tests import `app` without packaging it. The project is a virtual (non-installed) uv project on purpose. `uv` was installed with Homebrew on 2026-12-14; CI will use `astral-sh/setup-uv`. Resolved versions are in `uv.lock` (FastAPI 0.168, Pydantic 2.14, ruff 0.17.7).
+
+## [2026-12-14 10:30] TASK-002: backend CI workflow
+- What changed: GitHub Actions workflow `backend` with one job ("lint and test") that installs with `uv sync --locked`, then runs ruff check, ruff format --check and pytest from `backend/`.
+- Files modified: `.github/workflows/backend.yml`.
+- Notes for next developer: the workflow only triggers on changes under `backend/` or to itself, so Android-only PRs won't run it. `--locked` fails the build if `uv.lock` is out of date with `pyproject.toml`: run `uv lock` locally and commit the lock. Verified locally only; the first real run is the text-prep PR (REVIEW-001 step). If GitHub branch protection is added later, require the check named "backend / lint and test".
+
+## [2026-12-14 11:15] TASK-003: text-prep pipeline and Markdown stripping
+- What changed: new `app/textprep.py` with a `Rule` type alias, an ordered `RULES` list and `prepare_text()`, which applies the rules in order. The first rule, `strip_markdown`, removes headings, emphasis (bold, italic, strikethrough), list markers, blockquotes and horizontal rules, turns links into their text and drops images, then tidies the leftover spaces while keeping paragraph breaks (the chunker needs blank lines).
+- Files modified: `backend/app/textprep.py`, `backend/tests/test_textprep.py`, `backend/pyproject.toml` (pytest-asyncio loop scope).
+- Mutation results (each restored afterwards):
+  - Link rule removed: the `link` case failed.
+  - Image rule removed: the `image` case failed.
+  - Italic regex made naive (`\*(.+?)\*|_(.+?)_`): `underscores-inside-words` failed, because snake_case got mangled.
+  - List-marker regex not anchored to the line start: `lone-asterisk` and `star-emphasis` failed.
+  - Blank-line collapse removed: `horizontal-rule` failed.
+  - Blank lines squashed to one newline: `paragraphs-kept` and `horizontal-rule` failed.
+- Notes for next developer: rules are plain regexes, not a Markdown parser. That's deliberate: the input is pasted prose, and a parser would add a dependency and hide the rules from a reader. Code fences and inline code are not handled yet (TASK-004), and the code rules must run before `strip_markdown`, because emphasis and list rules would mangle code. `_tidy_whitespace` is private; later rules can call it if they leave gaps.
+
+## [2026-12-14 12:00] TASK-004: code blocks and inline code
+- What changed: two new rules run before `strip_markdown`.
+  - `replace_code_blocks`: fenced blocks (``` or ~~~, with or without a language, unclosed to the end of the text) become "Code sample skipped.".
+  - `speak_inline_code`: drops backticks and speaks identifiers. `max_size` becomes "max size", `client.stream` becomes "client dot stream", `run()` becomes "run", and `__init__` becomes "dunder init". Expressions like `x == 1` or `timeout = 2.5` keep their text for the math and number rules.
+- Files modified: `backend/app/textprep.py`, `backend/tests/test_textprep.py`.
+- Mutation results (each restored afterwards):
+  - Markdown rules before the code rules: `dunder` failed (the bold rule eats `__init__`).
+  - No end-of-text close for fences: `unclosed` failed.
+  - Keeping the `()`: `call-parens-dropped` and `two-spans` failed.
+  - Identifier guard removed: survived at first, because no case exercised it. Added `expression-keeps-decimal` and it then failed (`2.5` would become "2 dot 5").
+  - Inline-code rule before the fence rule: survived. That's correct, not a test gap: the inline regex `` `([^`\n]+)` `` can't match across a fence, so only "code before Markdown" is load-bearing, and the code comment now says exactly that.
+- Notes for next developer: "dunder" is the community spoken form for Python magic names. Identifier speech only covers ASCII-style identifiers (`[A-Za-z_][\w.]*`, optional `()`). The math rule (TASK-006) will speak operators inside kept expressions, and the number rule (TASK-007) the decimals.
+
+## [2026-12-14 13:00] TASK-005: URLs read as their domain
+- What changed: new rule `speak_urls`, run after `strip_markdown` so Markdown links have already become their text. Only unmistakable URLs count (an `http(s)://` scheme or a `www.` prefix). Each one is spoken as its host, with `www.` dropped and the port, path and query removed, and dots read as "dot". Sentence punctuation right after a URL (`.`, `,`, `;`, `:`, `!`, `?`, quotes) is kept.
+- Files modified: `backend/app/textprep.py`, `backend/tests/test_textprep.py`, `.claude/features/backend-core/mutations/TASK-005.json` (first saved mutation spec).
+- Mutation results: 7 of 7 killed. Path kept, `www.` kept, punctuation swallowed, a naive "any dotted word" regex (breaks `not-a-url` and `port-and-parens`), parentheses allowed inside URLs, the link rule dropped (breaks `link`), and the rule removed from the pipeline.
+- Notes for next developer: bare domains without a scheme or `www.` (e.g. "example.com") are deliberately left alone, because a dotted-word rule would mangle "e.g.", "Node.js" and file names. The number rule (TASK-007) runs after this one. Ports and paths are already gone by then, but a digit inside a host (`s3.amazonaws.com` becomes "s3 dot amazonaws dot com") still reaches it, so TASK-007 should only convert standalone numbers, not digits inside words.
+
+## [2026-12-14 13:30] TASK-005 amended: URLs with any scheme
+- What changed: the maintainer asked for schemes beyond http(s). A URL is now any `scheme://…` (standard scheme syntax: a letter, then letters, digits, `+`, `-` or `.`; matched case-insensitively) or a `www.` prefix. It's still spoken as its host: `ftp://files.example.com/…` becomes "files dot example dot com", and `ssh://git@github.com:22/r.git` becomes "github dot com" (user and port dropped). A URL with no host is named by its last path segment: `file:///Users/me/notes.txt` becomes "notes dot txt".
+- Files modified: `backend/app/textprep.py`, `backend/tests/test_textprep.py`, `mutations/TASK-005.json`.
+- Mutation results: 10 of 10 killed (the 7 earlier ones plus scheme limited back to http(s), scheme matched case-sensitively, and no path fallback).
+- Notes for next developer: emails (`me@example.com`) are not URLs and are still untouched; speaking them ("me at example dot com") would be a small separate rule, a candidate for TASK-006's symbol work if wanted.
+
+## [2026-12-14 14:30] TASK-006: math, symbols and emails
+- What changed: two new rules after `speak_urls`.
+  - `speak_emails`, added at the maintainer's request: `me@example.com` becomes "me at example dot com", `mailto:` is dropped, `_` in the local part is read as a space, and `@handle` stays as it is.
+  - `speak_math`: `O(n)` becomes "O of n" (word boundary, so `FOO(n)` is untouched); `^2` becomes "squared", `^3` "cubed", and other powers "to the power of"; `50%` becomes "50 percent"; and `==`, `!=`, `≠`, `<=`, `≤`, `>=`, `≥`, `->`, `→` and `&` become words.
+  - TASK-004's inline-expression case now expects "x equals 1", which is the hand-off that item planned.
+- Files modified: `backend/app/textprep.py`, `backend/tests/test_textprep.py`, `mutations/TASK-006.json`, `mutations/TASK-005.json` (re-anchored), `.claude/scripts/mutate.py`, `.claude/skills/tdd/SKILL.md`.
+- Mutation results: 12 of 12 killed. The email guard (a word boundary and a non-empty local part together; removing only the `+` survived, because `\b` alone still protects `@handle`), mailto, the underscore, the Big-O boundary, Big-O not spoken, squared falling through to power, percent, `<=`, `&`, spacing not tidied, and each rule removed from the pipeline.
+- **mutate.py bug found and fixed:** Python reuses a cached `.pyc` when the source's mtime (in whole seconds) and size match. The "squared missing" and "percent missing" mutants are byte-for-byte the same length and ran within a second, so the percent run silently tested the squared mutant (it reported the squared cases as the killers). Every run now gets its own empty bytecode cache via `PYTHONPYCACHEPREFIX`. TASK-005's spec was re-run under the fix, and all 10 verdicts still hold.
+- Notes for next developer: "O(1)" is "O of 1" until TASK-007 turns digits into words; that test row will change then, which is expected. Operators are matched as plain substrings, so `->` inside a word (`x->y`) also becomes "x to y", which is fine for speech. There's no single `<` or `>` rule on purpose: they appear in prose and HTML-ish text too often.
+
+## [2026-12-14 15:30] TASK-007: numbers as words
+- What changed: `speak_numbers`, the last rule, uses `num2words`.
+  - Order: versions (`v2.5` becomes "version two point five", `1.2.3` becomes "one point two point three"), then ordinals (`21st` becomes "twenty-first"), then years, then every other standalone number (`1,234` becomes "one thousand two hundred and thirty-four", `3.14` becomes "three point one four").
+  - The comma `num2words` puts inside big numbers is stripped, so the narrator doesn't pause mid-number.
+  - Digits inside words (`s3`, `mp3`) are untouched, thanks to word boundaries on both sides.
+- **Design decision, years:** a 4-digit number (1100–2099) is read as a year only right after *in, since, by, from, until, of, circa* or *year*. "2048 bytes" stays "two thousand and forty-eight", and "1999 was…" at the start of a sentence reads as a plain number (correct, just formal). This is a heuristic; widening the word list is a one-line change.
+- Files modified: `backend/app/textprep.py`, `backend/tests/test_textprep.py`, `mutations/TASK-007.json`.
+- Mutation results: 9 of 9 killed. Year handling off, every 4-digit number treated as a year, version guard off, "version" not said, ordinals off, word boundary dropped (breaks `digits-inside-words`), thousands separator not recognised, num2words comma kept, and the rule removed from the pipeline.
+- Notes for next developer: `num2words` uses British English ("one hundred **and** five"); `lang` can be changed if a US voice sounds odd. Units glued to digits (`100ms`) are left as they are for now. The older mutation specs (TASK-005/006) anchor a few lines in `RULES` that moved; re-anchor them if they're re-run (see the `tdd` skill).
+
+## [2026-12-14 16:45] TASK-008: chunking
+- What changed: `chunk_document(text) -> list[Chunk]` in `textprep.py`. `Chunk` is a frozen Pydantic model (`index`, `source_text`, `spoken_text`, `previous_text`, `next_text`). The typed errors are `EmptyDocument` and `DocumentTooLong`, both subclasses of `DocumentError(ValueError)`.
+  1. Reject pasted text over 10,000 characters.
+  2. Split on blank lines, keeping each fenced code block whole.
+  3. Prepare each paragraph with `prepare_text`, and drop paragraphs with nothing to say (a lone image or rule).
+  4. Pack paragraphs over 800 spoken characters into whole sentences of at most 800.
+  5. Merge pieces under 200 into the next piece (or the last into the previous one) only when the result stays within 800.
+  6. Attach the neighbours' spoken text for `previous_text`/`next_text`.
+- Files modified: `backend/app/textprep.py`, `backend/tests/test_chunking.py` (new), `mutations/TASK-008.json`.
+- Mutation results: 8 of 8 killed. The merge threshold off, the last piece not merged back, merging past the maximum, long paragraphs not split, fences split on their blank lines, empty paragraphs kept, the cap off by one (survived at first: the at-cap test only reached about 9,990 characters; fixed to exactly 10,000), and `previous_text` pointing at the chunk itself.
+- Notes for next developer:
+  - Thresholds are module constants (`MIN_CHUNK_CHARS`, `MAX_CHUNK_CHARS`, `MAX_DOCUMENT_CHARS`).
+  - When a long paragraph is split, the whitespace between its sentences is normalised to single spaces in `source_text`.
+  - The sentence splitter only breaks before a capital, digit, quote or bracket, so "e.g. this" stays together. A single sentence longer than 800 stays one chunk.
+  - Stability under edits holds as long as the edited paragraph stays on the same side of the thresholds. Crossing them can change how its neighbours merge, which is acceptable: only the chunks around the edit change.
+  - `textprep.py` is now about 340 lines. If REVIEW-001 finds it too long, chunking could move to its own module behind the same public names.
+
+## [2026-12-14 18:00] TASK-009: text-prep variants (the A/B flag's server side)
+- What changed:
+  - `Variant` (`rules`, `api`).
+  - `API_RULES`, which keeps only code and Markdown removal.
+  - `PREP_VERSIONS`: `rules-1` and `api-1`. These are part of the future cache key; bump one whenever its rules change.
+  - `prepare_document(text, variant) -> PreparedDocument(variant, prep_version, upstream_normalization, chunks)`.
+  - The variant reaches every place text is prepared, including the splitting of long paragraphs into sentences.
+- Files modified: `backend/app/textprep.py`, `backend/tests/test_variants.py` (new), `mutations/TASK-009.json`, `.claude/scripts/mutate.py` (drift), every older spec (re-anchored), `mutations/README.md`, `.claude/skills/tdd/SKILL.md`.
+- Mutation results: 8 of 8 killed. The api variant running every rule, a shared prep_version, the normalization flag inverted, the variant not passed to sentence splitting, the variant not passed to paragraph prep, `prepare_document` ignoring the variant, the api variant keeping Markdown, and the reported variant always being `rules`.
+- **Tooling:** TASK-009's one new import shifted every line, so all six older specs went NOT-APPLIED. `mutate.py` now follows drift: an anchor no longer on its line moves to its only occurrence, or to the one nearest the old line, and the result says `[moved: …]`. `--update` writes the new lines back. The three shared anchors I had pinned by hand earlier resolved to the same lines automatically. After `--update`, all 57 mutations across TASK-003 to TASK-009 were re-run and killed. (A false "moved" count in my check came from grepping "moved" inside the word "removed"; the real marker is `[moved:`.)
+- Notes for next developer:
+  - `upstream_normalization` maps straight to ElevenLabs' `apply_text_normalization` ("on" when True, "off" when False) in TASK-018.
+  - The A/B assignment by install id (`/v1/config`) is TASK-026, and that item can be cut without touching this one: without it, everything uses `rules`.
+  - The text-prep cycle is complete; next is REVIEW-001.
+
+## [2026-12-14 18:20] FIX-001: CI could not resolve setup-uv@v10
+- Root cause: the first CI run on PR #1 failed in "Set up job" with `Unable to resolve action astral-sh/setup-uv@v10`. TASK-002 took the latest release's major version as a tag, but setup-uv publishes only full version tags (`v10.4.2`, `v10.4.1`, …). `actions/checkout` does publish `v7`.
+- What changed: `.github/workflows/backend.yml` pins `astral-sh/setup-uv@v10.4.2`, with a comment.
+- Notes for next developer: running the workflow's commands locally can't catch a bad action reference; only GitHub resolves them. When adding an action, list its tags (`gh api repos/<owner>/<repo>/tags`) before choosing a ref. TASK-002 stays `to-be-tested` until this fix's run is green.
+
+## [2026-12-14 19:10] REVIEW-001 findings, part 1: reviewer's P1 fixes and FIX-002
+- The reviewer's fixes (P1, already in the working tree, checked by me):
+  1. Numbers past `num2words`' range (307+ digits, including ordinals) raised an uncaught `OverflowError`; they're now left as written.
+  2. `prepare_document(text, "api")` with a plain string got api rules but `upstream_normalization=False`, because `"api" is Variant.API` is false. It now coerces to `Variant`, and the test passes a plain string and checks all three fields.
+- FIX-002, crafted input was quadratic: a 10k paste like `a.a.a.…@` took 1.19 s. The email regex retried a match from every letter, and timing each rule showed the URL scheme pattern did the same. Both got a lookbehind so a match can only start at the start of a local part or word. The time is now 0.0054 s, and a test holds it under 0.1 s. Bold and italic can still take 0.4–0.6 s on crafted 10k input, bounded by the cap.
+- **For TASK-016:** run `prepare_document` off the event loop (`await asyncio.to_thread(prepare_document, text, variant)`), so one slow paste can't stall other requests on the single instance.
+- Files modified: `backend/app/textprep.py`, `backend/tests/test_textprep.py`, `backend/tests/test_variants.py`, `mutations/FIX-002.json`.
+
+## [2026-12-14 19:40] REVIEW-001 findings, part 2: FIX-003 and the rest
+- FIX-003: "from 2020-2024" read as "twenty twenty-two thousand and twenty-four", and "-5" read as "-five". Two years joined by a hyphen or en dash are now a range ("twenty twenty to twenty twenty-four"), handled before the year-word rule. A hyphen or minus sign directly before a number at the start of a word is "minus". A hyphen after a word or a digit (`x-5`, `555-1234`) is still a hyphen. 5 of 5 mutations killed.
+- Left on purpose (maintainer's call, 2026-12-14): integers over about 30 digits read with wrong trailing digits. Nobody pastes those into narration.
+- `textprep.py` stays one module: the reviewer agreed at 378 lines. Revisit around 450.
+- Design doc §8 corrected: the api variant removes Markdown **and code**.
+- Files modified: `backend/app/textprep.py`, `backend/tests/test_textprep.py`, `mutations/FIX-003.json`, every older spec (re-anchored with `--update`).

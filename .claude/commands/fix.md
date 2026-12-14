@@ -4,11 +4,11 @@ Use caveman mode (talk like caveman) for status updates, phase narration, and su
 
 Also consider invoking `/caveman-review` for terse PR review notes.
 
-Files for this fix:
-- Bug report: @.claude/fixes/$ARGUMENTS/bug-report.md
-- Work items (if complex): @.claude/fixes/$ARGUMENTS/kanban.json
-- Sample work item format: @.claude/.sample_kanban.json
-- Progress log: @.claude/fixes/$ARGUMENTS/progress.md
+Files for this fix (paths only — **do not read a file unless the phase below says to**; use `.claude/scripts/kanban.py` for the kanban instead of reading it whole):
+- Bug report: `.claude/fixes/$ARGUMENTS/bug-report.md`
+- Work items (if complex): `.claude/fixes/$ARGUMENTS/kanban.json`
+- Sample work item format: `.claude/.sample_kanban.json`
+- Progress log: `.claude/fixes/$ARGUMENTS/progress.md`
 
 Determine which phase the fix is in and follow the steps for that phase exactly.
 
@@ -64,15 +64,10 @@ Determine which phase the fix is in and follow the steps for that phase exactly.
 
 ## Phase 3 — Implement kanban items (when `kanban.json` has `todo` or `in-progress` items)
 
-1. Find the next actionable item:
-   - Status is `todo` or `in-progress`
-   - Every item in its `depends_on` (one id or a list; none if `null`) has status `done`
-   - A `blocked` item is skipped until its `blocked_on` reason is cleared; if the item you are on cannot move for a reason outside the work, set it to `blocked` with that reason in `blocked_on` and say so
-   - Among eligible items: `fix` > `refactor` > `task` by category; break ties by `priority` (lower = higher priority)
+1. Find the next actionable item with `python3 -I .claude/scripts/kanban.py next .claude/fixes/$ARGUMENTS/kanban.json` (it applies the rules: status `todo` or `in-progress`, every `depends_on` item `done`, `blocked` items skipped, `fix` > `refactor` > `task`, then `priority`). If the item you are on cannot move for a reason outside the work, run `kanban.py update .claude/fixes/$ARGUMENTS/kanban.json <ID> --blocked-on "<reason>"` and say so.
 2. Work on ONLY that single item. Use the `tdd` skill to implement it.
 3. After completing the work:
-   - Update that item's `status` in `kanban.json` to `to-be-tested` (or `done` if trivially verifiable)
-   - Fill its `actual_steps` with what was actually done — amended, added and dropped steps with why — and leave `steps` (the plan) untouched; set `commit` to the SHA (or list of SHAs) once the work is committed
+   - Update the item through the helper, never by rewriting the file by hand: `python3 -I .claude/scripts/kanban.py update .claude/fixes/$ARGUMENTS/kanban.json <ID> --status to-be-tested --step "<what was done, incl. amended/added/dropped steps with why>" ...` (`--status done` if trivially verifiable; `--commit <sha>` once committed). `steps` (the plan) is never changed. Then run `validate_kanban.py` on it.
    - Append an entry to `progress.md`:
      ```
      ## [YYYY-MM-DD HH:MM] <short title of what was done>

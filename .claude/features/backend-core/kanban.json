@@ -16,12 +16,22 @@
             "Add one smoke test that imports the app package",
             "Commit the change with a scoped build(backend): scaffold uv project with ruff and pytest message"
         ],
-        "actual_steps": [],
-        "commit": null,
+        "actual_steps": [
+            "Created branch backend-core/text-prep from main.",
+            "Installed uv 0.13.15 with Homebrew first (added: uv was missing; maintainer ran it).",
+            "Wrote backend/pyproject.toml by hand instead of uv init (amended: uv init adds a hello-world main.py and README this project doesn't want); pinned Python 3.12 via .python-version and requires-python.",
+            "Added runtime and dev dependencies with uv add; uv.lock committed.",
+            "Configured ruff (line length 100, lint rule sets E/F/W/I/B/UP/SIM/ASYNC/RUF) and pytest (asyncio_mode=auto, pythonpath='.').",
+            "Smoke test written first and failed at collection (no app package), then passed once app/__init__.py existed.",
+            "Added .env.example (fake on by default, optional local key, STORE_DIR) and extended the root .gitignore (secrets, Python, Android, .DS_Store).",
+            "Checks: pytest 1 passed, ruff check and ruff format --check clean.",
+            "Committed build(backend): scaffold uv project with ruff and pytest."
+        ],
+        "commit": "05c14df",
         "verify": [
             "host-test"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-13"
     },
     {
@@ -37,12 +47,23 @@
             "Run the same three commands locally to confirm they pass",
             "Commit the change with a scoped ci(backend): run ruff and pytest on PRs message"
         ],
-        "actual_steps": [],
-        "commit": null,
+        "actual_steps": [
+            "Created .github/workflows/backend.yml: runs on pull_request and on push to main, filtered to backend/** and the workflow file.",
+            "Used actions/checkout@v7 and astral-sh/setup-uv@v10 (latest majors, looked up with gh api), with the uv cache keyed on backend/uv.lock.",
+            "Added read-only contents permission, a per-ref concurrency group that cancels stale runs, and a 10-minute timeout (added: not in the plan; cheap safety).",
+            "Ran uv sync --locked, ruff check, ruff format --check and pytest locally: all pass; YAML parses.",
+            "No red-green loop: workflow config has no unit test. The real proof is the check going green on the text-prep PR, which is why the status is to-be-tested.",
+            "Committed ci(backend): run ruff and pytest on PRs.",
+            "Verified on PR #1 after FIX-001: the 'backend / lint and test' check ran lint, format check and 90 tests, and passed (run 49283377115)."
+        ],
+        "commit": [
+            "253cb2f",
+            "e1db998"
+        ],
         "verify": [
             "host-test"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-13"
     },
     {
@@ -59,13 +80,24 @@
             "Mutation-check: remove the link rule and the image rule in turn and confirm tests fail",
             "Commit the change with a scoped feat(textprep): add rule pipeline and markdown stripping message"
         ],
-        "actual_steps": [],
-        "commit": null,
+        "actual_steps": [
+            "Stubbed app/textprep.py (prepare_text returned \"\", strip_markdown was identity) and wrote 15 table-driven cases: 11 Markdown cases plus 4 plain-text cases that must stay unchanged (paragraph breaks, snake_case in prose, a lone asterisk).",
+            "RED: all 15 failed on assertions.",
+            "GREEN slice 1: prepare_text applies RULES in order; the 4 plain-text cases then passed against the identity rule (noted, mutation-checked below).",
+            "GREEN slice 2: strip_markdown as ordered compiled regexes (image, link, horizontal rule, heading, blockquote, list marker, bold, strikethrough, italic) plus a private whitespace tidy that keeps paragraph breaks. Added: strikethrough and horizontal rules, which the plan didn't list.",
+            "Single * and _ only count as emphasis at word edges, so snake_case and `2 * 3` are untouched (added: a case the plan didn't name).",
+            "Mutation-checked 6 ways (drop link, drop image, naive italic, unanchored list marker, no blank-line collapse, blank lines squashed); each broke its target case. Details in progress.md.",
+            "Set asyncio_default_fixture_loop_scope in pyproject to silence a pytest-asyncio deprecation warning (added).",
+            "Checks: pytest 16 passed, ruff check and format clean.",
+            "Committed feat(textprep): add rule pipeline and markdown stripping.",
+            "Mutation spec recreated as mutations/TASK-003.json on 2026-12-14 (the original checks were run by hand before mutate.py existed); re-run against the code at TASK-007: all killed."
+        ],
+        "commit": "90d5ddb",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-13"
     },
     {
@@ -81,13 +113,22 @@
             "Mutation-check: swap the rule order and confirm a test fails",
             "Commit the change with a scoped feat(textprep): speak code blocks and inline code naturally message"
         ],
-        "actual_steps": [],
-        "commit": null,
+        "actual_steps": [
+            "Stubbed replace_code_blocks and speak_inline_code (identity), put them before strip_markdown in RULES, and wrote 11 table cases; RED: all 11 failed on assertions.",
+            "GREEN slice 1: fenced blocks (``` or ~~~, any language tag) become 'Code sample skipped.'; an unclosed fence runs to the end of the text (added: the plan didn't name it).",
+            "GREEN slice 2: inline code drops its backticks. Identifiers are spoken: _ becomes a space, . becomes 'dot', trailing () is dropped, and __name__ becomes 'dunder name' (added: makes Python read naturally, and makes the rule order observable). Non-identifiers such as `x == 1` are left for later rules.",
+            "Mutation run 1: markdown-before-code, no end-of-text close and keep-parens were caught. Inline-before-fences survived: the order between the two code rules can't matter (the inline regex excludes newlines and backticks), so the comment now names only the order that matters. The identifier guard survived: added an `expression-keeps-decimal` case, then it was caught.",
+            "Amended: the plan's single 'swap the rule order' mutation became two order mutations, because only one of the two orders is load-bearing.",
+            "Checks: pytest 28 passed, ruff check and format clean.",
+            "Committed feat(textprep): speak code blocks and inline code naturally.",
+            "Mutation spec recreated as mutations/TASK-004.json on 2026-12-14 (the original checks were run by hand before mutate.py existed); re-run against the code at TASK-007: all killed."
+        ],
+        "commit": "c84fc2b",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-13"
     },
     {
@@ -103,13 +144,20 @@
             "Mutation-check: keep the path and confirm tests fail",
             "Commit the change with a scoped feat(textprep): read bare URLs as their domain message"
         ],
-        "actual_steps": [],
-        "commit": null,
+        "actual_steps": [
+            "Stubbed speak_urls (identity) after strip_markdown in RULES; wrote 7 table cases. RED: 5 failed on assertions; 'link' and 'not-a-url' passed against the stub (noted).",
+            "GREEN: a URL is only text with a scheme or a www. prefix; it is spoken as its host (www. dropped, port/path/query dropped, dots as 'dot'), and sentence punctuation after it is kept. Added cases the plan didn't list: port, parentheses, query string before a comma, and dotted prose like 'e.g.' that must not count as a URL.",
+            "Mutation-checked with .claude/scripts/mutate.py (spec: mutations/TASK-005.json): 7 of 7 killed, including mutants that break the two stub-passing cases (naive dotted-word regex breaks not-a-url; dropping the link rule breaks link).",
+            "Checks: pytest 35 passed, ruff check and format clean.",
+            "Widened to any URL scheme at the maintainer's request (amended: the plan and first build covered only http(s)): any 'scheme://' (ftp, wss, ssh, file, case-insensitive) or www.; a host-less URL (file:///...) is named by its last path segment. 4 new cases RED then GREEN; spec re-run 10 of 10 killed, incl. 'scheme limited to http(s)', 'case-sensitive scheme' and 'no path fallback'. pytest 39 passed.",
+            "Committed feat(textprep): read URLs of any scheme as their domain."
+        ],
+        "commit": "71b4fd7",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-13"
     },
     {
@@ -125,13 +173,21 @@
             "Mutation-check: drop one table entry and confirm its row fails",
             "Commit the change with a scoped feat(textprep): read big-O and math symbols aloud message"
         ],
-        "actual_steps": [],
-        "commit": null,
+        "actual_steps": [
+            "Stubbed speak_emails and speak_math after speak_urls; wrote 19 cases (14 math, 5 email). RED: 17 failed on assertions; 'handle-not-email' and 'not-big-o' passed against the stub.",
+            "Added email speech at the maintainer's request (added: not in the plan): local@domain becomes 'local at domain dot tld', mailto: dropped, _ read as a space; a lone @handle is not an email.",
+            "GREEN: math as compiled regexes (Big-O, squared, cubed, general powers, percent after a digit) plus a symbol table (==, !=, ≠, <=, ≤, >=, ≥, ->, →, &) replaced with spaces around words and tidied. Added unicode operators and general powers beyond the plan.",
+            "Updated TASK-004's 'expression-unquoted' case to 'expression-spoken' (x == 1 now reads 'x equals 1'): the hand-off TASK-004 designed for. Strengthened the two stub-passing cases (@dev.team, FOO(n)) so a mutation can break them; corrected a _SYMBOLS comment that claimed an ordering that didn't matter.",
+            "Mutation run exposed a mutate.py bug: same-length mutants within one second reused a stale .pyc, so the 'percent' run tested the 'squared' mutant. Fixed by a fresh PYTHONPYCACHEPREFIX per run; replaced a crashing Big-O mutant; re-ran: TASK-006 12 of 12 killed, TASK-005 10 of 10 still killed (its pipeline anchor updated for the new multi-line RULES).",
+            "Checks: pytest 58 passed, ruff check and format clean.",
+            "Committed feat(textprep): read math, symbols and emails aloud (the mutate.py fix landed separately as b50c6fe)."
+        ],
+        "commit": "08d08bf",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-13"
     },
     {
@@ -150,13 +206,21 @@
             "Mutation-check: disable year handling and the version guard in turn and confirm tests fail",
             "Commit the change with a scoped feat(textprep): spell out numbers, years and ordinals message"
         ],
-        "actual_steps": [],
-        "commit": null,
+        "actual_steps": [
+            "Probed num2words first (British 'and', commas inside big numbers, to='year', to='ordinal', Decimal input) so expectations were real outputs.",
+            "Stubbed speak_numbers last in RULES; wrote 10 cases. RED: 9 failed on assertions; 'digits-inside-words' passed against the stub (noted).",
+            "GREEN: versions first (v2.5 -> 'version two point five', 1.2.3 -> 'one point two point three'), then ordinals, then years, then every remaining standalone number (thousands separators, decimals via Decimal); the comma num2words puts inside big numbers is stripped.",
+            "Amended: years are read as years only after a year word (in, since, by, from, until, of, circa, year); the plan said '1999 and 2026 read as years' without a rule. Reason: '2048 bytes' must not become 'twenty forty-eight'. Added a not-a-year case.",
+            "Updated 5 earlier expectations that now correctly contain words instead of digits (O of one, two to the power of ten, x equals one, two point five, fifty percent); changed the lone-asterisk input to 'a * b * c' so it keeps testing the Markdown guard; dropped a duplicate percent case.",
+            "Mutation-checked (mutations/TASK-007.json): 9 of 9 killed, incl. the plan's year-handling and version-guard mutations and the word-boundary mutation that breaks digits-inside-words. Checks: pytest 67 passed, ruff clean.",
+            "Committed feat(textprep): spell out numbers, years and ordinals."
+        ],
+        "commit": "646523d",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-13"
     },
     {
@@ -172,13 +236,19 @@
             "Mutation-check: break the merge threshold and the sentence split and confirm tests fail",
             "Commit the change with a scoped feat(textprep): chunk documents by paragraph message"
         ],
-        "actual_steps": [],
-        "commit": null,
+        "actual_steps": [
+            "Stubbed Chunk (frozen Pydantic model), DocumentError/EmptyDocument/DocumentTooLong and chunk_document (returning []); wrote 14 tests in tests/test_chunking.py. RED: 14 failed (behaviour, from the empty stub); 'no chunk shorter than the minimum' passed vacuously against the stub (noted).",
+            "GREEN: paragraphs split on blank lines but fenced code blocks kept whole (added: the plan didn't foresee fences with blank lines); each paragraph prepared with prepare_text; paragraphs with nothing to say dropped (added); long ones packed into whole sentences up to 800 spoken chars; short ones merged into the next (the last into the previous) unless that passes 800; neighbours' spoken text attached. Lengths are measured on spoken text; the 10,000 cap on the pasted text.",
+            "Added a test the plan missed: merging never makes a chunk longer than the maximum (its first version merged legitimately at 796 chars, a test bug; rebuilt to go provably over).",
+            "Mutation-checked (mutations/TASK-008.json): first run 7 killed, 'cap off by one' survived because the at-cap test reached only ~9,990 chars; fixed the test to build exactly 10,000; re-run 8 of 8 killed. Checks: pytest 83 passed, ruff clean.",
+            "Committed feat(textprep): chunk documents by paragraph."
+        ],
+        "commit": "2a169a4",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-13"
     },
     {
@@ -194,24 +264,120 @@
             "Mutation-check: make the api variant run all rules and confirm a test fails",
             "Commit the change with a scoped feat(textprep): add rules and api prep variants message"
         ],
-        "actual_steps": [],
-        "commit": null,
+        "actual_steps": [
+            "Stubbed Variant (StrEnum), PreparedDocument and prepare_document; wrote 7 tests in tests/test_variants.py. RED: 7 failed on assertions.",
+            "GREEN: RULES (every rule) and API_RULES (code and Markdown only) per variant; PREP_VERSIONS rules-1 / api-1; the variant is threaded through prepare_text, chunk_document and the sentence splitter; PreparedDocument also carries upstream_normalization (True only for api), which the TTS call will use (added: the plan left it implicit).",
+            "Amended: prepare_document is the entry point for the API layer, but prepare_text and chunk_document stay importable: making them private would mean rewriting the 80 rule-table tests, which are the readable record of the rules.",
+            "Mutation-checked (mutations/TASK-009.json): 8 of 8 killed. The run showed every earlier spec NOT-APPLIED after the new import shifted all lines, so mutate.py now follows line drift (nearest occurrence) and --update writes the new lines back; all specs re-run: 57 of 57 killed.",
+            "Checks: pytest 90 passed, ruff clean.",
+            "Committed feat(textprep): add rules and api prep variants (mutate.py drift support landed separately as 3172f85)."
+        ],
+        "commit": "bc2d506",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-13"
+    },
+    {
+        "id": "FIX-001",
+        "category": "fix",
+        "priority": 10,
+        "cycle": "text-prep",
+        "depends_on": null,
+        "description": "Pin astral-sh/setup-uv to a full version tag: the workflow failed to resolve @v10 because setup-uv publishes no major-version tag.",
+        "steps": [
+            "Confirm the available tags with gh api (setup-uv: v10.4.2 and other full versions only; checkout: has v7)",
+            "Change the workflow to astral-sh/setup-uv@v10.4.2 with a comment saying why",
+            "Push and confirm the 'backend / lint and test' check passes on PR #1",
+            "Commit the change with a scoped fix(ci): pin setup-uv to a full version tag message"
+        ],
+        "actual_steps": [
+            "Listed tags with gh api: setup-uv publishes only full versions (v10.4.2 latest); checkout has a v7 major tag, so it stays.",
+            "Pinned astral-sh/setup-uv@v10.4.2 with a comment; local checks can't resolve action tags, which is why this needed the real CI run.",
+            "Pushed; CI run 49283377115 on PR #1 passed: ruff check, ruff format --check and pytest (90 passed) all ran. Committed fix(ci): pin setup-uv to a full version tag."
+        ],
+        "commit": "e1db998",
+        "verify": [
+            "host-test"
+        ],
+        "found_in": "TASK-002",
+        "status": "done",
+        "created": "2026-12-14"
+    },
+    {
+        "id": "FIX-002",
+        "category": "fix",
+        "priority": 11,
+        "cycle": "text-prep",
+        "depends_on": null,
+        "description": "Stop the email regex from rescanning inside an address (quadratic on crafted input), and bring two docstrings up to date.",
+        "steps": [
+            "Write a time-budget test: a 10k crafted email-like input prepares in well under the budget",
+            "Anchor _EMAIL with a lookbehind so a match can only start where a local part starts",
+            "Update the module docstring (rules, chunking, variants) and chunk_document's docstring (the cap is on the pasted text)",
+            "Record in progress.md that TASK-016 must run prepare_document off the event loop (bold/italic stay bounded by the 10k cap)",
+            "Mutation-check: drop the lookbehind and confirm the time-budget test fails",
+            "Commit the change with a scoped fix(textprep): keep the email rule linear message"
+        ],
+        "actual_steps": [
+            "Time-budget test first: a 10k crafted 'a.a.a.…@' paste. RED: 1.19 s.",
+            "Anchored _EMAIL with a lookbehind: 1.19 s -> 0.31 s. Timing each rule showed speak_urls had the same quadratic rescan (scheme pattern over a long dotted run), so _URL got the same lookbehind (added: the review only named the email regex): 0.0054 s. Budget set at 0.1 s.",
+            "Updated the module docstring (rules, chunking, variants, entry point) and chunk_document's (cap checked on the pasted text).",
+            "Bold/italic regexes left as they are: bounded by the 10k cap (0.4-0.6 s worst case). Recorded in progress.md that TASK-016 must run prepare_document off the event loop.",
+            "Mutation-checked (mutations/FIX-002.json): 2 of 2 killed (each lookbehind removed). pytest 93 passed, ruff clean.",
+            "Committed in fix(textprep): address text-prep review findings (shared with FIX-003 and the reviewer's fixes: same file); CI run 49295413073 passed."
+        ],
+        "commit": "ffa2784",
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "found_in": "REVIEW-001",
+        "status": "done",
+        "created": "2026-12-14"
+    },
+    {
+        "id": "FIX-003",
+        "category": "fix",
+        "priority": 12,
+        "cycle": "text-prep",
+        "depends_on": null,
+        "description": "Read year ranges ('2020-2024' -> 'twenty twenty to twenty twenty-four') and a leading minus ('-5' -> 'minus five').",
+        "steps": [
+            "Write table cases: hyphen and en dash year ranges, with and without a year word, and spaced; -5 and -3.5; a hyphen inside a word or a phone-like number stays",
+            "Handle year ranges before the year-word rule; read a minus sign before a number at a word start",
+            "Mutation-check: drop the range rule, run it after the year-word rule, drop the minus rule, let a word hyphen count as minus",
+            "Commit the change with a scoped fix(textprep): read year ranges and minus signs message"
+        ],
+        "actual_steps": [
+            "Table cases first (hyphen, en dash and spaced year ranges, with a year word; -5, -3.5 and a unicode minus; a hyphen inside a word) plus a phone-number test. RED: 5 failed; 'hyphen-in-word' and the phone test passed against the old code (noted).",
+            "GREEN: _YEAR_RANGE (two years joined by - or an en dash) runs first, so 'from 2020-2024' reads both years; _MINUS reads a hyphen or minus sign as 'minus' only at the start of a word, so 'x-5' and '555-1234' keep their hyphen. En dash and minus sign written as \\u escapes, as ruff asked (RUF001).",
+            "Mutation-checked (mutations/FIX-003.json): 5 of 5 killed, incl. a two-edit mutation moving the range rule after the year-word rule, and the word-boundary mutation that breaks both cases that passed beforehand. pytest 100 passed, ruff clean.",
+            "Committed in fix(textprep): address text-prep review findings; CI run 49295413073 passed."
+        ],
+        "commit": "ffa2784",
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "found_in": "REVIEW-001",
+        "status": "done",
+        "created": "2026-12-14"
     },
     {
         "id": "REVIEW-001",
         "category": "review",
-        "priority": 10,
+        "priority": 13,
         "cycle": "text-prep",
         "depends_on": [
             "TASK-002",
             "TASK-004",
-            "TASK-009"
+            "TASK-009",
+            "FIX-001",
+            "FIX-002",
+            "FIX-003"
         ],
         "description": "Review cycle 1 (text-prep) with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
         "steps": [
@@ -222,18 +388,26 @@
             "Maintainer pushes branch backend-core/text-prep, opens a PR to main, waits for the backend CI check, and merges",
             "No commit from this item unless the reviewer's working-tree fixes need one: suggest a scoped fix(backend): ... commit message for the maintainer"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Ran the full checks (ruff, format, pytest 90 passed); waited for TASK-002 to be proven by CI on draft PR #1, which found FIX-001.",
+            "Dispatched readout-code-reviewer over cc83b14..HEAD (16 commits). Verdict PASS-WITH-FIXES: 0 P0, 2 P1 (auto-fixed: num2words overflow on 307+ digits; plain-string variant gave api rules with normalization off), 1 P2, 3 P3. Report: review-report-text-prep.md.",
+            "Checked the reviewer's fixes myself (diff read, 92 passed) and timed the P2 claim (0.4-0.6 s on crafted 10k input, confirmed).",
+            "Maintainer chose: FIX-002 (linear email and URL regexes, docstrings) and FIX-003 (year ranges, minus) now; leave >30-digit integers; keep textprep.py as one module. Design doc §8 corrected.",
+            "All 9 mutation specs re-run with --update after the fixes: 64 of 64 killed.",
+            "Pushed ffa2784 and b3f6005 to PR #1; CI run 49295413073 passed. No commit from this item itself: the reviewer's working-tree fixes went into ffa2784. Validator proves every SHA in the cycle exists.",
+            "Next: maintainer marks PR #1 ready and merges; cycle store-client starts from main."
+        ],
         "commit": null,
         "verify": [
             "review"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-13"
     },
     {
         "id": "TASK-010",
         "category": "task",
-        "priority": 11,
+        "priority": 14,
         "cycle": "store-client",
         "depends_on": "REVIEW-001",
         "description": "Add the cache identity function: a 16-hex sha256 of spoken text, voice, model, voice settings and prep version.",
@@ -256,7 +430,7 @@
     {
         "id": "TASK-011",
         "category": "task",
-        "priority": 12,
+        "priority": 15,
         "cycle": "store-client",
         "depends_on": "REVIEW-001",
         "description": "Add typed settings with pydantic-settings: store directory, fake switch (default on), optional local key fallback, rate-limit values.",
@@ -276,7 +450,7 @@
     {
         "id": "TASK-012",
         "category": "task",
-        "priority": 13,
+        "priority": 16,
         "cycle": "store-client",
         "depends_on": "TASK-010",
         "description": "Add the AudioStore protocol and DiskStore: chunk specs, audio existence, whole and range reads, and atomic audio writes.",
@@ -299,7 +473,7 @@
     {
         "id": "TASK-013",
         "category": "task",
-        "priority": 14,
+        "priority": 17,
         "cycle": "store-client",
         "depends_on": "TASK-012",
         "description": "Add the ElevenLabsClient protocol, typed upstream errors, and FakeElevenLabs that streams a bundled short MP3 in timed pieces and counts calls.",
@@ -322,7 +496,7 @@
     {
         "id": "TASK-014",
         "category": "task",
-        "priority": 15,
+        "priority": 18,
         "cycle": "store-client",
         "depends_on": "TASK-013",
         "description": "Add HttpElevenLabs: async httpx streaming against the TTS stream endpoint and the subscription endpoint, with upstream errors mapped to typed errors.",
@@ -344,7 +518,7 @@
     {
         "id": "REVIEW-002",
         "category": "review",
-        "priority": 16,
+        "priority": 19,
         "cycle": "store-client",
         "depends_on": [
             "TASK-011",
@@ -370,7 +544,7 @@
     {
         "id": "TASK-015",
         "category": "task",
-        "priority": 17,
+        "priority": 20,
         "cycle": "api",
         "depends_on": "REVIEW-002",
         "description": "Add the FastAPI app factory with injected settings, store and client, plus GET /healthz and GET /v1/voices.",
@@ -392,7 +566,7 @@
     {
         "id": "TASK-016",
         "category": "task",
-        "priority": 18,
+        "priority": 21,
         "cycle": "api",
         "depends_on": [
             "TASK-009",
@@ -418,7 +592,7 @@
     {
         "id": "TASK-017",
         "category": "task",
-        "priority": 19,
+        "priority": 22,
         "cycle": "api",
         "depends_on": "TASK-016",
         "description": "Add the chunk service and GET /v1/chunks/{hash}.mp3 for hits, unknown hashes and keyless misses.",
@@ -440,7 +614,7 @@
     {
         "id": "TASK-018",
         "category": "task",
-        "priority": 20,
+        "priority": 23,
         "cycle": "api",
         "depends_on": [
             "TASK-014",
@@ -465,7 +639,7 @@
     {
         "id": "TASK-019",
         "category": "task",
-        "priority": 21,
+        "priority": 24,
         "cycle": "api",
         "depends_on": "TASK-018",
         "description": "Add in-flight deduplication by hash and a global semaphore capping upstream ElevenLabs calls at 2.",
@@ -487,7 +661,7 @@
     {
         "id": "TASK-020",
         "category": "task",
-        "priority": 22,
+        "priority": 25,
         "cycle": "api",
         "depends_on": "TASK-019",
         "description": "Keep generating after a client disconnects mid-miss, and cache the full audio.",
@@ -509,7 +683,7 @@
     {
         "id": "REVIEW-003",
         "category": "review",
-        "priority": 23,
+        "priority": 26,
         "cycle": "api",
         "depends_on": "TASK-020",
         "description": "Review cycle 3 (api) with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
@@ -532,7 +706,7 @@
     {
         "id": "TASK-021",
         "category": "task",
-        "priority": 24,
+        "priority": 27,
         "cycle": "hardening",
         "depends_on": "REVIEW-003",
         "description": "Add GET /v1/me: validate the caller's key and return remaining credits and reset date, tolerating restricted keys.",
@@ -554,7 +728,7 @@
     {
         "id": "TASK-022",
         "category": "task",
-        "priority": 25,
+        "priority": 28,
         "cycle": "hardening",
         "depends_on": "REVIEW-003",
         "description": "Add in-memory rate limits: document creation per client IP and misses per key hash, returning 429.",
@@ -576,7 +750,7 @@
     {
         "id": "TASK-023",
         "category": "task",
-        "priority": 26,
+        "priority": 29,
         "cycle": "hardening",
         "depends_on": "REVIEW-003",
         "description": "Log ElevenLabs time-to-first-byte per miss and make sure raw API keys never appear in logs.",
@@ -598,7 +772,7 @@
     {
         "id": "TASK-024",
         "category": "task",
-        "priority": 27,
+        "priority": 30,
         "cycle": "hardening",
         "depends_on": [
             "TASK-021",
@@ -622,7 +796,7 @@
     {
         "id": "TASK-025",
         "category": "task",
-        "priority": 28,
+        "priority": 31,
         "cycle": "hardening",
         "depends_on": "TASK-024",
         "description": "Verify once against the real ElevenLabs API: a short chunk streams as playable MP3, replays as a hit, and neighbour-text billing is observed.",
@@ -644,7 +818,7 @@
     {
         "id": "TASK-026",
         "category": "task",
-        "priority": 29,
+        "priority": 32,
         "cycle": "hardening",
         "depends_on": [
             "TASK-016",
@@ -670,7 +844,7 @@
     {
         "id": "REVIEW-004",
         "category": "review",
-        "priority": 30,
+        "priority": 33,
         "cycle": "hardening",
         "depends_on": [
             "TASK-025",

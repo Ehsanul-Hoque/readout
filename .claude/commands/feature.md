@@ -4,15 +4,22 @@ Use caveman mode (talk like caveman) for status updates, phase narration, and su
 
 Also consider invoking `/caveman-review` for terse PR review notes.
 
-Files for this feature:
-- Feature idea: @.claude/features/$ARGUMENTS/idea.md
-- PRD: @.claude/features/$ARGUMENTS/prd.md
-- Work items: @.claude/features/$ARGUMENTS/kanban.json
-- Sample work item format: @.claude/.sample_kanban.json
-- Progress log: @.claude/features/$ARGUMENTS/progress.md
-- QA instructions: @.claude/features/$ARGUMENTS/qa.md
+Files for this feature (paths only — **do not read a file unless the phase below says to**; the kanban and PRD are long, and reading them whole every run wastes context):
+- Feature idea: `.claude/features/$ARGUMENTS/idea.md`
+- PRD: `.claude/features/$ARGUMENTS/prd.md`
+- Work items: `.claude/features/$ARGUMENTS/kanban.json`
+- Sample work item format: `.claude/.sample_kanban.json`
+- Progress log: `.claude/features/$ARGUMENTS/progress.md`
+- QA instructions: `.claude/features/$ARGUMENTS/qa.md`
+- Kanban helper: `.claude/scripts/kanban.py` (`phase`, `next`, `list`, `show`, `update`; run it with `--help`)
 
-Determine which phase the feature is in and follow the steps for that phase exactly.
+**First, find the phase** without reading the files:
+
+```
+python3 -I .claude/scripts/kanban.py phase .claude/features/$ARGUMENTS
+```
+
+It prints `phase 0`–`phase 4`; for phase 3 it also prints the next actionable item as JSON. Follow the steps for that phase exactly.
 
 ---
 
@@ -48,32 +55,38 @@ Determine which phase the feature is in and follow the steps for that phase exac
 
 ## Phase 3 — Implement next work item (when `kanban.json` has `todo` or `in-progress` items)
 
-1. Find the next actionable item:
-   - Status is `todo` or `in-progress`
-   - Every item in its `depends_on` (one id or a list; none if `null`) has status `done`
-   - A `blocked` item is skipped until its `blocked_on` reason is cleared; if the item you are on cannot move for a reason outside the work, set it to `blocked` with that reason in `blocked_on` and say so
-   - Among eligible items: `fix` > `refactor` > `task` by category; break ties by `priority` (lower = higher priority), then by your judgement of impact
-2. Work on ONLY that single item. Do not touch other items. Use the `tdd` skill to implement it.
-3. After completing the work:
-   - Update that item's `status` in `kanban.json` to `to-be-tested` (or `done` if trivially verifiable)
-   - Fill its `actual_steps` with what was actually done — amended, added and dropped steps with why — and leave `steps` (the plan) untouched; set `commit` to the SHA (or list of SHAs) once the work is committed
-   - Append an entry to `progress.md`:
+1. The `phase` command already printed the next actionable item. (It applies these rules: status `todo` or `in-progress`; every `depends_on` item `done`; `blocked` items skipped; `fix` > `refactor` > `task` > `review`, then `priority`.) If it reports nothing actionable, say which items are blocked or waiting, and stop.
+   - If an earlier item is `to-be-tested` with a `commit` of `null` and `git log` now shows its commit, record it first: `kanban.py update <kanban> <ID> --commit <sha> --status done --step "Committed <message>."` (keep `to-be-tested` if its proof is still pending, e.g. CI).
+2. Read **only what the item needs**:
+   - the item JSON printed above;
+   - the PRD sections it touches, found with `grep -n` on `prd.md` and read with a line range (never the whole PRD unless the item is about the PRD itself);
+   - the **last** entry of `progress.md` (`tail -n 25`) for notes from the previous item;
+   - the code files the item changes.
+3. Work on ONLY that single item. Do not touch other items. Use the `tdd` skill to implement it. For items whose `verify` includes `mutation-checked`, write the mutations to `.claude/features/$ARGUMENTS/mutations/<ID>.json` and run them with `.claude/scripts/mutate.py` (see the `tdd` skill).
+4. After completing the work, update the kanban **through the helper**, never by rewriting the file by hand:
+   ```
+   python3 -I .claude/scripts/kanban.py update .claude/features/$ARGUMENTS/kanban.json <ID> \
+       --status to-be-tested --step "<what was done>" --step "<amended/added/dropped, with why>" ...
+   ```
+   - `--status done` instead when trivially verifiable; `--commit <sha>` once the work is committed. `steps` (the plan) is never changed.
+   - Append an entry to `progress.md` (append with a heredoc; don't read the whole file):
      ```
      ## [YYYY-MM-DD HH:MM] <short title of what was done>
      - What changed: ...
      - Files modified: ...
      - Notes for next developer: ...
      ```
-4. Do NOT commit. Provide a suggested commit message (scoped to this item only) for the user to run manually.
+   - Validate: `python3 -I .claude/scripts/validate_kanban.py .claude/features/$ARGUMENTS/kanban.json --repo .` (prints one summary line).
+5. Do NOT commit. Provide a suggested commit message (scoped to this item only) for the user to run manually.
    - Commit message format: `<type>(<scope>): <description>` (e.g. `fix(messaging): update send button color`)
    - If the change is large, suggest multiple small commit messages.
-5. Output a brief summary of what was done, then tell the user: "Run `/feature $ARGUMENTS` again to continue."
+6. Output a brief summary of what was done, then tell the user: "Run `/feature $ARGUMENTS` again to continue."
 
 ---
 
 ## Phase 4 — Write QA instructions (when all `kanban.json` items are `done`, `to-be-tested`, or `superseded`, and `qa.md` is empty)
 
-1. Read `prd.md`, `kanban.json`, and `progress.md`.
+1. Read `prd.md`, `kanban.json` (use `kanban.py list`, then `kanban.py show` for the items you need), and `progress.md`.
 2. Write `qa.md` with:
    - **Setup**: any preconditions or test account setup required
    - **Test cases**: numbered list, each with steps and expected result
