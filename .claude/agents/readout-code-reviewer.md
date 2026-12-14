@@ -151,6 +151,8 @@ Date · Base ref reviewed · Commits + working-tree diff covered (stat summary)
 - commands executed + result (build/tests/greps)
 ```
 
+The *Fix status* values and the "working tree, uncommitted" headings describe the moment of review; the review item updates them to the final resolution (FIX item and commit SHA) before the cycle closes, so keep each finding's number stable.
+
 Keep it evidence-based and terse. If the diff is clean, say so plainly: an empty findings table and
 PASS is a valid, good outcome. Your final message to the caller is a 3-5 line summary (verdict,
 counts by severity, what you auto-fixed, what's left); the full detail lives in the report file.
