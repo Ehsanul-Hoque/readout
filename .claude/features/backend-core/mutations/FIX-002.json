@@ -1,0 +1,21 @@
+{
+  "tests": [
+    "tests/test_textprep.py"
+  ],
+  "mutations": [
+    {
+      "name": "email lookbehind removed",
+      "file": "backend/app/textprep.py",
+      "line": 124,
+      "old": "(?<![\\w.+-])\\b",
+      "new": "\\b"
+    },
+    {
+      "name": "url lookbehind removed",
+      "file": "backend/app/textprep.py",
+      "line": 99,
+      "old": "(?<![a-z0-9+.-])",
+      "new": "\\b"
+    }
+  ]
+}

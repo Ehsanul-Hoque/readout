@@ -6,42 +6,42 @@
     {
       "name": "link rule dropped",
       "file": "backend/app/textprep.py",
-      "line": 38,
+      "line": 43,
       "old": "text = _LINK.sub(r\"\\1\", text)",
       "new": "pass"
     },
     {
       "name": "image rule dropped",
       "file": "backend/app/textprep.py",
-      "line": 37,
+      "line": 42,
       "old": "text = _IMAGE.sub(\"\", text)",
       "new": "pass"
     },
     {
       "name": "naive italic (mangles snake_case)",
       "file": "backend/app/textprep.py",
-      "line": 29,
+      "line": 34,
       "old": "r\"(?<![\\w*])\\*(?=\\S)(.+?)(?<=\\S)\\*(?![\\w*])|(?<!\\w)_(?=\\S)(.+?)(?<=\\S)_(?!\\w)\"",
       "new": "r\"\\*(.+?)\\*|_(.+?)_\""
     },
     {
       "name": "list marker not anchored to line start",
       "file": "backend/app/textprep.py",
-      "line": 25,
+      "line": 30,
       "old": "r\"^ *(?:[-*+]|\\d+[.)]) +\", re.MULTILINE",
       "new": "r\" *(?:[-*+]|\\d+[.)]) +\""
     },
     {
       "name": "no blank-line collapse",
       "file": "backend/app/textprep.py",
-      "line": 53,
+      "line": 58,
       "old": "text = _EXTRA_BLANK_LINES.sub(\"\\n\\n\", text)",
       "new": "pass"
     },
     {
       "name": "blank lines squashed to one newline",
       "file": "backend/app/textprep.py",
-      "line": 53,
+      "line": 58,
       "old": "text = _EXTRA_BLANK_LINES.sub(\"\\n\\n\", text)",
       "new": "text = re.sub(r\"\\n{2,}\", \"\\n\", text)"
     }

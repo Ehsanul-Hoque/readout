@@ -6,56 +6,56 @@
     {
       "name": "api variant runs every rule",
       "file": "backend/app/textprep.py",
-      "line": 213,
+      "line": 244,
       "old": "Variant.API: API_RULES",
       "new": "Variant.API: RULES"
     },
     {
       "name": "both variants share a prep_version",
       "file": "backend/app/textprep.py",
-      "line": 216,
+      "line": 247,
       "old": "Variant.API: \"api-1\"",
       "new": "Variant.API: \"rules-1\""
     },
     {
       "name": "normalization flag inverted",
       "file": "backend/app/textprep.py",
-      "line": 365,
+      "line": 398,
       "old": "variant is Variant.API",
       "new": "variant is Variant.RULES"
     },
     {
       "name": "variant not passed to sentence splitting",
       "file": "backend/app/textprep.py",
-      "line": 276,
+      "line": 308,
       "old": "_split_at_sentences(paragraph, variant)",
       "new": "_split_at_sentences(paragraph, Variant.RULES)"
     },
     {
       "name": "variant not passed to paragraph prep",
       "file": "backend/app/textprep.py",
-      "line": 272,
+      "line": 304,
       "old": "prepare_text(paragraph, variant)",
       "new": "prepare_text(paragraph)"
     },
     {
       "name": "prepare_document ignores the variant for chunks",
       "file": "backend/app/textprep.py",
-      "line": 366,
+      "line": 399,
       "old": "chunk_document(text, variant)",
       "new": "chunk_document(text)"
     },
     {
       "name": "api variant keeps Markdown",
       "file": "backend/app/textprep.py",
-      "line": 212,
+      "line": 243,
       "old": ", strip_markdown]",
       "new": "]"
     },
     {
       "name": "reported variant always rules",
       "file": "backend/app/textprep.py",
-      "line": 363,
+      "line": 396,
       "old": "variant=variant,",
       "new": "variant=Variant.RULES,"
     }

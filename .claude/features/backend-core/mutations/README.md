@@ -18,8 +18,10 @@ python3 -I .claude/scripts/mutate.py .claude/features/backend-core/mutations/TAS
 | TASK-007 numbers | `TASK-007.json` | 9 | |
 | TASK-008 chunking | `TASK-008.json` | 8 | |
 | TASK-009 variants | `TASK-009.json` | 8 | |
+| FIX-002 linear regexes | `FIX-002.json` | 2 | From REVIEW-001. |
+| FIX-003 ranges, minus | `FIX-003.json` | 5 | From REVIEW-001. |
 
-Last full run: 2026-12-14, all 57 killed, against the code at TASK-009.
+Last full run: 2026-12-14, all 64 killed, against the code after REVIEW-001's fixes.
 
 Line numbers drift as later items add code. `mutate.py` follows the drift: when an anchor is no
 longer on its stated line, the edit moves to the anchor's only occurrence, or to the occurrence

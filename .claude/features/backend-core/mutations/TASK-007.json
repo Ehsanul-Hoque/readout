@@ -6,63 +6,63 @@
     {
       "name": "year handling disabled",
       "file": "backend/app/textprep.py",
-      "line": 175,
+      "line": 196,
       "old": "text = _YEAR.sub(_speak_year, text)",
       "new": "pass"
     },
     {
       "name": "every 4-digit number is a year (no year word needed)",
       "file": "backend/app/textprep.py",
-      "line": 166,
+      "line": 177,
       "old": "rf\"\\b({_YEAR_WORDS})( +)",
       "new": "rf\"\\b()()"
     },
     {
       "name": "version guard disabled",
       "file": "backend/app/textprep.py",
-      "line": 173,
+      "line": 193,
       "old": "text = _VERSION.sub(_speak_version, text)",
       "new": "pass"
     },
     {
       "name": "'version' not said for v-numbers",
       "file": "backend/app/textprep.py",
-      "line": 187,
+      "line": 208,
       "old": "f\"version {spoken}\" if match.group(1) else spoken",
       "new": "spoken"
     },
     {
       "name": "ordinals disabled",
       "file": "backend/app/textprep.py",
-      "line": 162,
+      "line": 173,
       "old": "r\"\\b(\\d+)(?:st|nd|rd|th)\\b\"",
       "new": "r\"(?!x)x(\\d)\""
     },
     {
       "name": "number boundary dropped (digits inside words)",
       "file": "backend/app/textprep.py",
-      "line": 168,
+      "line": 184,
       "old": "|\\b\\d+(?:\\.\\d+)?\\b\")",
       "new": "|\\d+(?:\\.\\d+)?\")"
     },
     {
       "name": "thousands separator not recognised",
       "file": "backend/app/textprep.py",
-      "line": 168,
+      "line": 184,
       "old": "\\b\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?\\b|",
       "new": ""
     },
     {
       "name": "num2words comma kept",
       "file": "backend/app/textprep.py",
-      "line": 192,
+      "line": 221,
       "old": "Decimal(number.replace(\",\", \"\"))).replace(\",\", \"\")",
       "new": "Decimal(number.replace(\",\", \"\")))"
     },
     {
       "name": "number rule removed from pipeline",
       "file": "backend/app/textprep.py",
-      "line": 208,
+      "line": 239,
       "old": "speak_numbers,",
       "new": ""
     }

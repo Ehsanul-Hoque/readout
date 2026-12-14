@@ -1,0 +1,52 @@
+{
+  "tests": [
+    "tests/test_textprep.py"
+  ],
+  "mutations": [
+    {
+      "name": "year ranges not recognised",
+      "file": "backend/app/textprep.py",
+      "line": 179,
+      "old": " ?[-\\u2013] ?",
+      "new": " ?[~] ?"
+    },
+    {
+      "name": "en dash not accepted in a range",
+      "file": "backend/app/textprep.py",
+      "line": 179,
+      "old": "[-\\u2013]",
+      "new": "[-]"
+    },
+    {
+      "name": "range rule after the year-word rule",
+      "edits": [
+        {
+          "file": "backend/app/textprep.py",
+          "line": 190,
+          "old": "    text = _YEAR_RANGE.sub(\n        lambda m: f\"{num2words(int(m[1]), to='year')} to {num2words(int(m[2]), to='year')}\", text\n    )",
+          "new": "    pass"
+        },
+        {
+          "file": "backend/app/textprep.py",
+          "line": 196,
+          "old": "    text = _YEAR.sub(_speak_year, text)",
+          "new": "    text = _YEAR.sub(_speak_year, text)\n    text = _YEAR_RANGE.sub(\n        lambda m: f\"{num2words(int(m[1]), to='year')} to {num2words(int(m[2]), to='year')}\", text\n    )"
+        }
+      ]
+    },
+    {
+      "name": "minus rule dropped",
+      "file": "backend/app/textprep.py",
+      "line": 194,
+      "old": "text = _MINUS.sub(\"minus \", text)",
+      "new": "pass"
+    },
+    {
+      "name": "a hyphen after a word counts as minus",
+      "file": "backend/app/textprep.py",
+      "line": 182,
+      "old": "(?<![\\w.])",
+      "new": "(?<![.])"
+    }
+  ]
+}

@@ -103,3 +103,18 @@
 - Root cause: the first CI run on PR #1 failed in "Set up job" with `Unable to resolve action astral-sh/setup-uv@v10`. TASK-002 took the latest release's major version as a tag, but setup-uv publishes only full version tags (`v10.4.2`, `v10.4.1`, …). `actions/checkout` does publish `v7`.
 - What changed: `.github/workflows/backend.yml` pins `astral-sh/setup-uv@v10.4.2`, with a comment.
 - Notes for next developer: running the workflow's commands locally can't catch a bad action reference; only GitHub resolves them. When adding an action, list its tags (`gh api repos/<owner>/<repo>/tags`) before choosing a ref. TASK-002 stays `to-be-tested` until this fix's run is green.
+
+## [2026-12-14 19:10] REVIEW-001 findings, part 1: reviewer's P1 fixes and FIX-002
+- The reviewer's fixes (P1, already in the working tree, checked by me):
+  1. Numbers past `num2words`' range (307+ digits, including ordinals) raised an uncaught `OverflowError`; they're now left as written.
+  2. `prepare_document(text, "api")` with a plain string got api rules but `upstream_normalization=False`, because `"api" is Variant.API` is false. It now coerces to `Variant`, and the test passes a plain string and checks all three fields.
+- FIX-002, crafted input was quadratic: a 10k paste like `a.a.a.…@` took 1.19 s. The email regex retried a match from every letter, and timing each rule showed the URL scheme pattern did the same. Both got a lookbehind so a match can only start at the start of a local part or word. The time is now 0.0054 s, and a test holds it under 0.1 s. Bold and italic can still take 0.4–0.6 s on crafted 10k input, bounded by the cap.
+- **For TASK-016:** run `prepare_document` off the event loop (`await asyncio.to_thread(prepare_document, text, variant)`), so one slow paste can't stall other requests on the single instance.
+- Files modified: `backend/app/textprep.py`, `backend/tests/test_textprep.py`, `backend/tests/test_variants.py`, `mutations/FIX-002.json`.
+
+## [2026-12-14 19:40] REVIEW-001 findings, part 2: FIX-003 and the rest
+- FIX-003: "from 2020-2024" read as "twenty twenty-two thousand and twenty-four", and "-5" read as "-five". Two years joined by a hyphen or en dash are now a range ("twenty twenty to twenty twenty-four"), handled before the year-word rule. A hyphen or minus sign directly before a number at the start of a word is "minus". A hyphen after a word or a digit (`x-5`, `555-1234`) is still a hyphen. 5 of 5 mutations killed.
+- Left on purpose (maintainer's call, 2026-12-14): integers over about 30 digits read with wrong trailing digits. Nobody pastes those into narration.
+- `textprep.py` stays one module: the reviewer agreed at 378 lines. Revisit around 450.
+- Design doc §8 corrected: the api variant removes Markdown **and code**.
+- Files modified: `backend/app/textprep.py`, `backend/tests/test_textprep.py`, `mutations/FIX-003.json`, every older spec (re-anchored with `--update`).
