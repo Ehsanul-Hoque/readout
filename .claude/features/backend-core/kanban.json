@@ -326,15 +326,16 @@
             "Anchored _EMAIL with a lookbehind: 1.19 s -> 0.31 s. Timing each rule showed speak_urls had the same quadratic rescan (scheme pattern over a long dotted run), so _URL got the same lookbehind (added: the review only named the email regex): 0.0054 s. Budget set at 0.1 s.",
             "Updated the module docstring (rules, chunking, variants, entry point) and chunk_document's (cap checked on the pasted text).",
             "Bold/italic regexes left as they are: bounded by the 10k cap (0.4-0.6 s worst case). Recorded in progress.md that TASK-016 must run prepare_document off the event loop.",
-            "Mutation-checked (mutations/FIX-002.json): 2 of 2 killed (each lookbehind removed). pytest 93 passed, ruff clean."
+            "Mutation-checked (mutations/FIX-002.json): 2 of 2 killed (each lookbehind removed). pytest 93 passed, ruff clean.",
+            "Committed in fix(textprep): address text-prep review findings (shared with FIX-003 and the reviewer's fixes: same file); CI run 49295413073 passed."
         ],
-        "commit": null,
+        "commit": "ffa2784",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
         "found_in": "REVIEW-001",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-14"
     },
     {
@@ -353,15 +354,16 @@
         "actual_steps": [
             "Table cases first (hyphen, en dash and spaced year ranges, with a year word; -5, -3.5 and a unicode minus; a hyphen inside a word) plus a phone-number test. RED: 5 failed; 'hyphen-in-word' and the phone test passed against the old code (noted).",
             "GREEN: _YEAR_RANGE (two years joined by - or an en dash) runs first, so 'from 2020-2024' reads both years; _MINUS reads a hyphen or minus sign as 'minus' only at the start of a word, so 'x-5' and '555-1234' keep their hyphen. En dash and minus sign written as \\u escapes, as ruff asked (RUF001).",
-            "Mutation-checked (mutations/FIX-003.json): 5 of 5 killed, incl. a two-edit mutation moving the range rule after the year-word rule, and the word-boundary mutation that breaks both cases that passed beforehand. pytest 100 passed, ruff clean."
+            "Mutation-checked (mutations/FIX-003.json): 5 of 5 killed, incl. a two-edit mutation moving the range rule after the year-word rule, and the word-boundary mutation that breaks both cases that passed beforehand. pytest 100 passed, ruff clean.",
+            "Committed in fix(textprep): address text-prep review findings; CI run 49295413073 passed."
         ],
-        "commit": null,
+        "commit": "ffa2784",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
         "found_in": "REVIEW-001",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-14"
     },
     {
@@ -391,13 +393,15 @@
             "Dispatched readout-code-reviewer over cc83b14..HEAD (16 commits). Verdict PASS-WITH-FIXES: 0 P0, 2 P1 (auto-fixed: num2words overflow on 307+ digits; plain-string variant gave api rules with normalization off), 1 P2, 3 P3. Report: review-report-text-prep.md.",
             "Checked the reviewer's fixes myself (diff read, 92 passed) and timed the P2 claim (0.4-0.6 s on crafted 10k input, confirmed).",
             "Maintainer chose: FIX-002 (linear email and URL regexes, docstrings) and FIX-003 (year ranges, minus) now; leave >30-digit integers; keep textprep.py as one module. Design doc §8 corrected.",
-            "All 9 mutation specs re-run with --update after the fixes: 64 of 64 killed."
+            "All 9 mutation specs re-run with --update after the fixes: 64 of 64 killed.",
+            "Pushed ffa2784 and b3f6005 to PR #1; CI run 49295413073 passed. No commit from this item itself: the reviewer's working-tree fixes went into ffa2784. Validator proves every SHA in the cycle exists.",
+            "Next: maintainer marks PR #1 ready and merges; cycle store-client starts from main."
         ],
         "commit": null,
         "verify": [
             "review"
         ],
-        "status": "in-progress",
+        "status": "done",
         "created": "2026-12-13"
     },
     {
