@@ -29,7 +29,7 @@ def test_markdown_syntax_is_not_spoken(written: str, spoken: str) -> None:
         pytest.param("Just a plain sentence.", id="sentence"),
         pytest.param("First paragraph.\n\nSecond paragraph.", id="paragraphs-kept"),
         pytest.param("a snake_case_name in prose", id="underscores-inside-words"),
-        pytest.param("2 * 3 is six", id="lone-asterisk"),
+        pytest.param("a * b * c", id="lone-asterisk"),
     ],
 )
 def test_plain_text_is_unchanged(plain: str) -> None:
@@ -65,10 +65,10 @@ def test_code_blocks_become_a_spoken_placeholder(written: str, spoken: str) -> N
         pytest.param("Call `client.stream` now", "Call client dot stream now", id="dotted"),
         pytest.param("Then `run()` it", "Then run it", id="call-parens-dropped"),
         pytest.param("Python calls `__init__`", "Python calls dunder init", id="dunder"),
-        pytest.param("Check `x == 1` later", "Check x equals 1 later", id="expression-spoken"),
+        pytest.param("Check `x == 1` later", "Check x equals one later", id="expression-spoken"),
         pytest.param(
             "Set `timeout = 2.5` seconds",
-            "Set timeout = 2.5 seconds",
+            "Set timeout = two point five seconds",
             id="expression-keeps-decimal",
         ),
         pytest.param(
@@ -131,10 +131,10 @@ def test_emails_are_spoken(written: str, spoken: str) -> None:
     [
         pytest.param("It runs in O(n) time", "It runs in O of n time", id="big-o"),
         pytest.param("Sorting is O(n log n)", "Sorting is O of n log n", id="big-o-n-log-n"),
-        pytest.param("Lookup is O(1)", "Lookup is O of 1", id="big-o-constant"),
+        pytest.param("Lookup is O(1)", "Lookup is O of one", id="big-o-constant"),
         pytest.param("Naive is O(n^2)", "Naive is O of n squared", id="big-o-squared"),
         pytest.param("n^2 and n^3", "n squared and n cubed", id="square-cube"),
-        pytest.param("2^10 bytes", "2 to the power of 10 bytes", id="power"),
+        pytest.param("2^10 bytes", "two to the power of ten bytes", id="power"),
         pytest.param("if a == b", "if a equals b", id="equals"),
         pytest.param(
             "a != b and c ≠ d", "a is not equal to b and c is not equal to d", id="not-equal"
@@ -150,10 +150,40 @@ def test_emails_are_spoken(written: str, spoken: str) -> None:
             id="greater-equal",
         ),
         pytest.param("input -> output → result", "input to output to result", id="arrows"),
-        pytest.param("Save 50% now", "Save 50 percent now", id="percent"),
+        pytest.param("Save 50% now", "Save fifty percent now", id="percent"),
         pytest.param("Tom & Jerry", "Tom and Jerry", id="ampersand"),
         pytest.param("Call FOO(n) or Option(n)", "Call FOO(n) or Option(n)", id="not-big-o"),
     ],
 )
 def test_math_and_symbols_are_read_as_words(written: str, spoken: str) -> None:
+    assert prepare_text(written) == spoken
+
+
+@pytest.mark.parametrize(
+    ("written", "spoken"),
+    [
+        pytest.param("It took 42 tries", "It took forty-two tries", id="cardinal"),
+        pytest.param(
+            "We sold 1,234 copies",
+            "We sold one thousand two hundred and thirty-four copies",
+            id="thousands-separator",
+        ),
+        pytest.param("Pi is 3.14", "Pi is three point one four", id="decimal"),
+        pytest.param(
+            "Born in 1999, since 2026",
+            "Born in nineteen ninety-nine, since twenty twenty-six",
+            id="years-after-year-words",
+        ),
+        pytest.param("Only 2048 bytes", "Only two thousand and forty-eight bytes", id="not-a-year"),
+        pytest.param("The 1st, 2nd and 21st", "The first, second and twenty-first", id="ordinals"),
+        pytest.param(
+            "Upgrade to v2.5 today", "Upgrade to version two point five today", id="v-version"
+        ),
+        pytest.param(
+            "Release 1.2.3 is out", "Release one point two point three is out", id="dotted-version"
+        ),
+        pytest.param("Store it in s3 as mp3", "Store it in s3 as mp3", id="digits-inside-words"),
+    ],
+)
+def test_numbers_are_spoken_as_words(written: str, spoken: str) -> None:
     assert prepare_text(written) == spoken

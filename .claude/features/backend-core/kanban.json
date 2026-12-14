@@ -173,14 +173,15 @@
             "GREEN: math as compiled regexes (Big-O, squared, cubed, general powers, percent after a digit) plus a symbol table (==, !=, ≠, <=, ≤, >=, ≥, ->, →, &) replaced with spaces around words and tidied. Added unicode operators and general powers beyond the plan.",
             "Updated TASK-004's 'expression-unquoted' case to 'expression-spoken' (x == 1 now reads 'x equals 1'): the hand-off TASK-004 designed for. Strengthened the two stub-passing cases (@dev.team, FOO(n)) so a mutation can break them; corrected a _SYMBOLS comment that claimed an ordering that didn't matter.",
             "Mutation run exposed a mutate.py bug: same-length mutants within one second reused a stale .pyc, so the 'percent' run tested the 'squared' mutant. Fixed by a fresh PYTHONPYCACHEPREFIX per run; replaced a crashing Big-O mutant; re-ran: TASK-006 12 of 12 killed, TASK-005 10 of 10 still killed (its pipeline anchor updated for the new multi-line RULES).",
-            "Checks: pytest 58 passed, ruff check and format clean."
+            "Checks: pytest 58 passed, ruff check and format clean.",
+            "Committed feat(textprep): read math, symbols and emails aloud (the mutate.py fix landed separately as b50c6fe)."
         ],
-        "commit": null,
+        "commit": "08d08bf",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-13"
     },
     {
@@ -199,13 +200,20 @@
             "Mutation-check: disable year handling and the version guard in turn and confirm tests fail",
             "Commit the change with a scoped feat(textprep): spell out numbers, years and ordinals message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Probed num2words first (British 'and', commas inside big numbers, to='year', to='ordinal', Decimal input) so expectations were real outputs.",
+            "Stubbed speak_numbers last in RULES; wrote 10 cases. RED: 9 failed on assertions; 'digits-inside-words' passed against the stub (noted).",
+            "GREEN: versions first (v2.5 -> 'version two point five', 1.2.3 -> 'one point two point three'), then ordinals, then years, then every remaining standalone number (thousands separators, decimals via Decimal); the comma num2words puts inside big numbers is stripped.",
+            "Amended: years are read as years only after a year word (in, since, by, from, until, of, circa, year); the plan said '1999 and 2026 read as years' without a rule. Reason: '2048 bytes' must not become 'twenty forty-eight'. Added a not-a-year case.",
+            "Updated 5 earlier expectations that now correctly contain words instead of digits (O of one, two to the power of ten, x equals one, two point five, fifty percent); changed the lone-asterisk input to 'a * b * c' so it keeps testing the Markdown guard; dropped a duplicate percent case.",
+            "Mutation-checked (mutations/TASK-007.json): 9 of 9 killed, incl. the plan's year-handling and version-guard mutations and the word-boundary mutation that breaks digits-inside-words. Checks: pytest 67 passed, ruff clean."
+        ],
         "commit": null,
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-13"
     },
     {

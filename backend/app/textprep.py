@@ -6,8 +6,11 @@ matters because a later rule must not see syntax an earlier rule exists to remov
 
 import re
 from collections.abc import Callable
+from decimal import Decimal
 from pathlib import PurePosixPath
 from urllib.parse import urlsplit
+
+from num2words import num2words
 
 type Rule = Callable[[str], str]
 
@@ -152,6 +155,41 @@ def speak_math(text: str) -> str:
     return _tidy_whitespace(text)
 
 
+# Versions first, so "1.2.3" is never read as the decimal "1.2" followed by ".3".
+_VERSION = re.compile(r"\bv(\d+(?:\.\d+)*)\b|\b(\d+(?:\.\d+){2,})\b")
+_ORDINAL = re.compile(r"\b(\d+)(?:st|nd|rd|th)\b")
+# A 4-digit number is read as a year only after a word that introduces one: "in 1999" is
+# "nineteen ninety-nine", but "2048 bytes" stays "two thousand and forty-eight".
+_YEAR_WORDS = "in|since|by|from|until|of|circa|year"
+_YEAR = re.compile(rf"\b({_YEAR_WORDS})( +)(1[1-9]\d\d|20\d\d)\b", re.IGNORECASE)
+# \b on both sides keeps digits inside words ("s3", "mp3") untouched.
+_NUMBER = re.compile(r"\b\d{1,3}(?:,\d{3})+(?:\.\d+)?\b|\b\d+(?:\.\d+)?\b")
+
+
+def speak_numbers(text: str) -> str:
+    """Spell out numbers: versions, ordinals, years after a year word, then everything else."""
+    text = _VERSION.sub(_speak_version, text)
+    text = _ORDINAL.sub(lambda m: num2words(int(m.group(1)), to="ordinal"), text)
+    text = _YEAR.sub(_speak_year, text)
+    return _NUMBER.sub(lambda m: _words(m.group(0)), text)
+
+
+def _speak_year(match: re.Match[str]) -> str:
+    year_word, space, year = match.groups()
+    return f"{year_word}{space}{num2words(int(year), to='year')}"
+
+
+def _speak_version(match: re.Match[str]) -> str:
+    parts = (match.group(1) or match.group(2)).split(".")
+    spoken = " point ".join(_words(part) for part in parts)
+    return f"version {spoken}" if match.group(1) else spoken
+
+
+def _words(number: str) -> str:
+    # num2words writes "one thousand, two hundred"; the comma would make the narrator pause.
+    return num2words(Decimal(number.replace(",", ""))).replace(",", "")
+
+
 # Code rules run before strip_markdown, whose emphasis rule would turn `__init__` into "init".
 RULES: list[Rule] = [
     replace_code_blocks,
@@ -160,6 +198,7 @@ RULES: list[Rule] = [
     speak_urls,
     speak_emails,
     speak_math,
+    speak_numbers,
 ]
 
 
