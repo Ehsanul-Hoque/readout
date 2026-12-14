@@ -7,6 +7,7 @@ matters because a later rule must not see syntax an earlier rule exists to remov
 import re
 from collections.abc import Callable
 from decimal import Decimal
+from enum import StrEnum
 from pathlib import PurePosixPath
 from urllib.parse import urlsplit
 
@@ -191,6 +192,11 @@ def _words(number: str) -> str:
     return num2words(Decimal(number.replace(",", ""))).replace(",", "")
 
 
+class Variant(StrEnum):
+    RULES = "rules"  # Readout's own rules; ElevenLabs normalization off
+    API = "api"  # only Markdown and code removed; ElevenLabs normalization on
+
+
 # Code rules run before strip_markdown, whose emphasis rule would turn `__init__` into "init".
 RULES: list[Rule] = [
     replace_code_blocks,
@@ -201,11 +207,18 @@ RULES: list[Rule] = [
     speak_math,
     speak_numbers,
 ]
+# The "api" variant only removes what ElevenLabs can't make sense of (Markdown and code) and
+# leaves numbers, symbols, URLs and emails to ElevenLabs' own text normalization.
+API_RULES: list[Rule] = [replace_code_blocks, speak_inline_code, strip_markdown]
+_RULES_BY_VARIANT = {Variant.RULES: RULES, Variant.API: API_RULES}
+# Part of every chunk's cache key: bump a version whenever its rules change, so old audio
+# is never served for new text.
+PREP_VERSIONS = {Variant.RULES: "rules-1", Variant.API: "api-1"}
 
 
-def prepare_text(text: str) -> str:
-    """Apply every rule in order and return the text to send for speech."""
-    for rule in RULES:
+def prepare_text(text: str, variant: Variant = Variant.RULES) -> str:
+    """Apply the variant's rules in order and return the text to send for speech."""
+    for rule in _RULES_BY_VARIANT[variant]:
         text = rule(text)
     return text
 
@@ -247,7 +260,7 @@ _SENTENCE_END = re.compile(r"(?<=[.!?])\s+(?=[A-Z0-9\"'(])")
 type Piece = tuple[str, str]  # (source text, spoken text)
 
 
-def chunk_document(text: str) -> list[Chunk]:
+def chunk_document(text: str, variant: Variant = Variant.RULES) -> list[Chunk]:
     """Split a document into paragraph-sized chunks, each with its source and spoken text.
 
     Lengths are measured on the spoken text: that is what costs credits and takes time to play.
@@ -256,11 +269,11 @@ def chunk_document(text: str) -> list[Chunk]:
         raise DocumentTooLong(f"Documents are limited to {MAX_DOCUMENT_CHARS:,} characters.")
     pieces: list[Piece] = []
     for paragraph in _paragraphs(text):
-        spoken = prepare_text(paragraph)
+        spoken = prepare_text(paragraph, variant)
         if not spoken:
             continue  # an image or a rule on its own: nothing to say
         if len(spoken) > MAX_CHUNK_CHARS:
-            pieces.extend(_split_at_sentences(paragraph))
+            pieces.extend(_split_at_sentences(paragraph, variant))
         else:
             pieces.append((paragraph, spoken))
     if not pieces:
@@ -291,16 +304,16 @@ def _paragraphs(text: str) -> list[str]:
     return [part.strip() for part in parts if part.strip()]
 
 
-def _split_at_sentences(paragraph: str) -> list[Piece]:
+def _split_at_sentences(paragraph: str, variant: Variant) -> list[Piece]:
     """Pack whole sentences into pieces of at most MAX_CHUNK_CHARS spoken characters."""
     groups: list[list[str]] = [[]]
     for sentence in _SENTENCE_END.split(paragraph):
         candidate = [*groups[-1], sentence]
-        if groups[-1] and len(prepare_text(" ".join(candidate))) > MAX_CHUNK_CHARS:
+        if groups[-1] and len(prepare_text(" ".join(candidate), variant)) > MAX_CHUNK_CHARS:
             groups.append([sentence])
         else:
             groups[-1] = candidate
-    return [(" ".join(group), prepare_text(" ".join(group))) for group in groups]
+    return [(" ".join(group), prepare_text(" ".join(group), variant)) for group in groups]
 
 
 def _merge_short(pieces: list[Piece]) -> list[Piece]:
@@ -330,3 +343,25 @@ def _merge_short(pieces: list[Piece]) -> list[Piece]:
 
 def _join(first: Piece, second: Piece) -> Piece:
     return f"{first[0]}\n\n{second[0]}", f"{first[1]}\n\n{second[1]}"
+
+
+# --- Variants (the A/B flag) ------------------------------------------------------------------
+
+
+class PreparedDocument(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    variant: Variant
+    prep_version: str
+    upstream_normalization: bool
+    chunks: list[Chunk]
+
+
+def prepare_document(text: str, variant: Variant = Variant.RULES) -> PreparedDocument:
+    """The module's entry point: a document's chunks plus what the TTS call needs to know."""
+    return PreparedDocument(
+        variant=variant,
+        prep_version=PREP_VERSIONS[variant],
+        upstream_normalization=variant is Variant.API,
+        chunks=chunk_document(text, variant),
+    )

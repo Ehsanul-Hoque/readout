@@ -83,3 +83,18 @@
   - The sentence splitter only breaks before a capital, digit, quote or bracket, so "e.g. this" stays together. A single sentence longer than 800 stays one chunk.
   - Stability under edits holds as long as the edited paragraph stays on the same side of the thresholds. Crossing them can change how its neighbours merge, which is acceptable: only the chunks around the edit change.
   - `textprep.py` is now about 340 lines. If REVIEW-001 finds it too long, chunking could move to its own module behind the same public names.
+
+## [2026-12-14 18:00] TASK-009: text-prep variants (the A/B flag's server side)
+- What changed:
+  - `Variant` (`rules`, `api`).
+  - `API_RULES`, which keeps only code and Markdown removal.
+  - `PREP_VERSIONS`: `rules-1` and `api-1`. These are part of the future cache key; bump one whenever its rules change.
+  - `prepare_document(text, variant) -> PreparedDocument(variant, prep_version, upstream_normalization, chunks)`.
+  - The variant reaches every place text is prepared, including the splitting of long paragraphs into sentences.
+- Files modified: `backend/app/textprep.py`, `backend/tests/test_variants.py` (new), `mutations/TASK-009.json`, `.claude/scripts/mutate.py` (drift), every older spec (re-anchored), `mutations/README.md`, `.claude/skills/tdd/SKILL.md`.
+- Mutation results: 8 of 8 killed. The api variant running every rule, a shared prep_version, the normalization flag inverted, the variant not passed to sentence splitting, the variant not passed to paragraph prep, `prepare_document` ignoring the variant, the api variant keeping Markdown, and the reported variant always being `rules`.
+- **Tooling:** TASK-009's one new import shifted every line, so all six older specs went NOT-APPLIED. `mutate.py` now follows drift: an anchor no longer on its line moves to its only occurrence, or to the one nearest the old line, and the result says `[moved: …]`. `--update` writes the new lines back. The three shared anchors I had pinned by hand earlier resolved to the same lines automatically. After `--update`, all 57 mutations across TASK-003 to TASK-009 were re-run and killed. (A false "moved" count in my check came from grepping "moved" inside the word "removed"; the real marker is `[moved:`.)
+- Notes for next developer:
+  - `upstream_normalization` maps straight to ElevenLabs' `apply_text_normalization` ("on" when True, "off" when False) in TASK-018.
+  - The A/B assignment by install id (`/v1/config`) is TASK-026, and that item can be cut without touching this one: without it, everything uses `rules`.
+  - The text-prep cycle is complete; next is REVIEW-001.

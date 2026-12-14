@@ -16,10 +16,13 @@ python3 -I .claude/scripts/mutate.py .claude/features/backend-core/mutations/TAS
 | TASK-005 URLs | `TASK-005.json` | 10 | |
 | TASK-006 math, emails | `TASK-006.json` | 12 | |
 | TASK-007 numbers | `TASK-007.json` | 9 | |
+| TASK-008 chunking | `TASK-008.json` | 8 | |
+| TASK-009 variants | `TASK-009.json` | 8 | |
 
-Last full run: 2026-12-14, all 41 killed, against the code at TASK-007.
+Last full run: 2026-12-14, all 57 killed, against the code at TASK-009.
 
-Line numbers in a spec drift as later items add code. `mutate.py` then reports NOT-APPLIED instead of
-mutating the wrong line; update the `line` to where the anchor now sits. Where an anchor appears on
-several lines (e.g. `, re.IGNORECASE)` or `return _tidy_whitespace(text)`), pick the line in the
-function the mutation is named after.
+Line numbers drift as later items add code. `mutate.py` follows the drift: when an anchor is no
+longer on its stated line, the edit moves to the anchor's only occurrence, or to the occurrence
+nearest the stated line, and the result says `[moved: ...]`. Check moved mutations with `--dry-run`,
+then run with `--update` to write the new lines into the spec. If an item *changes* the anchored code
+itself, the mutation is NOT-APPLIED: update its `old` text by hand.

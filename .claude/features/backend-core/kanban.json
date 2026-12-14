@@ -236,14 +236,15 @@
             "Stubbed Chunk (frozen Pydantic model), DocumentError/EmptyDocument/DocumentTooLong and chunk_document (returning []); wrote 14 tests in tests/test_chunking.py. RED: 14 failed (behaviour, from the empty stub); 'no chunk shorter than the minimum' passed vacuously against the stub (noted).",
             "GREEN: paragraphs split on blank lines but fenced code blocks kept whole (added: the plan didn't foresee fences with blank lines); each paragraph prepared with prepare_text; paragraphs with nothing to say dropped (added); long ones packed into whole sentences up to 800 spoken chars; short ones merged into the next (the last into the previous) unless that passes 800; neighbours' spoken text attached. Lengths are measured on spoken text; the 10,000 cap on the pasted text.",
             "Added a test the plan missed: merging never makes a chunk longer than the maximum (its first version merged legitimately at 796 chars, a test bug; rebuilt to go provably over).",
-            "Mutation-checked (mutations/TASK-008.json): first run 7 killed, 'cap off by one' survived because the at-cap test reached only ~9,990 chars; fixed the test to build exactly 10,000; re-run 8 of 8 killed. Checks: pytest 83 passed, ruff clean."
+            "Mutation-checked (mutations/TASK-008.json): first run 7 killed, 'cap off by one' survived because the at-cap test reached only ~9,990 chars; fixed the test to build exactly 10,000; re-run 8 of 8 killed. Checks: pytest 83 passed, ruff clean.",
+            "Committed feat(textprep): chunk documents by paragraph."
         ],
-        "commit": null,
+        "commit": "2a169a4",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-13"
     },
     {
@@ -259,13 +260,19 @@
             "Mutation-check: make the api variant run all rules and confirm a test fails",
             "Commit the change with a scoped feat(textprep): add rules and api prep variants message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Stubbed Variant (StrEnum), PreparedDocument and prepare_document; wrote 7 tests in tests/test_variants.py. RED: 7 failed on assertions.",
+            "GREEN: RULES (every rule) and API_RULES (code and Markdown only) per variant; PREP_VERSIONS rules-1 / api-1; the variant is threaded through prepare_text, chunk_document and the sentence splitter; PreparedDocument also carries upstream_normalization (True only for api), which the TTS call will use (added: the plan left it implicit).",
+            "Amended: prepare_document is the entry point for the API layer, but prepare_text and chunk_document stay importable: making them private would mean rewriting the 80 rule-table tests, which are the readable record of the rules.",
+            "Mutation-checked (mutations/TASK-009.json): 8 of 8 killed. The run showed every earlier spec NOT-APPLIED after the new import shifted all lines, so mutate.py now follows line drift (nearest occurrence) and --update writes the new lines back; all specs re-run: 57 of 57 killed.",
+            "Checks: pytest 90 passed, ruff clean."
+        ],
         "commit": null,
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-13"
     },
     {

@@ -6,56 +6,56 @@
     {
       "name": "short pieces never merge (threshold off)",
       "file": "backend/app/textprep.py",
-      "line": 319,
+      "line": 332,
       "old": "if len(piece[1]) < MIN_CHUNK_CHARS:",
       "new": "if False:"
     },
     {
       "name": "short last piece not merged into the previous",
       "file": "backend/app/textprep.py",
-      "line": 324,
+      "line": 337,
       "old": "if merged and len(",
       "new": "if False and len("
     },
     {
       "name": "merge allowed past the maximum",
       "file": "backend/app/textprep.py",
-      "line": 314,
+      "line": 327,
       "old": "if len(joined[1]) <= MAX_CHUNK_CHARS:",
       "new": "if True:"
     },
     {
       "name": "long paragraphs not split at sentences",
       "file": "backend/app/textprep.py",
-      "line": 263,
-      "old": "pieces.extend(_split_at_sentences(paragraph))",
+      "line": 276,
+      "old": "pieces.extend(_split_at_sentences(paragraph, variant))",
       "new": "pieces.append((paragraph, spoken))"
     },
     {
       "name": "code fences split on their blank lines",
       "file": "backend/app/textprep.py",
-      "line": 286,
+      "line": 299,
       "old": "for block in _CODE_BLOCK.finditer(text):",
       "new": "for block in []:"
     },
     {
       "name": "paragraphs with nothing to say kept",
       "file": "backend/app/textprep.py",
-      "line": 260,
+      "line": 273,
       "old": "if not spoken:",
       "new": "if False:"
     },
     {
       "name": "cap off by one",
       "file": "backend/app/textprep.py",
-      "line": 255,
+      "line": 268,
       "old": "if len(text) > MAX_DOCUMENT_CHARS:",
       "new": "if len(text) >= MAX_DOCUMENT_CHARS:"
     },
     {
       "name": "previous_text points at the chunk itself",
       "file": "backend/app/textprep.py",
-      "line": 275,
+      "line": 288,
       "old": "spoken_texts[i - 1] if i > 0",
       "new": "spoken_texts[i] if i > 0"
     }

@@ -6,28 +6,28 @@
     {
       "name": "markdown rules before code rules",
       "file": "backend/app/textprep.py",
-      "line": 195,
+      "line": 202,
       "old": "    replace_code_blocks,\n    speak_inline_code,\n    strip_markdown,",
       "new": "    strip_markdown,\n    replace_code_blocks,\n    speak_inline_code,"
     },
     {
       "name": "unclosed fence not closed at end of text",
       "file": "backend/app/textprep.py",
-      "line": 57,
+      "line": 59,
       "old": "(?:^ {0,3}\\1[ \\t]*$|\\Z)",
       "new": "(?:^ {0,3}\\1[ \\t]*$)"
     },
     {
       "name": "call parens kept",
       "file": "backend/app/textprep.py",
-      "line": 81,
+      "line": 83,
       "old": "code = code.removesuffix(\"()\")",
       "new": "pass"
     },
     {
       "name": "identifier guard removed",
       "file": "backend/app/textprep.py",
-      "line": 79,
+      "line": 81,
       "old": "if not _IDENTIFIER.fullmatch(code):",
       "new": "if False:"
     }
