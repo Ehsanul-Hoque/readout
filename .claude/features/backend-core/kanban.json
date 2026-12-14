@@ -85,7 +85,8 @@
             "Mutation-checked 6 ways (drop link, drop image, naive italic, unanchored list marker, no blank-line collapse, blank lines squashed); each broke its target case. Details in progress.md.",
             "Set asyncio_default_fixture_loop_scope in pyproject to silence a pytest-asyncio deprecation warning (added).",
             "Checks: pytest 16 passed, ruff check and format clean.",
-            "Committed feat(textprep): add rule pipeline and markdown stripping."
+            "Committed feat(textprep): add rule pipeline and markdown stripping.",
+            "Mutation spec recreated as mutations/TASK-003.json on 2026-12-14 (the original checks were run by hand before mutate.py existed); re-run against the code at TASK-007: all killed."
         ],
         "commit": "90d5ddb",
         "verify": [
@@ -115,7 +116,8 @@
             "Mutation run 1: markdown-before-code, no end-of-text close and keep-parens were caught. Inline-before-fences survived: the order between the two code rules can't matter (the inline regex excludes newlines and backticks), so the comment now names only the order that matters. The identifier guard survived: added an `expression-keeps-decimal` case, then it was caught.",
             "Amended: the plan's single 'swap the rule order' mutation became two order mutations, because only one of the two orders is load-bearing.",
             "Checks: pytest 28 passed, ruff check and format clean.",
-            "Committed feat(textprep): speak code blocks and inline code naturally."
+            "Committed feat(textprep): speak code blocks and inline code naturally.",
+            "Mutation spec recreated as mutations/TASK-004.json on 2026-12-14 (the original checks were run by hand before mutate.py existed); re-run against the code at TASK-007: all killed."
         ],
         "commit": "c84fc2b",
         "verify": [
@@ -206,14 +208,15 @@
             "GREEN: versions first (v2.5 -> 'version two point five', 1.2.3 -> 'one point two point three'), then ordinals, then years, then every remaining standalone number (thousands separators, decimals via Decimal); the comma num2words puts inside big numbers is stripped.",
             "Amended: years are read as years only after a year word (in, since, by, from, until, of, circa, year); the plan said '1999 and 2026 read as years' without a rule. Reason: '2048 bytes' must not become 'twenty forty-eight'. Added a not-a-year case.",
             "Updated 5 earlier expectations that now correctly contain words instead of digits (O of one, two to the power of ten, x equals one, two point five, fifty percent); changed the lone-asterisk input to 'a * b * c' so it keeps testing the Markdown guard; dropped a duplicate percent case.",
-            "Mutation-checked (mutations/TASK-007.json): 9 of 9 killed, incl. the plan's year-handling and version-guard mutations and the word-boundary mutation that breaks digits-inside-words. Checks: pytest 67 passed, ruff clean."
+            "Mutation-checked (mutations/TASK-007.json): 9 of 9 killed, incl. the plan's year-handling and version-guard mutations and the word-boundary mutation that breaks digits-inside-words. Checks: pytest 67 passed, ruff clean.",
+            "Committed feat(textprep): spell out numbers, years and ordinals."
         ],
-        "commit": null,
+        "commit": "646523d",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-13"
     },
     {

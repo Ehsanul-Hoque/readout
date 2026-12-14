@@ -6,84 +6,84 @@
     {
       "name": "email guard removed (no word boundary, empty local part)",
       "file": "backend/app/textprep.py",
-      "line": 109,
+      "line": 112,
       "old": "\\b([\\w.+-]+)@",
       "new": "([\\w.+-]*)@"
     },
     {
       "name": "mailto prefix kept",
       "file": "backend/app/textprep.py",
-      "line": 109,
+      "line": 112,
       "old": "(?:mailto:)?",
       "new": ""
     },
     {
       "name": "underscore in local part kept",
       "file": "backend/app/textprep.py",
-      "line": 118,
+      "line": 121,
       "old": ".replace(\"_\", \" \")",
       "new": ""
     },
     {
       "name": "Big-O without word boundary",
       "file": "backend/app/textprep.py",
-      "line": 123,
+      "line": 126,
       "old": "r\"\\bO\\(",
       "new": "r\"O\\("
     },
     {
       "name": "Big-O not spoken",
       "file": "backend/app/textprep.py",
-      "line": 145,
+      "line": 148,
       "old": "text = _BIG_O.sub(r\"O of \\1\", text)",
       "new": "pass"
     },
     {
       "name": "squared rule missing (falls through to power)",
       "file": "backend/app/textprep.py",
-      "line": 146,
+      "line": 149,
       "old": "text = _SQUARED.sub(r\"\\1 squared\", text)",
       "new": "pass"
     },
     {
       "name": "percent rule missing",
       "file": "backend/app/textprep.py",
-      "line": 149,
+      "line": 152,
       "old": "text = _PERCENT.sub(r\"\\1 percent\", text)",
       "new": "pass"
     },
     {
       "name": "<= entry missing",
       "file": "backend/app/textprep.py",
-      "line": 133,
+      "line": 136,
       "old": "(\"<=\", \"is less than or equal to\"),",
       "new": ""
     },
     {
       "name": "& entry missing",
       "file": "backend/app/textprep.py",
-      "line": 139,
+      "line": 142,
       "old": "(\"&\", \"and\"),",
       "new": ""
     },
     {
       "name": "spacing not tidied after symbols",
       "file": "backend/app/textprep.py",
-      "line": 152,
+      "line": 155,
       "old": "return _tidy_whitespace(text)",
       "new": "return text"
     },
     {
       "name": "email rule removed from pipeline",
       "file": "backend/app/textprep.py",
-      "line": 161,
+      "line": 199,
       "old": "speak_emails,",
       "new": ""
     },
     {
       "name": "math rule removed from pipeline",
       "file": "backend/app/textprep.py",
-      "line": 162,
+      "line": 200,
       "old": "speak_math,",
       "new": ""
     }

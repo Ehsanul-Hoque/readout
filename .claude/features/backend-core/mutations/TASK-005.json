@@ -6,70 +6,70 @@
     {
       "name": "path kept (whole URL spoken)",
       "file": "backend/app/textprep.py",
-      "line": 105,
+      "line": 108,
       "old": "return name.replace(\".\", \" dot \") + trailing",
       "new": "return url.replace(\".\", \" dot \") + trailing"
     },
     {
       "name": "www prefix kept",
       "file": "backend/app/textprep.py",
-      "line": 104,
+      "line": 107,
       "old": "name = name.removeprefix(\"www.\")",
       "new": "pass"
     },
     {
       "name": "sentence punctuation swallowed",
       "file": "backend/app/textprep.py",
-      "line": 99,
+      "line": 102,
       "old": "trailing = url[len(url.rstrip(_TRAILING_PUNCTUATION)) :]",
       "new": "trailing = \"\""
     },
     {
       "name": "any dotted word counts as a URL",
       "file": "backend/app/textprep.py",
-      "line": 87,
+      "line": 90,
       "old": "(?:[a-z][a-z0-9+.-]*://|www\\.)[^\\s<>()\\[\\]]+",
       "new": "(?:[a-z][a-z0-9+.-]*://|www\\.)?[a-z]+\\.[a-z]+[^\\s<>()\\[\\]]*"
     },
     {
       "name": "parens allowed inside a URL",
       "file": "backend/app/textprep.py",
-      "line": 87,
+      "line": 90,
       "old": "[^\\s<>()\\[\\]]+",
       "new": "[^\\s<>\\[\\]]+"
     },
     {
       "name": "scheme limited to http(s) again",
       "file": "backend/app/textprep.py",
-      "line": 87,
+      "line": 90,
       "old": "[a-z][a-z0-9+.-]*://",
       "new": "https?://"
     },
     {
       "name": "scheme matched case-sensitively",
       "file": "backend/app/textprep.py",
-      "line": 87,
+      "line": 90,
       "old": ", re.IGNORECASE)",
       "new": ")"
     },
     {
       "name": "no path fallback for host-less URLs",
       "file": "backend/app/textprep.py",
-      "line": 103,
+      "line": 106,
       "old": "PurePosixPath(parts.path).name or ",
       "new": ""
     },
     {
       "name": "link rule dropped (link case)",
       "file": "backend/app/textprep.py",
-      "line": 33,
+      "line": 36,
       "old": "text = _LINK.sub(r\"\\1\", text)",
       "new": "pass"
     },
     {
       "name": "url rule removed from pipeline",
       "file": "backend/app/textprep.py",
-      "line": 160,
+      "line": 198,
       "old": "speak_urls,",
       "new": ""
     }
