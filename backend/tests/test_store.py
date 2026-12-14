@@ -164,3 +164,30 @@ async def test_audio_is_invisible_until_the_last_piece_arrives(store: DiskStore)
 
     assert seen_mid_stream == [None]
     assert await store.audio_size(SPEC.key) == len(AUDIO)
+
+
+def test_integer_and_float_settings_give_the_same_key() -> None:
+    as_int = {**BASE, "voice_settings": {"stability": 1, "similarity_boost": 0}}
+    as_float = {**BASE, "voice_settings": {"stability": 1.0, "similarity_boost": 0.0}}
+
+    assert chunk_key(**as_int) == chunk_key(**as_float)
+
+
+def test_spec_key_matches_chunk_key_for_integer_settings() -> None:
+    raw = {"stability": 1, "use_speaker_boost": True}
+    spec = ChunkSpec.model_validate({**SPEC.model_dump(), "voice_settings": raw})
+
+    assert spec.key == chunk_key(
+        spoken_text=SPEC.spoken_text,
+        voice_id=SPEC.voice_id,
+        model_id=SPEC.model_id,
+        voice_settings=raw,
+        prep_version=SPEC.prep_version,
+    )
+
+
+def test_booleans_are_not_treated_as_numbers() -> None:
+    as_bool = {**BASE, "voice_settings": {"use_speaker_boost": True}}
+    as_number = {**BASE, "voice_settings": {"use_speaker_boost": 1}}
+
+    assert chunk_key(**as_bool) != chunk_key(**as_number)

@@ -593,15 +593,16 @@
             "Checked the plan first: quote(voice_id, safe='') leaves '..' unchanged (dots are safe characters), and httpx then resolves /v1/text-to-speech/../stream to /v1/stream. So quoting alone does not fix it.",
             "Amended: validate instead of quote. ElevenLabs voice ids are letters and digits; anything else raises ValueError before any request is sent.",
             "Test first: six unsafe ids ('../../user', '..', 'a/b', 'voice id', '', 'v%2F') must raise ValueError and send nothing (respx catch-all route not called). RED: 6 failed; GREEN with _VOICE_ID.fullmatch.",
-            "Mutation-checked (mutations/FIX-005.json): 3 of 3 killed (no check, search instead of fullmatch, dots allowed); TASK-013, TASK-014 and FIX-004 specs re-anchored. pytest 158 passed, ruff clean."
+            "Mutation-checked (mutations/FIX-005.json): 3 of 3 killed (no check, search instead of fullmatch, dots allowed); TASK-013, TASK-014 and FIX-004 specs re-anchored. pytest 158 passed, ruff clean.",
+            "Committed fix(eleven): refuse voice ids that could change the request path."
         ],
-        "commit": null,
+        "commit": "998f3f3",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
         "found_in": "REVIEW-002",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-15"
     },
     {
@@ -618,14 +619,20 @@
             "Mutation-check: remove the normalisation and confirm the tests fail",
             "Commit the change with a scoped fix(store): normalise numeric settings in chunk_key message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Reproduced first: ChunkSpec stored stability=1 as 1.0, so spec.key != chunk_key(raw) for integer settings.",
+            "Amended from the reviewer's suggestion ('always hash through ChunkSpec.key'): fixed at the root instead. chunk_key normalises non-bool numbers to floats, the way ChunkSpec stores them, so both paths agree by construction. Booleans stay booleans, also as ChunkSpec keeps them. The pinned key is unchanged.",
+            "Tests first: int and float settings give one key; spec.key matches chunk_key for int settings (spec built with model_validate, after model_copy raised a Pydantic serialization warning); True and 1 differ. RED: 2 failed; the boolean case passed beforehand (noted).",
+            "DiskStore docstring corrected: the cleanup after a failed write runs inline.",
+            "Mutation-checked (mutations/FIX-006.json): 2 of 2 killed, incl. 'booleans turned into numbers' for the case that passed beforehand. TASK-010's separator mutation re-anchored (its code changed); TASK-010 and TASK-012 all killed. pytest 161 passed with -W error, ruff clean."
+        ],
         "commit": null,
         "verify": [
             "host-test",
             "mutation-checked"
         ],
         "found_in": "REVIEW-002",
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-15"
     },
     {

@@ -29,10 +29,16 @@ def chunk_key(
     paragraph must not invalidate the audio of the paragraphs around it) and playback speed (the
     phone applies it, so one recording serves every speed).
     """
+    # Numbers are compared as floats, the way ChunkSpec stores them, so a setting of 1 and 1.0
+    # give one key; booleans stay booleans (True is not the number 1 here).
+    settings = {
+        name: value if isinstance(value, bool) else float(value)
+        for name, value in voice_settings.items()
+    }
     # A JSON array is an unambiguous encoding: no separator can make two inputs collide.
     # sort_keys makes the settings' key order irrelevant.
     canonical = json.dumps(
-        [spoken_text, voice_id, model_id, dict(voice_settings), prep_version],
+        [spoken_text, voice_id, model_id, settings, prep_version],
         sort_keys=True,
         ensure_ascii=False,
         separators=(",", ":"),
@@ -90,7 +96,8 @@ def _checked(key: str) -> str:
 class DiskStore:
     """AudioStore on a local folder: specs/<key>.json and audio/<key>.mp3.
 
-    File work runs in a worker thread so it never blocks the event loop.
+    Reads and writes run in a worker thread so they don't block the event loop; only the small
+    cleanup after a failed write runs inline.
     """
 
     def __init__(self, root: Path) -> None:

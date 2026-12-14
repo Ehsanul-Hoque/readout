@@ -201,3 +201,10 @@
 - What changed: `HttpElevenLabs.stream_speech` accepts only letters and digits as a voice id (`_VOICE_ID.fullmatch`) and raises `ValueError` otherwise, before any request is made.
 - Files modified: `backend/app/eleven.py`, `backend/tests/test_eleven_http.py`, `mutations/FIX-005.json`, three re-anchored specs, `mutations/README.md`.
 - Notes for next developer: cycle 3's `POST /v1/documents` must also reject voice ids outside the shortlist (422), so a client never reaches this check. This check is the last line of defence, not the first.
+
+## [2026-12-15 10:40] FIX-006: one key for one chunk, whatever the number type
+- Root cause: `ChunkSpec` validates `voice_settings` as `dict[str, float | bool]`, so `stability: 1` is stored as `1.0`. `chunk_key` hashed the raw values, and JSON writes `1` and `1.0` differently, so `spec.key` and `chunk_key(...)` disagreed for integer settings. If cycle 3 built manifest hashes one way and looked up specs the other way, every chunk would 404.
+- What changed: `chunk_key` normalises non-bool numbers to `float` before hashing, matching `ChunkSpec`, so the two paths agree by construction. This is the root fix, rather than the reviewer's "always hash through `ChunkSpec.key`". Booleans stay booleans. The pinned key `0894611e30a46317` is unchanged, because its settings were already floats.
+- Also: the `DiskStore` docstring no longer says file work "never" blocks; the cleanup after a failed write runs inline.
+- Files modified: `backend/app/store.py`, `backend/tests/test_store.py`, `mutations/FIX-006.json`, `mutations/TASK-010.json` (re-anchored), `mutations/README.md`.
+- Mutation results: 2 of 2 killed (numbers not normalised; booleans turned into numbers).
