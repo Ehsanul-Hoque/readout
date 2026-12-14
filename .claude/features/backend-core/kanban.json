@@ -450,13 +450,14 @@
             "app/config.py Settings (pydantic-settings): store_dir, elevenlabs_fake (default on), elevenlabs_key as SecretStr | None, documents_per_minute and misses_per_minute as PositiveInt; reads .env in the working directory; env names match .env.example.",
             "Stub first; 5 tests. RED: 2 failed; env override, .env reading and key hiding passed against the stub because the library and the SecretStr type already provide them (noted).",
             "Added beyond the plan: positive rate limits, and the rate-limit variables documented in .env.example.",
-            "Unplanned mutation check (mutations/TASK-011.json): 'key typed as plain str' killed the stub-passing hiding test; '.env not read' SURVIVED because the test passed _env_file explicitly. Rewrote it to chdir into a temp dir with a .env and call plain Settings(): 4 of 4 killed. pytest 116 passed, ruff clean."
+            "Unplanned mutation check (mutations/TASK-011.json): 'key typed as plain str' killed the stub-passing hiding test; '.env not read' SURVIVED because the test passed _env_file explicitly. Rewrote it to chdir into a temp dir with a .env and call plain Settings(): 4 of 4 killed. pytest 116 passed, ruff clean.",
+            "Committed feat(config): add typed settings."
         ],
-        "commit": null,
+        "commit": "4d6e267",
         "verify": [
             "host-test"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-13"
     },
     {
@@ -473,13 +474,19 @@
             "Mutation-check: write directly to the final path and confirm the abort test fails",
             "Commit the change with a scoped feat(store): add AudioStore protocol and DiskStore message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Stubbed ChunkSpec (frozen; sound inputs + upstream_normalization + previous/next text, key property), the async AudioStore protocol and DiskStore; 13 new tests. RED: 8 failed on assertions; 'unknown key' and 'aborted write' passed against a stub that writes nothing (noted).",
+            "Amended: audio_size(key) -> int | None instead of has_audio (no size means no audio, and Range needs the size anyway); write_audio takes an async stream of pieces so audio is written as it arrives; the protocol is async because R2 will be network I/O.",
+            "Added beyond the plan: keys must be exactly 16 lowercase hex chars (they arrive from URLs; '../..' could otherwise escape the store); spec files are written atomically too; DiskStore does all file work via asyncio.to_thread.",
+            "The plan's mutation (write straight to the final path) could not be caught by the abort test, because the cleanup still removes the partial file. Added a test that a reader mid-write sees no audio, which is what the rename guarantees (and what covers a crash mid-write).",
+            "Mutation-checked (mutations/TASK-012.json): 6 of 6 killed; TASK-010's spec re-anchored with --update, 6 of 6. pytest 127 passed, ruff clean."
+        ],
         "commit": null,
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-13"
     },
     {

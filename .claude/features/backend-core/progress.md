@@ -138,3 +138,18 @@
 - Files modified: `backend/app/config.py` (new), `backend/tests/test_config.py` (new), `backend/.env.example`, `mutations/TASK-011.json`, `mutations/README.md`.
 - Mutation results (unplanned, 4 of 4 killed): key typed as a plain `str`, `.env` not read (survived at first; the test overrode the env file, so it now `chdir`s and calls plain `Settings()`), fake off by default, and a zero rate limit allowed.
 - Notes for next developer: tests must build `Settings(_env_file=None)` (or chdir to a temp dir) so a developer's real `.env` never leaks into a test. The config tests also clear the five variables with an autouse fixture. The key is only ever read with `.get_secret_value()`, at the point of the upstream call.
+
+## [2026-12-14 22:00] TASK-012: ChunkSpec, AudioStore and DiskStore
+- What changed, in `app/store.py`:
+  - `ChunkSpec`: frozen. It holds the five sound inputs, `upstream_normalization`, and `previous_text`/`next_text`. Its `key` property is `chunk_key` of the sound inputs only.
+  - The async `AudioStore` protocol: `put_spec`, `get_spec`, `audio_size`, `read_audio(start, end)` and `write_audio(key, pieces)`.
+  - `DiskStore` keeps `specs/<key>.json` and `audio/<key>.mp3` under `STORE_DIR`.
+  - Audio is written to a uniquely named `.part` file and renamed into place only after the last piece. A failed stream deletes the `.part` file. Spec files are written atomically too. All file work runs in a worker thread, so the event loop never blocks.
+  - Keys that aren't 16 lowercase hex characters are refused with `ValueError`.
+- Files modified: `backend/app/store.py`, `backend/tests/test_store.py`, `mutations/TASK-012.json`, `mutations/TASK-010.json` (re-anchored), `mutations/README.md`.
+- Mutation results: 6 of 6 killed. Audio written straight to its final path, no cleanup after a failure, the key guard removed, a range read one byte long, neighbour text leaking into the key, and missing audio reported as size 0.
+- Notes for next developer:
+  - Route handlers should turn the store's `ValueError` for a bad key into a 404, not a 500.
+  - `read_audio` reads `[start, end)`, so an HTTP `Range: bytes=a-b` (inclusive) maps to `read_audio(key, a, b + 1)`.
+  - `upstream_normalization` lives on the spec but isn't part of the key: it's implied by `prep_version`.
+  - The chunk service (TASK-018) can feed `write_audio` from an `asyncio.Queue`-backed async generator while it streams the same pieces to the client.

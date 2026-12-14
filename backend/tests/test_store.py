@@ -1,9 +1,12 @@
+import asyncio
 import inspect
 import re
+from collections.abc import AsyncIterator
+from pathlib import Path
 
 import pytest
 
-from app.store import chunk_key
+from app.store import ChunkSpec, DiskStore, chunk_key
 
 BASE = {
     "spoken_text": "Hello there.",
@@ -62,3 +65,102 @@ def test_key_format_is_pinned() -> None:
 
 
 KNOWN_KEY = "0894611e30a46317"  # pinned 2026-12-14; it may only change on purpose
+
+
+# --- ChunkSpec and DiskStore -----------------------------------------------------------------
+
+SPEC = ChunkSpec(
+    spoken_text="Hello there.",
+    voice_id="nPczCjzI2devNBz1zQrb",
+    model_id="eleven_multilingual_v2",
+    voice_settings={"stability": 0.5, "similarity_boost": 0.75, "use_speaker_boost": True},
+    prep_version="rules-1",
+    upstream_normalization=False,
+    previous_text="Before.",
+    next_text="After.",
+)
+AUDIO = bytes(range(256)) * 40  # 10,240 bytes of fake MP3
+
+
+async def pieces(*parts: bytes, fail_after: int | None = None) -> AsyncIterator[bytes]:
+    for n, part in enumerate(parts):
+        if fail_after is not None and n == fail_after:
+            raise ConnectionError("upstream dropped")
+        yield part
+
+
+def files_under(root: Path) -> list[Path]:
+    return [p for p in root.rglob("*") if p.is_file()]
+
+
+@pytest.fixture
+def store(tmp_path: Path) -> DiskStore:
+    return DiskStore(tmp_path)
+
+
+def test_spec_key_is_the_chunk_key_of_its_sound_inputs() -> None:
+    expected = chunk_key(**BASE)
+
+    assert SPEC.key == expected
+    assert SPEC.model_copy(update={"previous_text": "Other."}).key == expected
+
+
+async def test_spec_round_trips(store: DiskStore) -> None:
+    await store.put_spec(SPEC)
+
+    assert await store.get_spec(SPEC.key) == SPEC
+
+
+async def test_unknown_key_has_no_spec_and_no_audio(store: DiskStore) -> None:
+    assert await store.get_spec("0123456789abcdef") is None
+    assert await store.audio_size("0123456789abcdef") is None
+
+
+async def test_putting_a_spec_twice_is_harmless(store: DiskStore) -> None:
+    await store.put_spec(SPEC)
+    await store.put_spec(SPEC)
+
+    assert await store.get_spec(SPEC.key) == SPEC
+
+
+async def test_written_audio_reads_back_whole_and_in_ranges(store: DiskStore) -> None:
+    await store.write_audio(SPEC.key, pieces(AUDIO[:4000], AUDIO[4000:]))
+
+    assert await store.audio_size(SPEC.key) == len(AUDIO)
+    assert await store.read_audio(SPEC.key) == AUDIO
+    assert await store.read_audio(SPEC.key, 100, 200) == AUDIO[100:200]
+    assert await store.read_audio(SPEC.key, 10_000) == AUDIO[10_000:]
+
+
+async def test_aborted_write_leaves_nothing_behind(store: DiskStore, tmp_path: Path) -> None:
+    with pytest.raises(ConnectionError):
+        await store.write_audio(SPEC.key, pieces(AUDIO[:4000], AUDIO[4000:], fail_after=1))
+
+    assert await store.audio_size(SPEC.key) is None
+    assert await asyncio.to_thread(files_under, tmp_path) == []
+
+
+@pytest.mark.parametrize(
+    "bad_key", ["../../etc/passwd", "0123456789ABCDEF", "abc", "0123456789abcdef0"]
+)
+async def test_keys_that_are_not_16_lowercase_hex_are_refused(
+    store: DiskStore, bad_key: str
+) -> None:
+    with pytest.raises(ValueError):
+        await store.get_spec(bad_key)
+    with pytest.raises(ValueError):
+        await store.audio_size(bad_key)
+
+
+async def test_audio_is_invisible_until_the_last_piece_arrives(store: DiskStore) -> None:
+    seen_mid_stream: list[int | None] = []
+
+    async def watched() -> AsyncIterator[bytes]:
+        yield AUDIO[:4000]
+        seen_mid_stream.append(await store.audio_size(SPEC.key))  # a reader arriving mid-write
+        yield AUDIO[4000:]
+
+    await store.write_audio(SPEC.key, watched())
+
+    assert seen_mid_stream == [None]
+    assert await store.audio_size(SPEC.key) == len(AUDIO)
