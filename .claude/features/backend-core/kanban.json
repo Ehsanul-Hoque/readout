@@ -624,15 +624,16 @@
             "Amended from the reviewer's suggestion ('always hash through ChunkSpec.key'): fixed at the root instead. chunk_key normalises non-bool numbers to floats, the way ChunkSpec stores them, so both paths agree by construction. Booleans stay booleans, also as ChunkSpec keeps them. The pinned key is unchanged.",
             "Tests first: int and float settings give one key; spec.key matches chunk_key for int settings (spec built with model_validate, after model_copy raised a Pydantic serialization warning); True and 1 differ. RED: 2 failed; the boolean case passed beforehand (noted).",
             "DiskStore docstring corrected: the cleanup after a failed write runs inline.",
-            "Mutation-checked (mutations/FIX-006.json): 2 of 2 killed, incl. 'booleans turned into numbers' for the case that passed beforehand. TASK-010's separator mutation re-anchored (its code changed); TASK-010 and TASK-012 all killed. pytest 161 passed with -W error, ruff clean."
+            "Mutation-checked (mutations/FIX-006.json): 2 of 2 killed, incl. 'booleans turned into numbers' for the case that passed beforehand. TASK-010's separator mutation re-anchored (its code changed); TASK-010 and TASK-012 all killed. pytest 161 passed with -W error, ruff clean.",
+            "Committed fix(store): normalise numeric settings in chunk_key."
         ],
-        "commit": null,
+        "commit": "f17628a",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
         "found_in": "REVIEW-002",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-15"
     },
     {
@@ -656,12 +657,18 @@
             "Maintainer pushes branch backend-core/store-client, opens a PR to main, waits for the backend CI check, and merges",
             "No commit from this item unless the reviewer's working-tree fixes need one: suggest a scoped fix(backend): ... commit message for the maintainer"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Opened draft PR #2; CI run 49339351014 passed (ruff, 151 tests). Local checks green.",
+            "Dispatched readout-code-reviewer over 10ca6bc..HEAD (6 commits). Verdict PASS-WITH-FIXES: 0 P0, 0 P1, 2 P2, 2 P3; every applicable hard rule holds. Report: review-report-store-client.md.",
+            "Reproduced each open finding myself (voice_id '../../user' reached /user/stream; spec.key != chunk_key for int settings).",
+            "Maintainer asked for one FIX item and one commit per fix: FIX-004 (reviewer's non-object body fix, 51df4fa), FIX-005 (voice id validation instead of quoting, which lets '..' through; 998f3f3), FIX-006 (numbers normalised in chunk_key, docstring; f17628a).",
+            "At the maintainer's request, updated both review reports (text-prep and store-client) to their final state: Fix status per finding now names the FIX item and commit, headings no longer say 'working tree, uncommitted', and a Resolution section sits under each verdict; findings kept as written. Added this step to the generate-kanban skill and the reviewer agent so future reviews do it before closing."
+        ],
         "commit": null,
         "verify": [
             "review"
         ],
-        "status": "todo",
+        "status": "in-progress",
         "created": "2026-12-13"
     },
     {
