@@ -50,13 +50,18 @@ class ElevenLabsClient(Protocol):
 
     async def subscription(self, key: str) -> Subscription: ...
 
+    async def aclose(self) -> None:
+        """Release network resources; called once when the server shuts down."""
+        ...
+
 
 class FakeElevenLabs:
     """Plays a bundled one-second MP3 instead of calling ElevenLabs: no network, no credits.
 
     The default client in development and tests. Knobs let tests make it slow, fail at a
-    chosen piece (0 = before the first byte), or reject particular keys; `calls` counts
-    generations so tests can prove a chunk was generated exactly once.
+    chosen piece (0 = before the first byte), or reject particular keys. `calls` counts
+    generations so tests can prove a chunk was generated exactly once; `closed` shows that
+    aclose ran.
     """
 
     def __init__(
@@ -75,6 +80,7 @@ class FakeElevenLabs:
         self.error = error or UpstreamError("fake failure")
         self.invalid_keys = invalid_keys
         self.calls = 0
+        self.closed = False
 
     async def stream_speech(self, spec: ChunkSpec, key: str) -> AsyncIterator[bytes]:
         if key in self.invalid_keys:
@@ -93,6 +99,9 @@ class FakeElevenLabs:
         return Subscription(
             valid=True, remaining_credits=10_000, resets_at=datetime(2027, 1, 1, tzinfo=UTC)
         )
+
+    async def aclose(self) -> None:
+        self.closed = True
 
 
 # Generous read timeout: a long chunk can take a while between pieces; connecting should be quick.

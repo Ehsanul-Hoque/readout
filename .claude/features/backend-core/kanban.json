@@ -687,12 +687,20 @@
             "Add the shared test fixture (app with fake client and DiskStore on tmp_path)",
             "Commit the change with a scoped feat(api): add app factory, health and voices message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Created branch backend-core/api from main after PR 2 merged",
+            "Stubbed create_app and an empty VOICES, then wrote 7 tests in test_api_basics.py; all failed on assertions (a closed flag and aclose were added to FakeElevenLabs first, so the shutdown test could fail on an assertion rather than an AttributeError)",
+            "Implemented create_app(settings, store, eleven) with defaults built from settings, a lifespan that awaits eleven.aclose(), /healthz, /v1/voices and app/voices.py; module-level app for uvicorn",
+            "Added: aclose() on the ElevenLabsClient protocol (the factory owns the client and closes it on shutdown)",
+            "Added tests/conftest.py with the fake, api and client fixtures",
+            "Added: mutation spec TASK-015.json, 8 of 8 killed, although verify is host-test only; re-anchored four eleven.py specs",
+            "Served with uvicorn and curled both routes"
+        ],
         "commit": null,
         "verify": [
             "host-test"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-13"
     },
     {

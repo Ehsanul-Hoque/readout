@@ -208,3 +208,20 @@
 - Also: the `DiskStore` docstring no longer says file work "never" blocks; the cleanup after a failed write runs inline.
 - Files modified: `backend/app/store.py`, `backend/tests/test_store.py`, `mutations/FIX-006.json`, `mutations/TASK-010.json` (re-anchored), `mutations/README.md`.
 - Mutation results: 2 of 2 killed (numbers not normalised; booleans turned into numbers).
+
+## [2026-12-15 11:30] TASK-015: app factory, /healthz and /v1/voices
+- What changed:
+  - New branch `backend-core/api`, created from `main` after PR 2 was merged.
+  - `create_app(settings, store, eleven)` builds the FastAPI app. Each collaborator is optional: when it is left out, the factory builds it from the settings (`DiskStore(settings.store_dir)`, then `FakeElevenLabs` or `HttpElevenLabs` depending on `elevenlabs_fake`). The three are kept on `app.state` for the routes. A lifespan calls `eleven.aclose()` on shutdown.
+  - `app.main:app` is the module-level instance that uvicorn serves.
+  - `GET /healthz` returns `{"status": "ok"}`.
+  - `GET /v1/voices` returns the static shortlist in `app/voices.py`: Brian, Eric, Daniel and George, with the ids from the portfolio `voices.md`.
+  - `aclose()` was added to the `ElevenLabsClient` protocol. `FakeElevenLabs` got an `aclose()` that sets a `closed` flag, so a test can prove the shutdown hook ran.
+  - `tests/conftest.py` adds the shared fixtures for every API test: `fake`, `api` (a `DiskStore` on `tmp_path`) and `client` (an httpx `AsyncClient` over `ASGITransport`).
+- Files modified: `backend/app/main.py` (new), `backend/app/voices.py` (new), `backend/app/eleven.py`, `backend/tests/conftest.py` (new), `backend/tests/test_api_basics.py` (new), `mutations/TASK-015.json` (new), and four specs re-anchored with `--update` because `eleven.py` grew (FIX-004, FIX-005, TASK-013, TASK-014, all still fully killed).
+- Mutation results: 8 of 8 killed. The mutations were: settings ignored when picking the client, an injected client replaced by the default, the store in the wrong folder, the client not closed on shutdown, a different health body, a missing voice, a wrong voice id, and an empty description.
+- Checked by hand: `uv run uvicorn app.main:app` serves both routes (200, voice JSON).
+- Notes for next developer:
+  - `ASGITransport` doesn't run the lifespan. Tests that need shutdown use `api.router.lifespan_context(api)`.
+  - Routes read their collaborators from `request.app.state`, which `create_app` sets.
+  - TASK-016 validates `voice_id` against `VOICES`, giving 422 for any other id.
