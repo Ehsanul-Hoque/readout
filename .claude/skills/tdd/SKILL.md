@@ -135,9 +135,10 @@ python3 -I .claude/scripts/mutate.py .claude/features/<feature>/mutations/<ITEM-
 Keep the spec in the feature's `mutations/` folder, named after the kanban item, so the evidence stays
 with the work. A mutation that SURVIVES is either a missing test (add the case, run again) or a change
 that genuinely can't matter (say why in progress.md and in the code comment, if one claims otherwise).
-Every case that passed against the stub must be broken by at least one mutation. Line numbers in a spec refer to the
-code at that item's commit; when a later item moves the code, `mutate.py` reports NOT-APPLIED rather than
-mutating the wrong line — update the line and anchor if you re-run an older spec. A mutant that crashes
+Every case that passed against the stub must be broken by at least one mutation. Line numbers drift as later
+items add code; `mutate.py` follows an anchor that moved (its only occurrence, or the one nearest the
+old line) and says so — check with `--dry-run`, then `--update` writes the new lines back. If an item
+changes the anchored code itself, update the mutation's `old` text by hand. A mutant that crashes
 every test (e.g. an invalid regex group) proves nothing about the tests: replace it with one that changes
 behaviour.
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Mutation check: apply each mutation alone, run the named tests, restore, prove the restore.
 
-Usage: python3 -I .claude/scripts/mutate.py <mutations.json> [--dry-run]
+Usage: python3 -I .claude/scripts/mutate.py <mutations.json> [--dry-run] [--update]
 
 mutations.json:
 {
@@ -32,6 +32,10 @@ cannot be placed is reported NOT-APPLIED and nothing runs for it.
 Every touched file is restored from the bytes read before mutating and checked byte for byte; any
 mismatch stops the run. `--dry-run` places each mutation and prints it as a diff, runs nothing and
 writes nothing.
+
+Line drift: when later code moves an anchor off its stated line, the edit follows it — to its only
+occurrence, or to the occurrence nearest the stated line — and the result line says "[moved: ...]".
+Check moved mutations with --dry-run. `--update` writes the new lines back into the spec.
 
 Results: KILLED (a test failed; the failing test names are listed), COMPILE (the mutant could not be
 imported or collected — a syntax or import error says nothing about the tests), HUNG (the run passed the
@@ -68,14 +72,40 @@ def failed_tests(report: pathlib.Path) -> list[str]:
 def edits_of(mutation: dict) -> list[dict]:
     if "edits" in mutation:
         return mutation["edits"]
-    return [{k: mutation[k] for k in ("file", "line", "old", "new")}]
+    return [mutation]  # the spec's own dict, so --update can write a moved line back
 
 
-def place(text: str, edits: list[dict]) -> str:
+def occurrences(lines: list[str], old: str) -> list[int]:
+    """1-based lines where [old] starts and occurs exactly once in the lines it spans."""
+    span = old.count("\n") + 1
+    first = old.split("\n")[0]
+    return [
+        i + 1
+        for i in range(len(lines) - span + 1)
+        if first in lines[i] and "\n".join(lines[i : i + span]).count(old) == 1
+    ]
+
+
+def follow_drift(lines: list[str], e: dict, moves: list[str]) -> None:
+    """If the anchor no longer starts on e["line"] (later code moved it), move the edit to where it
+    is now: its only occurrence, or the occurrence nearest the old line when there are several."""
+    line, old = e["line"], e["old"]
+    if line in occurrences(lines, old):
+        return
+    found = occurrences(lines, old)
+    if not found:
+        return  # let place() report it
+    new = min(found, key=lambda n: abs(n - line))
+    moves.append(f"line {line} -> {new}" + (f" (nearest of {found})" if len(found) > 1 else ""))
+    e["line"] = new
+
+
+def place(text: str, edits: list[dict], moves: list[str] | None = None) -> str:
     """Apply [edits] (all for this file) to [text]; raise ValueError if any cannot be placed exactly."""
     lines = text.split("\n")
     spans = []
     for e in edits:
+        follow_drift(lines, e, moves if moves is not None else [])
         line, old = e["line"], e["old"]
         if not old:
             raise ValueError(f"line {line}: an empty anchor")
@@ -101,7 +131,7 @@ def place(text: str, edits: list[dict]) -> str:
     return "\n".join(lines)
 
 
-def mutants(mutation: dict) -> dict[pathlib.Path, tuple[bytes, str]]:
+def mutants(mutation: dict, moves: list[str]) -> dict[pathlib.Path, tuple[bytes, str]]:
     """Each touched file: its bytes on disk, and its text once mutated."""
     by_file: dict[str, list[dict]] = {}
     for e in edits_of(mutation):
@@ -111,7 +141,7 @@ def mutants(mutation: dict) -> dict[pathlib.Path, tuple[bytes, str]]:
         path = ROOT / file
         original = path.read_bytes()
         try:
-            out[path] = (original, place(original.decode(), edits))
+            out[path] = (original, place(original.decode(), edits, moves))
         except ValueError as err:
             raise ValueError(f"{file}: {err}") from None
     return out
@@ -168,14 +198,18 @@ def main() -> int:
         print(__doc__)
         return 2
     dry = "--dry-run" in sys.argv[2:]
-    spec = json.loads(pathlib.Path(sys.argv[1]).read_text())
+    update = "--update" in sys.argv[2:]
+    spec_path = pathlib.Path(sys.argv[1])
+    spec = json.loads(spec_path.read_text())
     limit = spec.get("timeout", 60)
     report = pathlib.Path(tempfile.gettempdir()) / f"mutate-{os.getpid()}.xml"
 
     tally: dict[str, int] = {}
+    any_moved = False
     for m in spec["mutations"]:
+        moves: list[str] = []
         try:
-            files = mutants(m)
+            files = mutants(m, moves)
         except ValueError as err:
             verdict, detail = "NOT-APPLIED", str(err)
         else:
@@ -207,9 +241,15 @@ def main() -> int:
                         print(f"RESTORE FAILED for {path} — stopping", flush=True)
                         return 2
         tally[verdict] = tally.get(verdict, 0) + 1
-        print(f"{verdict:11} | {m['name']} | {detail}", flush=True)
+        moved = f" [moved: {'; '.join(moves)}]" if moves else ""
+        any_moved = any_moved or bool(moves)
+        print(f"{verdict:11} | {m['name']}{moved} | {detail}", flush=True)
 
     report.unlink(missing_ok=True)
+    if update and any_moved:
+        # edits_of() hands back the spec's own dicts, so follow_drift already updated their lines.
+        spec_path.write_text(json.dumps(spec, indent=2, ensure_ascii=False) + "\n")
+        print(f"{spec_path}: moved lines written back")
     note = "nothing written" if dry else "every file restored byte for byte"
     print(" · ".join(f"{k} {v}" for k, v in sorted(tally.items())), "|", note)
     return 0 if set(tally) <= {"KILLED", "COMPILE", "HUNG", "PLACED"} else 1
