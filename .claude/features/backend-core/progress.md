@@ -168,3 +168,24 @@
   - The Dockerfile (hosting feature) must copy `app/assets/`.
   - TASK-019's concurrency test needs the fake to record peak concurrent streams. Add a counter then, not now.
   - A local dev server should use a small `delay` (e.g. 0.05 s) so the app sees audio arrive progressively, like the real API.
+
+## [2026-12-14 23:45] TASK-014: the real ElevenLabs client
+- What changed: `HttpElevenLabs` in `app/eleven.py`.
+  - Speech: `POST /v1/text-to-speech/{voice_id}/stream?output_format=mp3_44100_128` with an `xi-api-key` header. The body has `text`, `model_id`, `voice_settings`, `apply_text_normalization` ("on" for the api variant, "off" for rules), and `previous_text`/`next_text`, each omitted when absent.
+  - Audio is yielded piece by piece as it arrives.
+  - Subscription: `GET /v1/user/subscription`. Remaining credits are `character_limit - character_count`, and the reset date comes from `next_character_count_reset_unix`.
+- Error mapping, checked against the current docs (https://elevenlabs.io/docs/eleven-api/resources/errors):
+  - 401 or 403 → `InvalidKey`; 402 → `OutOfCredits`; 429 → `RateLimited`; anything else, or a network failure, → `UpstreamError`.
+  - The `code` field is read first; the `status` field, which the docs call legacy, is a fallback. As a precaution (not in the current docs; based on older responses I remember and a help-center article titled "400 or 401"), `quota_exceeded` also means out of credits and `missing_permissions` also means a restricted key. TASK-025's real call will show what a real invalid key returns.
+  - On `/subscription`, a restricted key (`insufficient_permissions` or `missing_permissions`) counts as valid with unknown credits.
+  - Error messages carry the status and the code, never the key.
+  - **The PRD had assumed quota was a 401 and didn't mention 403.**
+- Files modified: `backend/app/eleven.py`, `backend/tests/test_eleven_http.py` (new), `mutations/TASK-014.json`, `mutations/TASK-013.json` (re-anchored), `mutations/README.md`.
+- Mutation results: 11 of 11 killed.
+  - The request: `previous_text` dropped, normalization inverted, the wrong output format, the wrong key header, an absent neighbour sent as null.
+  - The mapping: 402 (survived until a 402-without-code case was added), the `quota_exceeded` precaution, and 429.
+  - Restricted keys, network errors not wrapped, and remaining credits miscomputed.
+- Notes for next developer:
+  - Nothing has called the real API yet; that's TASK-025, with a real key and a short text.
+  - The app factory (TASK-015) owns the `HttpElevenLabs` instance and must `await aclose()` on shutdown, through the lifespan.
+  - The read timeout is 60 s between pieces, deliberately generous for long chunks. Connect is 5 s.

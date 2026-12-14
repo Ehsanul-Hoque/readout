@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Protocol
 
+import httpx
 from pydantic import BaseModel
 
 from app.store import ChunkSpec
@@ -91,3 +92,100 @@ class FakeElevenLabs:
         return Subscription(
             valid=True, remaining_credits=10_000, resets_at=datetime(2027, 1, 1, tzinfo=UTC)
         )
+
+
+# Generous read timeout: a long chunk can take a while between pieces; connecting should be quick.
+_TIMEOUT = httpx.Timeout(connect=5.0, read=60.0, write=10.0, pool=5.0)
+# insufficient_permissions is documented; missing_permissions is accepted as a precaution.
+_RESTRICTED_KEY_CODES = {"insufficient_permissions", "missing_permissions"}
+
+
+class HttpElevenLabs:
+    """The real client: ElevenLabs' REST API over one shared async HTTP connection pool.
+
+    Error responses look like {"detail": {"type", "code", "message", "request_id"}} and are
+    mapped by HTTP status first. As a precaution, two codes that are not in the current docs are
+    also accepted: quota_exceeded (out of credits) and missing_permissions (restricted key).
+    """
+
+    def __init__(
+        self, client: httpx.AsyncClient | None = None, base_url: str = "https://api.elevenlabs.io"
+    ) -> None:
+        self.client = client or httpx.AsyncClient(timeout=_TIMEOUT)
+        self.base_url = base_url
+
+    async def stream_speech(self, spec: ChunkSpec, key: str) -> AsyncIterator[bytes]:
+        body = {
+            "text": spec.spoken_text,
+            "model_id": spec.model_id,
+            "voice_settings": spec.voice_settings,
+            "apply_text_normalization": "on" if spec.upstream_normalization else "off",
+        }
+        # Neighbouring text makes the joins between chunks sound natural; absent ones are omitted.
+        if spec.previous_text is not None:
+            body["previous_text"] = spec.previous_text
+        if spec.next_text is not None:
+            body["next_text"] = spec.next_text
+        try:
+            async with self.client.stream(
+                "POST",
+                f"{self.base_url}/v1/text-to-speech/{spec.voice_id}/stream",
+                params={"output_format": "mp3_44100_128"},
+                headers={"xi-api-key": key},
+                json=body,
+            ) as response:
+                if response.is_error:
+                    await response.aread()
+                    raise _error_for(response)
+                async for piece in response.aiter_bytes():
+                    yield piece
+        except httpx.HTTPError as error:
+            raise UpstreamError(f"ElevenLabs request failed: {type(error).__name__}") from None
+
+    async def subscription(self, key: str) -> Subscription:
+        try:
+            response = await self.client.get(
+                f"{self.base_url}/v1/user/subscription", headers={"xi-api-key": key}
+            )
+        except httpx.HTTPError as error:
+            raise UpstreamError(f"ElevenLabs request failed: {type(error).__name__}") from None
+        if response.is_error:
+            # A restricted key may generate speech without being allowed to read the account.
+            if _error_code(response) in _RESTRICTED_KEY_CODES:
+                return Subscription(valid=True, remaining_credits=None, resets_at=None)
+            raise _error_for(response)
+        data = response.json()
+        reset = data.get("next_character_count_reset_unix")
+        return Subscription(
+            valid=True,
+            remaining_credits=data["character_limit"] - data["character_count"],
+            resets_at=datetime.fromtimestamp(reset, UTC) if reset is not None else None,
+        )
+
+    async def aclose(self) -> None:
+        await self.client.aclose()
+
+
+def _error_code(response: httpx.Response) -> str | None:
+    try:
+        detail = response.json().get("detail")
+    except ValueError:
+        return None
+    if isinstance(detail, dict):
+        # The docs call "status" a legacy field: read it only when "code" is missing.
+        return detail.get("code") or detail.get("status")
+    return None
+
+
+def _error_for(response: httpx.Response) -> ElevenLabsError:
+    """Map an error response to a typed error. Messages never include the API key."""
+    code = _error_code(response)
+    message = f"ElevenLabs returned {response.status_code} ({code or 'no code'})"
+    status = response.status_code
+    if status == 402 or code in {"insufficient_credits", "quota_exceeded"}:
+        return OutOfCredits(message)
+    if status in (401, 403):
+        return InvalidKey(message)
+    if status == 429:
+        return RateLimited(message)
+    return UpstreamError(message)

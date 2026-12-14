@@ -508,14 +508,15 @@
             "Generated the asset with ffmpeg 9.0.1: a 1.04 s quiet 440 Hz tone (audible on manual playback, unlike silence) as mp3 44.1 kHz mono 128 kbps, metadata stripped, 16,718 bytes; stored in app/assets/ (not tests/) because local dev uses the fake too. Command in progress.md.",
             "Stubbed app/eleven.py: ElevenLabsError with InvalidKey, OutOfCredits, RateLimited, UpstreamError; Subscription model; ElevenLabsClient protocol; FakeElevenLabs. 7 tests. RED: 6 failed on assertions (the asset check passed on its own: it checks the file, not the stub).",
             "GREEN: the fake streams the asset in piece_size pieces with an optional delay, fails at a chosen piece (0 = before the first byte) with a chosen typed error, rejects configured keys, and counts generations. Added beyond the plan: invalid_keys (for /v1/me and miss tests later) and a check that a rejected key is not counted.",
-            "Mutation-checked (mutations/TASK-013.json): 6 of 6 killed. pytest 134 passed, ruff clean."
+            "Mutation-checked (mutations/TASK-013.json): 6 of 6 killed. pytest 134 passed, ruff clean.",
+            "Committed feat(eleven): add client protocol and fake client."
         ],
-        "commit": null,
+        "commit": "e1f0147",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-13"
     },
     {
@@ -531,13 +532,20 @@
             "Mutation-check: drop previous_text from the body and break one error mapping; confirm tests fail",
             "Commit the change with a scoped feat(eleven): add streaming HTTP client message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Checked the current ElevenLabs errors reference first (elevenlabs.io/docs/eleven-api/resources/errors): out of credits is 402 insufficient_credits (not 401), a key lacking permission is 403 insufficient_permissions, limits are 429 (rate_limit_exceeded, concurrent_limit_exceeded, system_busy); the body is {detail: {type, code, message, request_id}} and 'status' is legacy.",
+            "Amended from the PRD's assumed mapping: map by HTTP status first (401/403 InvalidKey, 402 OutOfCredits, 429 RateLimited, else UpstreamError) and still understand legacy codes (401 quota_exceeded = out of credits, missing_permissions = restricted key).",
+            "Stubbed HttpElevenLabs; 15 respx tests. RED: 15 failed. GREEN: one shared AsyncClient (connect 5 s, read 60 s), POST /v1/text-to-speech/{voice}/stream?output_format=mp3_44100_128 with xi-api-key, apply_text_normalization on/off from the spec, neighbours omitted when absent; network errors become UpstreamError; messages never contain the key; GET /v1/user/subscription gives remaining = limit - count and the reset date, and a restricted key is valid with unknown credits.",
+            "Added beyond the plan: a mid-stream connection drop test (what the chunk service must handle) and a 402-without-code case, after the '402 not mapped' mutation survived because the 402 test body also carried the code.",
+            "Mutation-checked (mutations/TASK-014.json): 11 of 11 killed; TASK-013 spec re-anchored. pytest 151 passed, ruff clean.",
+            "Correction at the maintainer's question: 'legacy codes' overstated it. Only the body's 'status' field is documented as legacy. quota_exceeded and missing_permissions are not in the current docs and are accepted as a precaution; comments, test names (error_body(field=...)) and progress.md reworded accordingly."
+        ],
         "commit": null,
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-13"
     },
     {
