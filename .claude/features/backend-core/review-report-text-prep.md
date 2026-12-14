@@ -4,17 +4,26 @@ Diff covered: 29 files, +2533/−94. Product code is `backend/app/textprep.py` (
 
 ## Verdict: PASS-WITH-FIXES
 
-Two P1 correctness bugs were found and fixed in the working tree, with tests. No P0. The remaining items are P2/P3 suggestions.
+**Resolution (updated 2026-12-15, after the fixes landed):** every finding is closed. All of them went into one commit, `ffa2784` ("fix(textprep): address text-prep review findings"), merged with PR #1.
+- #1 and #2: the reviewer's own fixes, checked and committed.
+- #3: FIX-002. Timing each rule showed the URL regex had the same quadratic rescan, so it was fixed too (1.19 s → 0.005 s). Running `prepare_document` off the event loop is a TASK-016 note.
+- #5: FIX-003. #6: folded into FIX-002.
+- #4: deliberately not fixed (maintainer decision).
+- The design doc's §8 wording was corrected; `textprep.py` stays one module, as recommended.
+
+The sections below are the review as written on 2026-12-14.
+
+Two P1 correctness bugs were found and fixed by the reviewer, with tests (committed in `ffa2784`). No P0. The P2/P3 items were resolved as above.
 
 ## Findings
 | # | Severity | Category | Location (file:line) | Finding | Fix status |
 |---|---|---|---|---|---|
-| 1 | P1 | C correctness | `backend/app/textprep.py:174,192` | A digit run of 307 or more digits makes `num2words` raise `OverflowError`. This also applies to an ordinal such as `999…9th`. Text a user pastes can therefore crash `prepare_text`, `chunk_document` and `prepare_document` with an untyped error, which would become a 500 on `POST /v1/documents`. | fixed-in-working-tree |
-| 2 | P1 | C correctness | `backend/app/textprep.py:365` | `prepare_document(text, "api")` gives an inconsistent document: the api rules and `prep_version="api-1"`, but `upstream_normalization=False`, because `variant is Variant.API` is False for a plain str. That pairing would cache audio made without normalization under the api cache key. The test `test_variant_can_be_given_as_a_string` hid this by passing `Variant("api")`, not a string. | fixed-in-working-tree |
-| 3 | P2 | D performance | `textprep.py` `_EMAIL`, `_BOLD`/`_ITALIC`, `_URL` | Quadratic regex backtracking on adversarial input of up to 10,000 chars. `chunk_document` takes 2.4 s on `"a."*5000`, 3.3 s on `"1."*5000` and 1.2 s on `"**a "*2500`. Normal prose runs in milliseconds. This matters once `POST /v1/documents` calls it on the event loop. | suggested-patch-below |
-| 4 | P3 | C | `textprep.py` `_words` | `num2words(Decimal(...))` runs at 28-digit precision. Integers over 30 digits are read with wrong trailing digits, for example `1234567890123456789012345678901` ends "…nine hundred" instead of "…nine hundred and one". | needs-maintainer-decision |
-| 5 | P3 | C | `textprep.py` `speak_numbers` | Year ranges and signs: "from 2020-2024" becomes "from twenty twenty-two thousand and twenty-four", and "-5" becomes "-five". These are the limits of the documented year heuristic, so they're not defects. Listed in case they matter for the A/B comparison. | needs-maintainer-decision |
-| 6 | P3 | G naming | `textprep.py:1-5`, `chunk_document` docstring | The module docstring describes only rules. The module now also holds chunking, variants and `prepare_document`, which its own docstring calls "the module's entry point". `chunk_document` says "Lengths are measured on the spoken text", but the 10,000 cap is (deliberately) checked on the pasted text. | suggested-patch-below |
+| 1 | P1 | C correctness | `backend/app/textprep.py:174,192` | A digit run of 307 or more digits makes `num2words` raise `OverflowError`. This also applies to an ordinal such as `999…9th`. Text a user pastes can therefore crash `prepare_text`, `chunk_document` and `prepare_document` with an untyped error, which would become a 500 on `POST /v1/documents`. | fixed by the reviewer; committed in `ffa2784` |
+| 2 | P1 | C correctness | `backend/app/textprep.py:365` | `prepare_document(text, "api")` gives an inconsistent document: the api rules and `prep_version="api-1"`, but `upstream_normalization=False`, because `variant is Variant.API` is False for a plain str. That pairing would cache audio made without normalization under the api cache key. The test `test_variant_can_be_given_as_a_string` hid this by passing `Variant("api")`, not a string. | fixed by the reviewer; committed in `ffa2784` |
+| 3 | P2 | D performance | `textprep.py` `_EMAIL`, `_BOLD`/`_ITALIC`, `_URL` | Quadratic regex backtracking on adversarial input of up to 10,000 chars. `chunk_document` takes 2.4 s on `"a."*5000`, 3.3 s on `"1."*5000` and 1.2 s on `"**a "*2500`. Normal prose runs in milliseconds. This matters once `POST /v1/documents` calls it on the event loop. | fixed as FIX-002 in `ffa2784` (email **and URL** regexes; bold/italic left, bounded by the cap) |
+| 4 | P3 | C | `textprep.py` `_words` | `num2words(Decimal(...))` runs at 28-digit precision. Integers over 30 digits are read with wrong trailing digits, for example `1234567890123456789012345678901` ends "…nine hundred" instead of "…nine hundred and one". | won't fix (maintainer decision, 2026-12-14) |
+| 5 | P3 | C | `textprep.py` `speak_numbers` | Year ranges and signs: "from 2020-2024" becomes "from twenty twenty-two thousand and twenty-four", and "-5" becomes "-five". These are the limits of the documented year heuristic, so they're not defects. Listed in case they matter for the A/B comparison. | fixed as FIX-003 in `ffa2784` |
+| 6 | P3 | G naming | `textprep.py:1-5`, `chunk_document` docstring | The module docstring describes only rules. The module now also holds chunking, variants and `prepare_document`, which its own docstring calls "the module's entry point". `chunk_document` says "Lengths are measured on the spoken text", but the 10,000 cap is (deliberately) checked on the pasted text. | fixed as FIX-002 in `ffa2784` |
 
 ### 1 (P1): number overflow crashes the pipeline
 Evidence: a probe on the committed code, `chunk_document("1"*10000)`, raised `OverflowError: abs(...) must be less than 10**306`. The threshold is 307 digits for both `Decimal` and `int`. The fix was applied with TDD:
@@ -30,7 +39,7 @@ Evidence: `prepare_document('Hello there, 50% off.', 'api')` returned `api api-1
 
 TASK-009 still has 8 of 8 killed, and the strengthened test now also kills "shared prep_version" and "normalization flag inverted".
 
-## Auto-fixes applied (working tree, uncommitted)
+## Auto-fixes applied (by the reviewer; committed in `ffa2784`)
 - `backend/app/textprep.py`:
   - `_words` returns the number unchanged on `OverflowError`.
   - The ordinal lambda became `_speak_ordinal`, with the same guard.
@@ -39,7 +48,7 @@ TASK-009 still has 8 of 8 killed, and the strengthened test now also kills "shar
 - `backend/tests/test_variants.py`: `test_variant_can_be_given_as_a_string` now really passes a string and checks all three variant-derived fields.
 - Mutation specs TASK-007 and TASK-009 now report `[moved: …]` for lines shifted by these edits. Run `mutate.py <spec> --update` before committing if you want the line numbers rewritten.
 
-## Left for the maintainer
+## Left for the maintainer (all resolved: see Resolution above)
 - **#3 regex cost.** Two parts:
   - Anchor `_EMAIL` so it can't restart inside a local part: replace the leading `\b` with `(?<![\w.+-])`. This keeps `@handle` safe, because the local part is still `+`.
   - For `TASK-016`/`POST /v1/documents`, declare the route as a plain `def`, or wrap `prepare_document` in `asyncio.to_thread`, so a pathological 10k paste never blocks the event loop.

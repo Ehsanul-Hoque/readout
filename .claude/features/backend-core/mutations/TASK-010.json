@@ -1,0 +1,49 @@
+{
+  "tests": [
+    "tests/test_store.py"
+  ],
+  "mutations": [
+    {
+      "name": "voice_id left out of the key",
+      "file": "backend/app/store.py",
+      "line": 41,
+      "old": "[spoken_text, voice_id, model_id,",
+      "new": "[spoken_text, model_id,"
+    },
+    {
+      "name": "settings key order matters",
+      "file": "backend/app/store.py",
+      "line": 42,
+      "old": "sort_keys=True,",
+      "new": "sort_keys=False,"
+    },
+    {
+      "name": "key truncated to 12 chars",
+      "file": "backend/app/store.py",
+      "line": 46,
+      "old": "hexdigest()[:16]",
+      "new": "hexdigest()[:12]"
+    },
+    {
+      "name": "ambiguous separator encoding",
+      "file": "backend/app/store.py",
+      "line": 40,
+      "old": "canonical = json.dumps(\n        [spoken_text, voice_id, model_id, settings, prep_version],\n        sort_keys=True,\n        ensure_ascii=False,\n        separators=(\",\", \":\"),\n    )",
+      "new": "canonical = \"|\".join(\n        [spoken_text, voice_id, model_id, str(sorted(settings.items())), prep_version]\n    )"
+    },
+    {
+      "name": "neighbour text becomes an input",
+      "file": "backend/app/store.py",
+      "line": 24,
+      "old": "    prep_version: str,",
+      "new": "    prep_version: str,\n    previous_text: str = \"\","
+    },
+    {
+      "name": "key not deterministic",
+      "file": "backend/app/store.py",
+      "line": 46,
+      "old": "canonical.encode()",
+      "new": "canonical.encode() + __import__(\"os\").urandom(4)"
+    }
+  ]
+}

@@ -418,13 +418,20 @@
             "Mutation-check: drop voice_id from the serialization and confirm a test fails",
             "Commit the change with a scoped feat(cache): add content-hash chunk key message"
         ],
-        "actual_steps": [],
-        "commit": null,
+        "actual_steps": [
+            "Created branch backend-core/store-client from main (after PR #1 merged).",
+            "Put chunk_key in app/store.py (the module TASK-012 grows into the AudioStore), keyword-only, voice_settings as a Mapping.",
+            "Stub returned 16 zeros; 11 tests. RED: 6 failed on assertions; format, determinism, settings order, signature and the (placeholder) pinned value passed against the stub (noted).",
+            "GREEN: sha256 over a canonical JSON array (sort_keys, compact separators, ensure_ascii off), first 16 hex chars; docstring says why neighbour text and speed are excluded. Added tests beyond the plan: unambiguous encoding (a|b + c vs a + b|c) and a pinned key value as a cache-busting alarm (self-frozen on purpose).",
+            "Mutation-checked (mutations/TASK-010.json): 6 of 6 killed, each stub-passing case broken by at least one. pytest 111 passed, ruff clean.",
+            "Committed feat(cache): add content-hash chunk key."
+        ],
+        "commit": "d7b00c3",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-13"
     },
     {
@@ -439,12 +446,18 @@
             "Implement Settings with SecretStr for the key",
             "Commit the change with a scoped feat(config): add typed settings message"
         ],
-        "actual_steps": [],
-        "commit": null,
+        "actual_steps": [
+            "app/config.py Settings (pydantic-settings): store_dir, elevenlabs_fake (default on), elevenlabs_key as SecretStr | None, documents_per_minute and misses_per_minute as PositiveInt; reads .env in the working directory; env names match .env.example.",
+            "Stub first; 5 tests. RED: 2 failed; env override, .env reading and key hiding passed against the stub because the library and the SecretStr type already provide them (noted).",
+            "Added beyond the plan: positive rate limits, and the rate-limit variables documented in .env.example.",
+            "Unplanned mutation check (mutations/TASK-011.json): 'key typed as plain str' killed the stub-passing hiding test; '.env not read' SURVIVED because the test passed _env_file explicitly. Rewrote it to chdir into a temp dir with a .env and call plain Settings(): 4 of 4 killed. pytest 116 passed, ruff clean.",
+            "Committed feat(config): add typed settings."
+        ],
+        "commit": "4d6e267",
         "verify": [
             "host-test"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-13"
     },
     {
@@ -461,13 +474,20 @@
             "Mutation-check: write directly to the final path and confirm the abort test fails",
             "Commit the change with a scoped feat(store): add AudioStore protocol and DiskStore message"
         ],
-        "actual_steps": [],
-        "commit": null,
+        "actual_steps": [
+            "Stubbed ChunkSpec (frozen; sound inputs + upstream_normalization + previous/next text, key property), the async AudioStore protocol and DiskStore; 13 new tests. RED: 8 failed on assertions; 'unknown key' and 'aborted write' passed against a stub that writes nothing (noted).",
+            "Amended: audio_size(key) -> int | None instead of has_audio (no size means no audio, and Range needs the size anyway); write_audio takes an async stream of pieces so audio is written as it arrives; the protocol is async because R2 will be network I/O.",
+            "Added beyond the plan: keys must be exactly 16 lowercase hex chars (they arrive from URLs; '../..' could otherwise escape the store); spec files are written atomically too; DiskStore does all file work via asyncio.to_thread.",
+            "The plan's mutation (write straight to the final path) could not be caught by the abort test, because the cleanup still removes the partial file. Added a test that a reader mid-write sees no audio, which is what the rename guarantees (and what covers a crash mid-write).",
+            "Mutation-checked (mutations/TASK-012.json): 6 of 6 killed; TASK-010's spec re-anchored with --update, 6 of 6. pytest 127 passed, ruff clean.",
+            "Committed feat(store): add AudioStore protocol and DiskStore."
+        ],
+        "commit": "a3bf38a",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-13"
     },
     {
@@ -484,13 +504,19 @@
             "Implement FakeElevenLabs",
             "Commit the change with a scoped feat(eleven): add client protocol and fake client message"
         ],
-        "actual_steps": [],
-        "commit": null,
+        "actual_steps": [
+            "Generated the asset with ffmpeg 9.0.1: a 1.04 s quiet 440 Hz tone (audible on manual playback, unlike silence) as mp3 44.1 kHz mono 128 kbps, metadata stripped, 16,718 bytes; stored in app/assets/ (not tests/) because local dev uses the fake too. Command in progress.md.",
+            "Stubbed app/eleven.py: ElevenLabsError with InvalidKey, OutOfCredits, RateLimited, UpstreamError; Subscription model; ElevenLabsClient protocol; FakeElevenLabs. 7 tests. RED: 6 failed on assertions (the asset check passed on its own: it checks the file, not the stub).",
+            "GREEN: the fake streams the asset in piece_size pieces with an optional delay, fails at a chosen piece (0 = before the first byte) with a chosen typed error, rejects configured keys, and counts generations. Added beyond the plan: invalid_keys (for /v1/me and miss tests later) and a check that a rejected key is not counted.",
+            "Mutation-checked (mutations/TASK-013.json): 6 of 6 killed. pytest 134 passed, ruff clean.",
+            "Committed feat(eleven): add client protocol and fake client."
+        ],
+        "commit": "e1f0147",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-13"
     },
     {
@@ -506,23 +532,121 @@
             "Mutation-check: drop previous_text from the body and break one error mapping; confirm tests fail",
             "Commit the change with a scoped feat(eleven): add streaming HTTP client message"
         ],
-        "actual_steps": [],
-        "commit": null,
+        "actual_steps": [
+            "Checked the current ElevenLabs errors reference first (elevenlabs.io/docs/eleven-api/resources/errors): out of credits is 402 insufficient_credits (not 401), a key lacking permission is 403 insufficient_permissions, limits are 429 (rate_limit_exceeded, concurrent_limit_exceeded, system_busy); the body is {detail: {type, code, message, request_id}} and 'status' is legacy.",
+            "Amended from the PRD's assumed mapping: map by HTTP status first (401/403 InvalidKey, 402 OutOfCredits, 429 RateLimited, else UpstreamError) and still understand legacy codes (401 quota_exceeded = out of credits, missing_permissions = restricted key).",
+            "Stubbed HttpElevenLabs; 15 respx tests. RED: 15 failed. GREEN: one shared AsyncClient (connect 5 s, read 60 s), POST /v1/text-to-speech/{voice}/stream?output_format=mp3_44100_128 with xi-api-key, apply_text_normalization on/off from the spec, neighbours omitted when absent; network errors become UpstreamError; messages never contain the key; GET /v1/user/subscription gives remaining = limit - count and the reset date, and a restricted key is valid with unknown credits.",
+            "Added beyond the plan: a mid-stream connection drop test (what the chunk service must handle) and a 402-without-code case, after the '402 not mapped' mutation survived because the 402 test body also carried the code.",
+            "Mutation-checked (mutations/TASK-014.json): 11 of 11 killed; TASK-013 spec re-anchored. pytest 151 passed, ruff clean.",
+            "Correction at the maintainer's question: 'legacy codes' overstated it. Only the body's 'status' field is documented as legacy. quota_exceeded and missing_permissions are not in the current docs and are accepted as a precaution; comments, test names (error_body(field=...)) and progress.md reworded accordingly.",
+            "Committed feat(eleven): add streaming HTTP client."
+        ],
+        "commit": "0e895fb",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-13"
+    },
+    {
+        "id": "FIX-004",
+        "category": "fix",
+        "priority": 19,
+        "cycle": "store-client",
+        "depends_on": null,
+        "description": "Map an error response whose JSON body is not an object (a string, list or null) to a typed ElevenLabsError instead of crashing with AttributeError.",
+        "steps": [
+            "Add a 502 case with a non-object JSON body to the error-mapping table",
+            "Guard _error_code against a non-object body",
+            "Mutation-check: remove the guard and confirm the case fails",
+            "Commit the change with a scoped fix(eleven): map non-object error bodies to typed errors message"
+        ],
+        "actual_steps": [
+            "Fix written by the readout-code-reviewer agent during REVIEW-002 (reproduced first: a JSON body like [\"bad gateway\"] raised AttributeError in _error_code); it added the 502-non-object-body case, which failed before and passes after.",
+            "Checked by me: diff read, pytest 152 passed. Added the mutation check the reviewer didn't run (mutations/FIX-004.json): removing the guard is killed by 502-non-object-body.",
+            "Committed fix(eleven): map non-object error bodies to typed errors."
+        ],
+        "commit": "51df4fa",
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "found_in": "REVIEW-002",
+        "status": "done",
+        "created": "2026-12-15"
+    },
+    {
+        "id": "FIX-005",
+        "category": "fix",
+        "priority": 20,
+        "cycle": "store-client",
+        "depends_on": "FIX-004",
+        "description": "Escape voice_id in the TTS request path so a value like '../../user' cannot redirect the request (with the user's key) to another ElevenLabs endpoint.",
+        "steps": [
+            "Write a test: a voice_id with slashes and dot segments still requests /v1/text-to-speech/<escaped>/stream",
+            "Quote voice_id with safe='' when building the URL",
+            "Mutation-check: drop the quoting and confirm the test fails",
+            "Commit the change with a scoped fix(eleven): escape voice_id in the request path message"
+        ],
+        "actual_steps": [
+            "Checked the plan first: quote(voice_id, safe='') leaves '..' unchanged (dots are safe characters), and httpx then resolves /v1/text-to-speech/../stream to /v1/stream. So quoting alone does not fix it.",
+            "Amended: validate instead of quote. ElevenLabs voice ids are letters and digits; anything else raises ValueError before any request is sent.",
+            "Test first: six unsafe ids ('../../user', '..', 'a/b', 'voice id', '', 'v%2F') must raise ValueError and send nothing (respx catch-all route not called). RED: 6 failed; GREEN with _VOICE_ID.fullmatch.",
+            "Mutation-checked (mutations/FIX-005.json): 3 of 3 killed (no check, search instead of fullmatch, dots allowed); TASK-013, TASK-014 and FIX-004 specs re-anchored. pytest 158 passed, ruff clean.",
+            "Committed fix(eleven): refuse voice ids that could change the request path."
+        ],
+        "commit": "998f3f3",
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "found_in": "REVIEW-002",
+        "status": "done",
+        "created": "2026-12-15"
+    },
+    {
+        "id": "FIX-006",
+        "category": "fix",
+        "priority": 21,
+        "cycle": "store-client",
+        "depends_on": "FIX-005",
+        "description": "Make chunk_key normalise numeric voice settings (non-bool numbers become floats) so ChunkSpec.key and chunk_key agree for integer settings; correct the DiskStore docstring.",
+        "steps": [
+            "Write tests: integer and float settings give the same key; spec.key equals chunk_key of the same raw settings; booleans stay booleans",
+            "Normalise numbers inside chunk_key; the pinned key must not change",
+            "Reword the DiskStore docstring: the failure cleanup runs inline",
+            "Mutation-check: remove the normalisation and confirm the tests fail",
+            "Commit the change with a scoped fix(store): normalise numeric settings in chunk_key message"
+        ],
+        "actual_steps": [
+            "Reproduced first: ChunkSpec stored stability=1 as 1.0, so spec.key != chunk_key(raw) for integer settings.",
+            "Amended from the reviewer's suggestion ('always hash through ChunkSpec.key'): fixed at the root instead. chunk_key normalises non-bool numbers to floats, the way ChunkSpec stores them, so both paths agree by construction. Booleans stay booleans, also as ChunkSpec keeps them. The pinned key is unchanged.",
+            "Tests first: int and float settings give one key; spec.key matches chunk_key for int settings (spec built with model_validate, after model_copy raised a Pydantic serialization warning); True and 1 differ. RED: 2 failed; the boolean case passed beforehand (noted).",
+            "DiskStore docstring corrected: the cleanup after a failed write runs inline.",
+            "Mutation-checked (mutations/FIX-006.json): 2 of 2 killed, incl. 'booleans turned into numbers' for the case that passed beforehand. TASK-010's separator mutation re-anchored (its code changed); TASK-010 and TASK-012 all killed. pytest 161 passed with -W error, ruff clean.",
+            "Committed fix(store): normalise numeric settings in chunk_key."
+        ],
+        "commit": "f17628a",
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "found_in": "REVIEW-002",
+        "status": "done",
+        "created": "2026-12-15"
     },
     {
         "id": "REVIEW-002",
         "category": "review",
-        "priority": 19,
+        "priority": 22,
         "cycle": "store-client",
         "depends_on": [
             "TASK-011",
-            "TASK-014"
+            "TASK-014",
+            "FIX-004",
+            "FIX-005",
+            "FIX-006"
         ],
         "description": "Review cycle 2 (store-client) with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
         "steps": [
@@ -533,18 +657,26 @@
             "Maintainer pushes branch backend-core/store-client, opens a PR to main, waits for the backend CI check, and merges",
             "No commit from this item unless the reviewer's working-tree fixes need one: suggest a scoped fix(backend): ... commit message for the maintainer"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Opened draft PR #2; CI run 49339351014 passed (ruff, 151 tests). Local checks green.",
+            "Dispatched readout-code-reviewer over 10ca6bc..HEAD (6 commits). Verdict PASS-WITH-FIXES: 0 P0, 0 P1, 2 P2, 2 P3; every applicable hard rule holds. Report: review-report-store-client.md.",
+            "Reproduced each open finding myself (voice_id '../../user' reached /user/stream; spec.key != chunk_key for int settings).",
+            "Maintainer asked for one FIX item and one commit per fix: FIX-004 (reviewer's non-object body fix, 51df4fa), FIX-005 (voice id validation instead of quoting, which lets '..' through; 998f3f3), FIX-006 (numbers normalised in chunk_key, docstring; f17628a).",
+            "At the maintainer's request, updated both review reports (text-prep and store-client) to their final state: Fix status per finding now names the FIX item and commit, headings no longer say 'working tree, uncommitted', and a Resolution section sits under each verdict; findings kept as written. Added this step to the generate-kanban skill and the reviewer agent so future reviews do it before closing.",
+            "Pushed the three fixes and the review records; CI run 49350473298 on fce796f passed (ruff, 161 tests). No commit from this item itself: the fixes are FIX-004/005/006, the records fce796f. Validator proves every SHA in the cycle exists.",
+            "Next: maintainer marks PR #2 ready and merges with --merge; cycle api starts from main."
+        ],
         "commit": null,
         "verify": [
             "review"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-13"
     },
     {
         "id": "TASK-015",
         "category": "task",
-        "priority": 20,
+        "priority": 23,
         "cycle": "api",
         "depends_on": "REVIEW-002",
         "description": "Add the FastAPI app factory with injected settings, store and client, plus GET /healthz and GET /v1/voices.",
@@ -566,7 +698,7 @@
     {
         "id": "TASK-016",
         "category": "task",
-        "priority": 21,
+        "priority": 24,
         "cycle": "api",
         "depends_on": [
             "TASK-009",
@@ -592,7 +724,7 @@
     {
         "id": "TASK-017",
         "category": "task",
-        "priority": 22,
+        "priority": 25,
         "cycle": "api",
         "depends_on": "TASK-016",
         "description": "Add the chunk service and GET /v1/chunks/{hash}.mp3 for hits, unknown hashes and keyless misses.",
@@ -614,7 +746,7 @@
     {
         "id": "TASK-018",
         "category": "task",
-        "priority": 23,
+        "priority": 26,
         "cycle": "api",
         "depends_on": [
             "TASK-014",
@@ -639,7 +771,7 @@
     {
         "id": "TASK-019",
         "category": "task",
-        "priority": 24,
+        "priority": 27,
         "cycle": "api",
         "depends_on": "TASK-018",
         "description": "Add in-flight deduplication by hash and a global semaphore capping upstream ElevenLabs calls at 2.",
@@ -661,7 +793,7 @@
     {
         "id": "TASK-020",
         "category": "task",
-        "priority": 25,
+        "priority": 28,
         "cycle": "api",
         "depends_on": "TASK-019",
         "description": "Keep generating after a client disconnects mid-miss, and cache the full audio.",
@@ -683,7 +815,7 @@
     {
         "id": "REVIEW-003",
         "category": "review",
-        "priority": 26,
+        "priority": 29,
         "cycle": "api",
         "depends_on": "TASK-020",
         "description": "Review cycle 3 (api) with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
@@ -706,7 +838,7 @@
     {
         "id": "TASK-021",
         "category": "task",
-        "priority": 27,
+        "priority": 30,
         "cycle": "hardening",
         "depends_on": "REVIEW-003",
         "description": "Add GET /v1/me: validate the caller's key and return remaining credits and reset date, tolerating restricted keys.",
@@ -728,7 +860,7 @@
     {
         "id": "TASK-022",
         "category": "task",
-        "priority": 28,
+        "priority": 31,
         "cycle": "hardening",
         "depends_on": "REVIEW-003",
         "description": "Add in-memory rate limits: document creation per client IP and misses per key hash, returning 429.",
@@ -750,7 +882,7 @@
     {
         "id": "TASK-023",
         "category": "task",
-        "priority": 29,
+        "priority": 32,
         "cycle": "hardening",
         "depends_on": "REVIEW-003",
         "description": "Log ElevenLabs time-to-first-byte per miss and make sure raw API keys never appear in logs.",
@@ -772,7 +904,7 @@
     {
         "id": "TASK-024",
         "category": "task",
-        "priority": 30,
+        "priority": 33,
         "cycle": "hardening",
         "depends_on": [
             "TASK-021",
@@ -796,7 +928,7 @@
     {
         "id": "TASK-025",
         "category": "task",
-        "priority": 31,
+        "priority": 34,
         "cycle": "hardening",
         "depends_on": "TASK-024",
         "description": "Verify once against the real ElevenLabs API: a short chunk streams as playable MP3, replays as a hit, and neighbour-text billing is observed.",
@@ -818,7 +950,7 @@
     {
         "id": "TASK-026",
         "category": "task",
-        "priority": 32,
+        "priority": 35,
         "cycle": "hardening",
         "depends_on": [
             "TASK-016",
@@ -844,7 +976,7 @@
     {
         "id": "REVIEW-004",
         "category": "review",
-        "priority": 33,
+        "priority": 36,
         "cycle": "hardening",
         "depends_on": [
             "TASK-025",

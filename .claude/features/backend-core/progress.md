@@ -118,3 +118,93 @@
 - `textprep.py` stays one module: the reviewer agreed at 378 lines. Revisit around 450.
 - Design doc §8 corrected: the api variant removes Markdown **and code**.
 - Files modified: `backend/app/textprep.py`, `backend/tests/test_textprep.py`, `mutations/FIX-003.json`, every older spec (re-anchored with `--update`).
+
+## [2026-12-14 20:30] TASK-010: content-hash chunk key (cycle 2 starts)
+- What changed: new `app/store.py` with `chunk_key(*, spoken_text, voice_id, model_id, voice_settings, prep_version) -> str`. It's sha256 over a canonical JSON array (sorted settings keys, compact separators, UTF-8), truncated to 16 hex characters, the same scheme as the portfolio pipeline's `cache.ts`. Neighbour text and playback speed are deliberately not parameters.
+- Files modified: `backend/app/store.py` (new), `backend/tests/test_store.py` (new), `mutations/TASK-010.json`.
+- Mutation results: 6 of 6 killed. voice_id left out, settings order mattering, a 12-character truncation, a `|`-joined (ambiguous) encoding, neighbour text added as a parameter, and a non-deterministic key.
+- Notes for next developer:
+  - `test_key_format_is_pinned` freezes `0894611e30a46317` for the test inputs. It's a self-frozen value on purpose: not proof of correctness, but an alarm. Any change to the encoding orphans every cached chunk, so if it fails, the change has to be deliberate (and should probably come with a `prep_version` bump instead).
+  - The 16-character prefix is 64 bits, collision-safe for this cache's size by a wide margin.
+  - TASK-012's `ChunkSpec` should hold exactly these key inputs plus `previous_text`/`next_text`, and compute its key with this function.
+
+## [2026-12-14 21:00] TASK-011: typed settings
+- What changed: `app/config.py` `Settings`, built with pydantic-settings. It reads environment variables, plus a `.env` in the working directory.
+  - `STORE_DIR`: default `.audio-cache`.
+  - `ELEVENLABS_FAKE`: default **on**, so nothing spends credits unless asked.
+  - `ELEVENLABS_KEY`: a `SecretStr`, optional, and a local fallback only.
+  - `DOCUMENTS_PER_MINUTE` (20) and `MISSES_PER_MINUTE` (30): must be positive.
+  - `.env.example` now lists the rate limits too.
+- Files modified: `backend/app/config.py` (new), `backend/tests/test_config.py` (new), `backend/.env.example`, `mutations/TASK-011.json`, `mutations/README.md`.
+- Mutation results (unplanned, 4 of 4 killed): key typed as a plain `str`, `.env` not read (survived at first; the test overrode the env file, so it now `chdir`s and calls plain `Settings()`), fake off by default, and a zero rate limit allowed.
+- Notes for next developer: tests must build `Settings(_env_file=None)` (or chdir to a temp dir) so a developer's real `.env` never leaks into a test. The config tests also clear the five variables with an autouse fixture. The key is only ever read with `.get_secret_value()`, at the point of the upstream call.
+
+## [2026-12-14 22:00] TASK-012: ChunkSpec, AudioStore and DiskStore
+- What changed, in `app/store.py`:
+  - `ChunkSpec`: frozen. It holds the five sound inputs, `upstream_normalization`, and `previous_text`/`next_text`. Its `key` property is `chunk_key` of the sound inputs only.
+  - The async `AudioStore` protocol: `put_spec`, `get_spec`, `audio_size`, `read_audio(start, end)` and `write_audio(key, pieces)`.
+  - `DiskStore` keeps `specs/<key>.json` and `audio/<key>.mp3` under `STORE_DIR`.
+  - Audio is written to a uniquely named `.part` file and renamed into place only after the last piece. A failed stream deletes the `.part` file. Spec files are written atomically too. All file work runs in a worker thread, so the event loop never blocks.
+  - Keys that aren't 16 lowercase hex characters are refused with `ValueError`.
+- Files modified: `backend/app/store.py`, `backend/tests/test_store.py`, `mutations/TASK-012.json`, `mutations/TASK-010.json` (re-anchored), `mutations/README.md`.
+- Mutation results: 6 of 6 killed. Audio written straight to its final path, no cleanup after a failure, the key guard removed, a range read one byte long, neighbour text leaking into the key, and missing audio reported as size 0.
+- Notes for next developer:
+  - Route handlers should turn the store's `ValueError` for a bad key into a 404, not a 500.
+  - `read_audio` reads `[start, end)`, so an HTTP `Range: bytes=a-b` (inclusive) maps to `read_audio(key, a, b + 1)`.
+  - `upstream_normalization` lives on the spec but isn't part of the key: it's implied by `prep_version`.
+  - The chunk service (TASK-018) can feed `write_audio` from an `asyncio.Queue`-backed async generator while it streams the same pieces to the client.
+
+## [2026-12-14 22:45] TASK-013: ElevenLabs client protocol, errors and the fake
+- What changed, in `app/eleven.py`:
+  - Typed errors: `ElevenLabsError`, with subclasses `InvalidKey`, `OutOfCredits`, `RateLimited` and `UpstreamError`.
+  - A `Subscription` model: `valid`, `remaining_credits`, `resets_at`.
+  - The `ElevenLabsClient` protocol: `stream_speech(spec, key)` is an async iterator of MP3 bytes; `subscription(key)`.
+  - `FakeElevenLabs`: streams the bundled MP3 in pieces. Knobs: `delay`, `fail_after` (0 = before the first byte), `error`, and `invalid_keys`. `calls` counts generations; rejected keys don't count.
+- Asset: `app/assets/fake-speech.mp3` (16,718 bytes, 1.04 s, a quiet 440 Hz tone, mp3 44.1 kHz mono 128 kbps, no ID3 tag). Regenerate with:
+  `ffmpeg -f lavfi -i "sine=frequency=440:duration=1" -af "volume=0.2" -ar 44100 -ac 1 -c:a libmp3lame -b:a 128k -map_metadata -1 -id3v2_version 0 -write_xing 0 -y app/assets/fake-speech.mp3`
+- Files modified: `backend/app/eleven.py` (new), `backend/app/assets/fake-speech.mp3` (new), `backend/tests/test_eleven.py` (new), `mutations/TASK-013.json`, `mutations/README.md`.
+- Mutation results: 6 of 6 killed. Generations not counted, the failure point ignored, invalid keys accepted (stream, and separately subscription), audio sent as a single piece, and a rejected key counted.
+- Notes for next developer:
+  - The Dockerfile (hosting feature) must copy `app/assets/`.
+  - TASK-019's concurrency test needs the fake to record peak concurrent streams. Add a counter then, not now.
+  - A local dev server should use a small `delay` (e.g. 0.05 s) so the app sees audio arrive progressively, like the real API.
+
+## [2026-12-14 23:45] TASK-014: the real ElevenLabs client
+- What changed: `HttpElevenLabs` in `app/eleven.py`.
+  - Speech: `POST /v1/text-to-speech/{voice_id}/stream?output_format=mp3_44100_128` with an `xi-api-key` header. The body has `text`, `model_id`, `voice_settings`, `apply_text_normalization` ("on" for the api variant, "off" for rules), and `previous_text`/`next_text`, each omitted when absent.
+  - Audio is yielded piece by piece as it arrives.
+  - Subscription: `GET /v1/user/subscription`. Remaining credits are `character_limit - character_count`, and the reset date comes from `next_character_count_reset_unix`.
+- Error mapping, checked against the current docs (https://elevenlabs.io/docs/eleven-api/resources/errors):
+  - 401 or 403 → `InvalidKey`; 402 → `OutOfCredits`; 429 → `RateLimited`; anything else, or a network failure, → `UpstreamError`.
+  - The `code` field is read first; the `status` field, which the docs call legacy, is a fallback. As a precaution (not in the current docs; based on older responses I remember and a help-center article titled "400 or 401"), `quota_exceeded` also means out of credits and `missing_permissions` also means a restricted key. TASK-025's real call will show what a real invalid key returns.
+  - On `/subscription`, a restricted key (`insufficient_permissions` or `missing_permissions`) counts as valid with unknown credits.
+  - Error messages carry the status and the code, never the key.
+  - **The PRD had assumed quota was a 401 and didn't mention 403.**
+- Files modified: `backend/app/eleven.py`, `backend/tests/test_eleven_http.py` (new), `mutations/TASK-014.json`, `mutations/TASK-013.json` (re-anchored), `mutations/README.md`.
+- Mutation results: 11 of 11 killed.
+  - The request: `previous_text` dropped, normalization inverted, the wrong output format, the wrong key header, an absent neighbour sent as null.
+  - The mapping: 402 (survived until a 402-without-code case was added), the `quota_exceeded` precaution, and 429.
+  - Restricted keys, network errors not wrapped, and remaining credits miscomputed.
+- Notes for next developer:
+  - Nothing has called the real API yet; that's TASK-025, with a real key and a short text.
+  - The app factory (TASK-015) owns the `HttpElevenLabs` instance and must `await aclose()` on shutdown, through the lifespan.
+  - The read timeout is 60 s between pieces, deliberately generous for long chunks. Connect is 5 s.
+
+## [2026-12-15 09:30] REVIEW-002 and FIX-004: non-object error bodies
+- REVIEW-002 verdict: PASS-WITH-FIXES. 0 P0, 0 P1, 2 P2, 2 P3; every applicable hard rule holds. The report is `review-report-store-client.md`. At the maintainer's request, each fix is its own item and its own commit: FIX-004, FIX-005 and FIX-006.
+- FIX-004 (the reviewer's P2, fixed by the reviewer): `_error_code` assumed the error body was a JSON object, so a proxy's `["bad gateway"]` or `null` raised `AttributeError` instead of an `ElevenLabsError`. It now reads `detail` only from an object. There's a new test case, `502-non-object-body`, and a mutation spec: 1 of 1 killed.
+- Files modified: `backend/app/eleven.py`, `backend/tests/test_eleven_http.py`, `mutations/FIX-004.json`, `mutations/README.md`.
+
+## [2026-12-15 10:00] FIX-005: a voice id can no longer change the request path
+- Root cause: `voice_id` went into `/v1/text-to-speech/{voice_id}/stream` unescaped, and httpx resolves dot segments. So `../../user` sent the request, with the user's key, to `https://api.elevenlabs.io/user/stream`.
+- Why not quoting: `quote(voice_id, safe="")` handles `/`, but leaves `..` as it is (dots are safe URL characters), and `/v1/text-to-speech/../stream` still resolves to `/v1/stream`. Checked before choosing the fix.
+- What changed: `HttpElevenLabs.stream_speech` accepts only letters and digits as a voice id (`_VOICE_ID.fullmatch`) and raises `ValueError` otherwise, before any request is made.
+- Files modified: `backend/app/eleven.py`, `backend/tests/test_eleven_http.py`, `mutations/FIX-005.json`, three re-anchored specs, `mutations/README.md`.
+- Notes for next developer: cycle 3's `POST /v1/documents` must also reject voice ids outside the shortlist (422), so a client never reaches this check. This check is the last line of defence, not the first.
+
+## [2026-12-15 10:40] FIX-006: one key for one chunk, whatever the number type
+- Root cause: `ChunkSpec` validates `voice_settings` as `dict[str, float | bool]`, so `stability: 1` is stored as `1.0`. `chunk_key` hashed the raw values, and JSON writes `1` and `1.0` differently, so `spec.key` and `chunk_key(...)` disagreed for integer settings. If cycle 3 built manifest hashes one way and looked up specs the other way, every chunk would 404.
+- What changed: `chunk_key` normalises non-bool numbers to `float` before hashing, matching `ChunkSpec`, so the two paths agree by construction. This is the root fix, rather than the reviewer's "always hash through `ChunkSpec.key`". Booleans stay booleans. The pinned key `0894611e30a46317` is unchanged, because its settings were already floats.
+- Also: the `DiskStore` docstring no longer says file work "never" blocks; the cleanup after a failed write runs inline.
+- Files modified: `backend/app/store.py`, `backend/tests/test_store.py`, `mutations/FIX-006.json`, `mutations/TASK-010.json` (re-anchored), `mutations/README.md`.
+- Mutation results: 2 of 2 killed (numbers not normalised; booleans turned into numbers).

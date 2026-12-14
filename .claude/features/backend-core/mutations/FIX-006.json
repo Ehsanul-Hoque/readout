@@ -1,0 +1,21 @@
+{
+  "tests": [
+    "tests/test_store.py"
+  ],
+  "mutations": [
+    {
+      "name": "numbers not normalised",
+      "file": "backend/app/store.py",
+      "line": 35,
+      "old": "value if isinstance(value, bool) else float(value)",
+      "new": "value"
+    },
+    {
+      "name": "booleans turned into numbers too",
+      "file": "backend/app/store.py",
+      "line": 35,
+      "old": "value if isinstance(value, bool) else float(value)",
+      "new": "float(value)"
+    }
+  ]
+}

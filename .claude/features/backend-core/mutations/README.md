@@ -20,6 +20,14 @@ python3 -I .claude/scripts/mutate.py .claude/features/backend-core/mutations/TAS
 | TASK-009 variants | `TASK-009.json` | 8 | |
 | FIX-002 linear regexes | `FIX-002.json` | 2 | From REVIEW-001. |
 | FIX-003 ranges, minus | `FIX-003.json` | 5 | From REVIEW-001. |
+| TASK-010 cache key | `TASK-010.json` | 6 | |
+| TASK-011 settings | `TASK-011.json` | 4 | Planned as `host-test` only; checked anyway because three tests passed against the stub. |
+| TASK-012 store | `TASK-012.json` | 6 | |
+| TASK-013 fake client | `TASK-013.json` | 6 | |
+| TASK-014 HTTP client | `TASK-014.json` | 11 | |
+| FIX-004 non-object error body | `FIX-004.json` | 1 | From REVIEW-002 (fix written by the reviewer). |
+| FIX-005 voice id in the path | `FIX-005.json` | 3 | From REVIEW-002. |
+| FIX-006 numeric settings | `FIX-006.json` | 2 | From REVIEW-002. |
 
 Last full run: 2026-12-14, all 64 killed, against the code after REVIEW-001's fixes.
 

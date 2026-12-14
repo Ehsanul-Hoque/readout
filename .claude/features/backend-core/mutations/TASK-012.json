@@ -1,0 +1,49 @@
+{
+  "tests": [
+    "tests/test_store.py"
+  ],
+  "mutations": [
+    {
+      "name": "audio written straight to its final path",
+      "file": "backend/app/store.py",
+      "line": 131,
+      "old": "temporary = final.with_name(f\"{final.name}.{uuid.uuid4().hex}.part\")",
+      "new": "temporary = final"
+    },
+    {
+      "name": "partial file not cleaned up after a failed stream",
+      "file": "backend/app/store.py",
+      "line": 140,
+      "old": "temporary.unlink(missing_ok=True)",
+      "new": "pass"
+    },
+    {
+      "name": "key guard removed (path traversal)",
+      "file": "backend/app/store.py",
+      "line": 91,
+      "old": "if not _KEY.fullmatch(key):",
+      "new": "if False:"
+    },
+    {
+      "name": "range read one byte too long",
+      "file": "backend/app/store.py",
+      "line": 168,
+      "old": "file.read(max(0, end - start))",
+      "new": "file.read(max(0, end - start + 1))"
+    },
+    {
+      "name": "neighbour text leaks into the spec key",
+      "file": "backend/app/store.py",
+      "line": 66,
+      "old": "spoken_text=self.spoken_text,",
+      "new": "spoken_text=self.spoken_text + (self.previous_text or \"\"),"
+    },
+    {
+      "name": "missing audio reported as size 0",
+      "file": "backend/app/store.py",
+      "line": 155,
+      "old": "return None",
+      "new": "return 0"
+    }
+  ]
+}

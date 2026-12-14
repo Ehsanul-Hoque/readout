@@ -1,0 +1,35 @@
+{
+  "tests": [
+    "tests/test_config.py"
+  ],
+  "mutations": [
+    {
+      "name": "key typed as plain str",
+      "file": "backend/app/config.py",
+      "line": 19,
+      "old": "SecretStr | None",
+      "new": "str | None"
+    },
+    {
+      "name": ".env not read",
+      "file": "backend/app/config.py",
+      "line": 10,
+      "old": "env_file=\".env\", ",
+      "new": ""
+    },
+    {
+      "name": "fake off by default",
+      "file": "backend/app/config.py",
+      "line": 16,
+      "old": "= True",
+      "new": "= False"
+    },
+    {
+      "name": "rate limit allows zero",
+      "file": "backend/app/config.py",
+      "line": 23,
+      "old": "PositiveInt",
+      "new": "int"
+    }
+  ]
+}
