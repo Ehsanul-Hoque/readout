@@ -662,13 +662,15 @@
             "Dispatched readout-code-reviewer over 10ca6bc..HEAD (6 commits). Verdict PASS-WITH-FIXES: 0 P0, 0 P1, 2 P2, 2 P3; every applicable hard rule holds. Report: review-report-store-client.md.",
             "Reproduced each open finding myself (voice_id '../../user' reached /user/stream; spec.key != chunk_key for int settings).",
             "Maintainer asked for one FIX item and one commit per fix: FIX-004 (reviewer's non-object body fix, 51df4fa), FIX-005 (voice id validation instead of quoting, which lets '..' through; 998f3f3), FIX-006 (numbers normalised in chunk_key, docstring; f17628a).",
-            "At the maintainer's request, updated both review reports (text-prep and store-client) to their final state: Fix status per finding now names the FIX item and commit, headings no longer say 'working tree, uncommitted', and a Resolution section sits under each verdict; findings kept as written. Added this step to the generate-kanban skill and the reviewer agent so future reviews do it before closing."
+            "At the maintainer's request, updated both review reports (text-prep and store-client) to their final state: Fix status per finding now names the FIX item and commit, headings no longer say 'working tree, uncommitted', and a Resolution section sits under each verdict; findings kept as written. Added this step to the generate-kanban skill and the reviewer agent so future reviews do it before closing.",
+            "Pushed the three fixes and the review records; CI run 49350473298 on fce796f passed (ruff, 161 tests). No commit from this item itself: the fixes are FIX-004/005/006, the records fce796f. Validator proves every SHA in the cycle exists.",
+            "Next: maintainer marks PR #2 ready and merges with --merge; cycle api starts from main."
         ],
         "commit": null,
         "verify": [
             "review"
         ],
-        "status": "in-progress",
+        "status": "done",
         "created": "2026-12-13"
     },
     {
