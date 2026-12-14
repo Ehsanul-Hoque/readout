@@ -265,25 +265,52 @@
             "GREEN: RULES (every rule) and API_RULES (code and Markdown only) per variant; PREP_VERSIONS rules-1 / api-1; the variant is threaded through prepare_text, chunk_document and the sentence splitter; PreparedDocument also carries upstream_normalization (True only for api), which the TTS call will use (added: the plan left it implicit).",
             "Amended: prepare_document is the entry point for the API layer, but prepare_text and chunk_document stay importable: making them private would mean rewriting the 80 rule-table tests, which are the readable record of the rules.",
             "Mutation-checked (mutations/TASK-009.json): 8 of 8 killed. The run showed every earlier spec NOT-APPLIED after the new import shifted all lines, so mutate.py now follows line drift (nearest occurrence) and --update writes the new lines back; all specs re-run: 57 of 57 killed.",
-            "Checks: pytest 90 passed, ruff clean."
+            "Checks: pytest 90 passed, ruff clean.",
+            "Committed feat(textprep): add rules and api prep variants (mutate.py drift support landed separately as 3172f85)."
         ],
-        "commit": null,
+        "commit": "bc2d506",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-13"
+    },
+    {
+        "id": "FIX-001",
+        "category": "fix",
+        "priority": 10,
+        "cycle": "text-prep",
+        "depends_on": null,
+        "description": "Pin astral-sh/setup-uv to a full version tag: the workflow failed to resolve @v10 because setup-uv publishes no major-version tag.",
+        "steps": [
+            "Confirm the available tags with gh api (setup-uv: v10.4.2 and other full versions only; checkout: has v7)",
+            "Change the workflow to astral-sh/setup-uv@v10.4.2 with a comment saying why",
+            "Push and confirm the 'backend / lint and test' check passes on PR #1",
+            "Commit the change with a scoped fix(ci): pin setup-uv to a full version tag message"
+        ],
+        "actual_steps": [
+            "Listed tags with gh api: setup-uv publishes only full versions (v10.4.2 latest); checkout has a v7 major tag, so it stays.",
+            "Pinned astral-sh/setup-uv@v10.4.2 with a comment; local checks can't resolve action tags, which is why this needed the real CI run."
+        ],
+        "commit": null,
+        "verify": [
+            "host-test"
+        ],
+        "found_in": "TASK-002",
+        "status": "to-be-tested",
+        "created": "2026-12-14"
     },
     {
         "id": "REVIEW-001",
         "category": "review",
-        "priority": 10,
+        "priority": 11,
         "cycle": "text-prep",
         "depends_on": [
             "TASK-002",
             "TASK-004",
-            "TASK-009"
+            "TASK-009",
+            "FIX-001"
         ],
         "description": "Review cycle 1 (text-prep) with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
         "steps": [
@@ -305,7 +332,7 @@
     {
         "id": "TASK-010",
         "category": "task",
-        "priority": 11,
+        "priority": 12,
         "cycle": "store-client",
         "depends_on": "REVIEW-001",
         "description": "Add the cache identity function: a 16-hex sha256 of spoken text, voice, model, voice settings and prep version.",
@@ -328,7 +355,7 @@
     {
         "id": "TASK-011",
         "category": "task",
-        "priority": 12,
+        "priority": 13,
         "cycle": "store-client",
         "depends_on": "REVIEW-001",
         "description": "Add typed settings with pydantic-settings: store directory, fake switch (default on), optional local key fallback, rate-limit values.",
@@ -348,7 +375,7 @@
     {
         "id": "TASK-012",
         "category": "task",
-        "priority": 13,
+        "priority": 14,
         "cycle": "store-client",
         "depends_on": "TASK-010",
         "description": "Add the AudioStore protocol and DiskStore: chunk specs, audio existence, whole and range reads, and atomic audio writes.",
@@ -371,7 +398,7 @@
     {
         "id": "TASK-013",
         "category": "task",
-        "priority": 14,
+        "priority": 15,
         "cycle": "store-client",
         "depends_on": "TASK-012",
         "description": "Add the ElevenLabsClient protocol, typed upstream errors, and FakeElevenLabs that streams a bundled short MP3 in timed pieces and counts calls.",
@@ -394,7 +421,7 @@
     {
         "id": "TASK-014",
         "category": "task",
-        "priority": 15,
+        "priority": 16,
         "cycle": "store-client",
         "depends_on": "TASK-013",
         "description": "Add HttpElevenLabs: async httpx streaming against the TTS stream endpoint and the subscription endpoint, with upstream errors mapped to typed errors.",
@@ -416,7 +443,7 @@
     {
         "id": "REVIEW-002",
         "category": "review",
-        "priority": 16,
+        "priority": 17,
         "cycle": "store-client",
         "depends_on": [
             "TASK-011",
@@ -442,7 +469,7 @@
     {
         "id": "TASK-015",
         "category": "task",
-        "priority": 17,
+        "priority": 18,
         "cycle": "api",
         "depends_on": "REVIEW-002",
         "description": "Add the FastAPI app factory with injected settings, store and client, plus GET /healthz and GET /v1/voices.",
@@ -464,7 +491,7 @@
     {
         "id": "TASK-016",
         "category": "task",
-        "priority": 18,
+        "priority": 19,
         "cycle": "api",
         "depends_on": [
             "TASK-009",
@@ -490,7 +517,7 @@
     {
         "id": "TASK-017",
         "category": "task",
-        "priority": 19,
+        "priority": 20,
         "cycle": "api",
         "depends_on": "TASK-016",
         "description": "Add the chunk service and GET /v1/chunks/{hash}.mp3 for hits, unknown hashes and keyless misses.",
@@ -512,7 +539,7 @@
     {
         "id": "TASK-018",
         "category": "task",
-        "priority": 20,
+        "priority": 21,
         "cycle": "api",
         "depends_on": [
             "TASK-014",
@@ -537,7 +564,7 @@
     {
         "id": "TASK-019",
         "category": "task",
-        "priority": 21,
+        "priority": 22,
         "cycle": "api",
         "depends_on": "TASK-018",
         "description": "Add in-flight deduplication by hash and a global semaphore capping upstream ElevenLabs calls at 2.",
@@ -559,7 +586,7 @@
     {
         "id": "TASK-020",
         "category": "task",
-        "priority": 22,
+        "priority": 23,
         "cycle": "api",
         "depends_on": "TASK-019",
         "description": "Keep generating after a client disconnects mid-miss, and cache the full audio.",
@@ -581,7 +608,7 @@
     {
         "id": "REVIEW-003",
         "category": "review",
-        "priority": 23,
+        "priority": 24,
         "cycle": "api",
         "depends_on": "TASK-020",
         "description": "Review cycle 3 (api) with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
@@ -604,7 +631,7 @@
     {
         "id": "TASK-021",
         "category": "task",
-        "priority": 24,
+        "priority": 25,
         "cycle": "hardening",
         "depends_on": "REVIEW-003",
         "description": "Add GET /v1/me: validate the caller's key and return remaining credits and reset date, tolerating restricted keys.",
@@ -626,7 +653,7 @@
     {
         "id": "TASK-022",
         "category": "task",
-        "priority": 25,
+        "priority": 26,
         "cycle": "hardening",
         "depends_on": "REVIEW-003",
         "description": "Add in-memory rate limits: document creation per client IP and misses per key hash, returning 429.",
@@ -648,7 +675,7 @@
     {
         "id": "TASK-023",
         "category": "task",
-        "priority": 26,
+        "priority": 27,
         "cycle": "hardening",
         "depends_on": "REVIEW-003",
         "description": "Log ElevenLabs time-to-first-byte per miss and make sure raw API keys never appear in logs.",
@@ -670,7 +697,7 @@
     {
         "id": "TASK-024",
         "category": "task",
-        "priority": 27,
+        "priority": 28,
         "cycle": "hardening",
         "depends_on": [
             "TASK-021",
@@ -694,7 +721,7 @@
     {
         "id": "TASK-025",
         "category": "task",
-        "priority": 28,
+        "priority": 29,
         "cycle": "hardening",
         "depends_on": "TASK-024",
         "description": "Verify once against the real ElevenLabs API: a short chunk streams as playable MP3, replays as a hit, and neighbour-text billing is observed.",
@@ -716,7 +743,7 @@
     {
         "id": "TASK-026",
         "category": "task",
-        "priority": 29,
+        "priority": 30,
         "cycle": "hardening",
         "depends_on": [
             "TASK-016",
@@ -742,7 +769,7 @@
     {
         "id": "REVIEW-004",
         "category": "review",
-        "priority": 30,
+        "priority": 31,
         "cycle": "hardening",
         "depends_on": [
             "TASK-025",

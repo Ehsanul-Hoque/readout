@@ -98,3 +98,8 @@
   - `upstream_normalization` maps straight to ElevenLabs' `apply_text_normalization` ("on" when True, "off" when False) in TASK-018.
   - The A/B assignment by install id (`/v1/config`) is TASK-026, and that item can be cut without touching this one: without it, everything uses `rules`.
   - The text-prep cycle is complete; next is REVIEW-001.
+
+## [2026-12-14 18:20] FIX-001: CI could not resolve setup-uv@v10
+- Root cause: the first CI run on PR #1 failed in "Set up job" with `Unable to resolve action astral-sh/setup-uv@v10`. TASK-002 took the latest release's major version as a tag, but setup-uv publishes only full version tags (`v10.4.2`, `v10.4.1`, …). `actions/checkout` does publish `v7`.
+- What changed: `.github/workflows/backend.yml` pins `astral-sh/setup-uv@v10.4.2`, with a comment.
+- Notes for next developer: running the workflow's commands locally can't catch a bad action reference; only GitHub resolves them. When adding an action, list its tags (`gh api repos/<owner>/<repo>/tags`) before choosing a ref. TASK-002 stays `to-be-tested` until this fix's run is green.
