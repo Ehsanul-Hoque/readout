@@ -118,3 +118,12 @@
 - `textprep.py` stays one module: the reviewer agreed at 378 lines. Revisit around 450.
 - Design doc §8 corrected: the api variant removes Markdown **and code**.
 - Files modified: `backend/app/textprep.py`, `backend/tests/test_textprep.py`, `mutations/FIX-003.json`, every older spec (re-anchored with `--update`).
+
+## [2026-12-14 20:30] TASK-010: content-hash chunk key (cycle 2 starts)
+- What changed: new `app/store.py` with `chunk_key(*, spoken_text, voice_id, model_id, voice_settings, prep_version) -> str`. It's sha256 over a canonical JSON array (sorted settings keys, compact separators, UTF-8), truncated to 16 hex characters, the same scheme as the portfolio pipeline's `cache.ts`. Neighbour text and playback speed are deliberately not parameters.
+- Files modified: `backend/app/store.py` (new), `backend/tests/test_store.py` (new), `mutations/TASK-010.json`.
+- Mutation results: 6 of 6 killed. voice_id left out, settings order mattering, a 12-character truncation, a `|`-joined (ambiguous) encoding, neighbour text added as a parameter, and a non-deterministic key.
+- Notes for next developer:
+  - `test_key_format_is_pinned` freezes `0894611e30a46317` for the test inputs. It's a self-frozen value on purpose: not proof of correctness, but an alarm. Any change to the encoding orphans every cached chunk, so if it fails, the change has to be deliberate (and should probably come with a `prep_version` bump instead).
+  - The 16-character prefix is 64 bits, collision-safe for this cache's size by a wide margin.
+  - TASK-012's `ChunkSpec` should hold exactly these key inputs plus `previous_text`/`next_text`, and compute its key with this function.

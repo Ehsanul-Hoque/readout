@@ -418,13 +418,19 @@
             "Mutation-check: drop voice_id from the serialization and confirm a test fails",
             "Commit the change with a scoped feat(cache): add content-hash chunk key message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Created branch backend-core/store-client from main (after PR #1 merged).",
+            "Put chunk_key in app/store.py (the module TASK-012 grows into the AudioStore), keyword-only, voice_settings as a Mapping.",
+            "Stub returned 16 zeros; 11 tests. RED: 6 failed on assertions; format, determinism, settings order, signature and the (placeholder) pinned value passed against the stub (noted).",
+            "GREEN: sha256 over a canonical JSON array (sort_keys, compact separators, ensure_ascii off), first 16 hex chars; docstring says why neighbour text and speed are excluded. Added tests beyond the plan: unambiguous encoding (a|b + c vs a + b|c) and a pinned key value as a cache-busting alarm (self-frozen on purpose).",
+            "Mutation-checked (mutations/TASK-010.json): 6 of 6 killed, each stub-passing case broken by at least one. pytest 111 passed, ruff clean."
+        ],
         "commit": null,
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-13"
     },
     {
