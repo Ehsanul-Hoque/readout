@@ -143,14 +143,15 @@
             "GREEN: a URL is only text with a scheme or a www. prefix; it is spoken as its host (www. dropped, port/path/query dropped, dots as 'dot'), and sentence punctuation after it is kept. Added cases the plan didn't list: port, parentheses, query string before a comma, and dotted prose like 'e.g.' that must not count as a URL.",
             "Mutation-checked with .claude/scripts/mutate.py (spec: mutations/TASK-005.json): 7 of 7 killed, including mutants that break the two stub-passing cases (naive dotted-word regex breaks not-a-url; dropping the link rule breaks link).",
             "Checks: pytest 35 passed, ruff check and format clean.",
-            "Widened to any URL scheme at the maintainer's request (amended: the plan and first build covered only http(s)): any 'scheme://' (ftp, wss, ssh, file, case-insensitive) or www.; a host-less URL (file:///...) is named by its last path segment. 4 new cases RED then GREEN; spec re-run 10 of 10 killed, incl. 'scheme limited to http(s)', 'case-sensitive scheme' and 'no path fallback'. pytest 39 passed."
+            "Widened to any URL scheme at the maintainer's request (amended: the plan and first build covered only http(s)): any 'scheme://' (ftp, wss, ssh, file, case-insensitive) or www.; a host-less URL (file:///...) is named by its last path segment. 4 new cases RED then GREEN; spec re-run 10 of 10 killed, incl. 'scheme limited to http(s)', 'case-sensitive scheme' and 'no path fallback'. pytest 39 passed.",
+            "Committed feat(textprep): read URLs of any scheme as their domain."
         ],
-        "commit": null,
+        "commit": "71b4fd7",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-13"
     },
     {
@@ -166,13 +167,20 @@
             "Mutation-check: drop one table entry and confirm its row fails",
             "Commit the change with a scoped feat(textprep): read big-O and math symbols aloud message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Stubbed speak_emails and speak_math after speak_urls; wrote 19 cases (14 math, 5 email). RED: 17 failed on assertions; 'handle-not-email' and 'not-big-o' passed against the stub.",
+            "Added email speech at the maintainer's request (added: not in the plan): local@domain becomes 'local at domain dot tld', mailto: dropped, _ read as a space; a lone @handle is not an email.",
+            "GREEN: math as compiled regexes (Big-O, squared, cubed, general powers, percent after a digit) plus a symbol table (==, !=, ≠, <=, ≤, >=, ≥, ->, →, &) replaced with spaces around words and tidied. Added unicode operators and general powers beyond the plan.",
+            "Updated TASK-004's 'expression-unquoted' case to 'expression-spoken' (x == 1 now reads 'x equals 1'): the hand-off TASK-004 designed for. Strengthened the two stub-passing cases (@dev.team, FOO(n)) so a mutation can break them; corrected a _SYMBOLS comment that claimed an ordering that didn't matter.",
+            "Mutation run exposed a mutate.py bug: same-length mutants within one second reused a stale .pyc, so the 'percent' run tested the 'squared' mutant. Fixed by a fresh PYTHONPYCACHEPREFIX per run; replaced a crashing Big-O mutant; re-ran: TASK-006 12 of 12 killed, TASK-005 10 of 10 still killed (its pipeline anchor updated for the new multi-line RULES).",
+            "Checks: pytest 58 passed, ruff check and format clean."
+        ],
         "commit": null,
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-13"
     },
     {

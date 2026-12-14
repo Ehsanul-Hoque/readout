@@ -65,7 +65,7 @@ def test_code_blocks_become_a_spoken_placeholder(written: str, spoken: str) -> N
         pytest.param("Call `client.stream` now", "Call client dot stream now", id="dotted"),
         pytest.param("Then `run()` it", "Then run it", id="call-parens-dropped"),
         pytest.param("Python calls `__init__`", "Python calls dunder init", id="dunder"),
-        pytest.param("Check `x == 1` later", "Check x == 1 later", id="expression-unquoted"),
+        pytest.param("Check `x == 1` later", "Check x equals 1 later", id="expression-spoken"),
         pytest.param(
             "Set `timeout = 2.5` seconds",
             "Set timeout = 2.5 seconds",
@@ -107,4 +107,53 @@ def test_inline_code_reads_naturally_without_backticks(written: str, spoken: str
     ],
 )
 def test_bare_urls_are_read_as_their_domain(written: str, spoken: str) -> None:
+    assert prepare_text(written) == spoken
+
+
+@pytest.mark.parametrize(
+    ("written", "spoken"),
+    [
+        pytest.param(
+            "Write to me@example.com today", "Write to me at example dot com today", id="simple"
+        ),
+        pytest.param("first.last@mail.co.uk", "first dot last at mail dot co dot uk", id="dots"),
+        pytest.param("Ask a_b-c+d@x.io.", "Ask a b-c+d at x dot io.", id="symbols-and-period"),
+        pytest.param("mailto:hi@team.dev", "hi at team dot dev", id="mailto"),
+        pytest.param("Ping @dev.team now", "Ping @dev.team now", id="handle-not-email"),
+    ],
+)
+def test_emails_are_spoken(written: str, spoken: str) -> None:
+    assert prepare_text(written) == spoken
+
+
+@pytest.mark.parametrize(
+    ("written", "spoken"),
+    [
+        pytest.param("It runs in O(n) time", "It runs in O of n time", id="big-o"),
+        pytest.param("Sorting is O(n log n)", "Sorting is O of n log n", id="big-o-n-log-n"),
+        pytest.param("Lookup is O(1)", "Lookup is O of 1", id="big-o-constant"),
+        pytest.param("Naive is O(n^2)", "Naive is O of n squared", id="big-o-squared"),
+        pytest.param("n^2 and n^3", "n squared and n cubed", id="square-cube"),
+        pytest.param("2^10 bytes", "2 to the power of 10 bytes", id="power"),
+        pytest.param("if a == b", "if a equals b", id="equals"),
+        pytest.param(
+            "a != b and c ≠ d", "a is not equal to b and c is not equal to d", id="not-equal"
+        ),
+        pytest.param(
+            "x <= y, x ≤ y",
+            "x is less than or equal to y, x is less than or equal to y",
+            id="less-equal",
+        ),
+        pytest.param(
+            "x >= y, x ≥ y",
+            "x is greater than or equal to y, x is greater than or equal to y",
+            id="greater-equal",
+        ),
+        pytest.param("input -> output → result", "input to output to result", id="arrows"),
+        pytest.param("Save 50% now", "Save 50 percent now", id="percent"),
+        pytest.param("Tom & Jerry", "Tom and Jerry", id="ampersand"),
+        pytest.param("Call FOO(n) or Option(n)", "Call FOO(n) or Option(n)", id="not-big-o"),
+    ],
+)
+def test_math_and_symbols_are_read_as_words(written: str, spoken: str) -> None:
     assert prepare_text(written) == spoken

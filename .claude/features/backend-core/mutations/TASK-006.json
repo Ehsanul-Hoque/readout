@@ -1,0 +1,91 @@
+{
+  "tests": [
+    "tests/test_textprep.py"
+  ],
+  "mutations": [
+    {
+      "name": "email guard removed (no word boundary, empty local part)",
+      "file": "backend/app/textprep.py",
+      "line": 109,
+      "old": "\\b([\\w.+-]+)@",
+      "new": "([\\w.+-]*)@"
+    },
+    {
+      "name": "mailto prefix kept",
+      "file": "backend/app/textprep.py",
+      "line": 109,
+      "old": "(?:mailto:)?",
+      "new": ""
+    },
+    {
+      "name": "underscore in local part kept",
+      "file": "backend/app/textprep.py",
+      "line": 118,
+      "old": ".replace(\"_\", \" \")",
+      "new": ""
+    },
+    {
+      "name": "Big-O without word boundary",
+      "file": "backend/app/textprep.py",
+      "line": 123,
+      "old": "r\"\\bO\\(",
+      "new": "r\"O\\("
+    },
+    {
+      "name": "Big-O not spoken",
+      "file": "backend/app/textprep.py",
+      "line": 145,
+      "old": "text = _BIG_O.sub(r\"O of \\1\", text)",
+      "new": "pass"
+    },
+    {
+      "name": "squared rule missing (falls through to power)",
+      "file": "backend/app/textprep.py",
+      "line": 146,
+      "old": "text = _SQUARED.sub(r\"\\1 squared\", text)",
+      "new": "pass"
+    },
+    {
+      "name": "percent rule missing",
+      "file": "backend/app/textprep.py",
+      "line": 149,
+      "old": "text = _PERCENT.sub(r\"\\1 percent\", text)",
+      "new": "pass"
+    },
+    {
+      "name": "<= entry missing",
+      "file": "backend/app/textprep.py",
+      "line": 133,
+      "old": "(\"<=\", \"is less than or equal to\"),",
+      "new": ""
+    },
+    {
+      "name": "& entry missing",
+      "file": "backend/app/textprep.py",
+      "line": 139,
+      "old": "(\"&\", \"and\"),",
+      "new": ""
+    },
+    {
+      "name": "spacing not tidied after symbols",
+      "file": "backend/app/textprep.py",
+      "line": 152,
+      "old": "return _tidy_whitespace(text)",
+      "new": "return text"
+    },
+    {
+      "name": "email rule removed from pipeline",
+      "file": "backend/app/textprep.py",
+      "line": 161,
+      "old": "speak_emails,",
+      "new": ""
+    },
+    {
+      "name": "math rule removed from pipeline",
+      "file": "backend/app/textprep.py",
+      "line": 162,
+      "old": "speak_math,",
+      "new": ""
+    }
+  ]
+}

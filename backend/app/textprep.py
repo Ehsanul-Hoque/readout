@@ -105,8 +105,62 @@ def _speak_url(match: re.Match[str]) -> str:
     return name.replace(".", " dot ") + trailing
 
 
+# local-part@domain.tld, optionally after "mailto:". A lone "@handle" has no local part: kept.
+_EMAIL = re.compile(r"(?:mailto:)?\b([\w.+-]+)@([a-z0-9-]+(?:\.[a-z0-9-]+)+)\b", re.IGNORECASE)
+
+
+def speak_emails(text: str) -> str:
+    """Read an email address the way people say it: "me at example dot com"."""
+    return _EMAIL.sub(_speak_email, text)
+
+
+def _speak_email(match: re.Match[str]) -> str:
+    local = match.group(1).replace(".", " dot ").replace("_", " ")
+    domain = match.group(2).replace(".", " dot ")
+    return f"{local} at {domain}"
+
+
+_BIG_O = re.compile(r"\bO\(([^()]+)\)")
+_SQUARED = re.compile(r"(\w)\^2\b")
+_CUBED = re.compile(r"(\w)\^3\b")
+_POWER = re.compile(r"(\w)\^(\w+)")
+_PERCENT = re.compile(r"(\d) ?%")
+# Each operator is replaced with spaces around its words, then the spacing is tidied.
+_SYMBOLS = [
+    ("==", "equals"),
+    ("!=", "is not equal to"),
+    ("≠", "is not equal to"),
+    ("<=", "is less than or equal to"),
+    ("≤", "is less than or equal to"),
+    (">=", "is greater than or equal to"),
+    ("≥", "is greater than or equal to"),
+    ("->", "to"),
+    ("→", "to"),
+    ("&", "and"),
+]
+
+
+def speak_math(text: str) -> str:
+    """Read Big-O, powers, comparison operators and common symbols as words."""
+    text = _BIG_O.sub(r"O of \1", text)
+    text = _SQUARED.sub(r"\1 squared", text)
+    text = _CUBED.sub(r"\1 cubed", text)
+    text = _POWER.sub(r"\1 to the power of \2", text)
+    text = _PERCENT.sub(r"\1 percent", text)
+    for symbol, words in _SYMBOLS:
+        text = text.replace(symbol, f" {words} ")
+    return _tidy_whitespace(text)
+
+
 # Code rules run before strip_markdown, whose emphasis rule would turn `__init__` into "init".
-RULES: list[Rule] = [replace_code_blocks, speak_inline_code, strip_markdown, speak_urls]
+RULES: list[Rule] = [
+    replace_code_blocks,
+    speak_inline_code,
+    strip_markdown,
+    speak_urls,
+    speak_emails,
+    speak_math,
+]
 
 
 def prepare_text(text: str) -> str:

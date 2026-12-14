@@ -46,3 +46,13 @@
 - Files modified: `backend/app/textprep.py`, `backend/tests/test_textprep.py`, `mutations/TASK-005.json`.
 - Mutation results: 10 of 10 killed (the 7 earlier ones plus scheme limited back to http(s), scheme matched case-sensitively, and no path fallback).
 - Notes for next developer: emails (`me@example.com`) are not URLs and are still untouched; speaking them ("me at example dot com") would be a small separate rule, a candidate for TASK-006's symbol work if wanted.
+
+## [2026-12-14 14:30] TASK-006: math, symbols and emails
+- What changed: two new rules after `speak_urls`.
+  - `speak_emails`, added at the maintainer's request: `me@example.com` becomes "me at example dot com", `mailto:` is dropped, `_` in the local part is read as a space, and `@handle` stays as it is.
+  - `speak_math`: `O(n)` becomes "O of n" (word boundary, so `FOO(n)` is untouched); `^2` becomes "squared", `^3` "cubed", and other powers "to the power of"; `50%` becomes "50 percent"; and `==`, `!=`, `≠`, `<=`, `≤`, `>=`, `≥`, `->`, `→` and `&` become words.
+  - TASK-004's inline-expression case now expects "x equals 1", which is the hand-off that item planned.
+- Files modified: `backend/app/textprep.py`, `backend/tests/test_textprep.py`, `mutations/TASK-006.json`, `mutations/TASK-005.json` (re-anchored), `.claude/scripts/mutate.py`, `.claude/skills/tdd/SKILL.md`.
+- Mutation results: 12 of 12 killed. The email guard (a word boundary and a non-empty local part together; removing only the `+` survived, because `\b` alone still protects `@handle`), mailto, the underscore, the Big-O boundary, Big-O not spoken, squared falling through to power, percent, `<=`, `&`, spacing not tidied, and each rule removed from the pipeline.
+- **mutate.py bug found and fixed:** Python reuses a cached `.pyc` when the source's mtime (in whole seconds) and size match. The "squared missing" and "percent missing" mutants are byte-for-byte the same length and ran within a second, so the percent run silently tested the squared mutant (it reported the squared cases as the killers). Every run now gets its own empty bytecode cache via `PYTHONPYCACHEPREFIX`. TASK-005's spec was re-run under the fix, and all 10 verdicts still hold.
+- Notes for next developer: "O(1)" is "O of 1" until TASK-007 turns digits into words; that test row will change then, which is expected. Operators are matched as plain substrings, so `->` inside a word (`x->y`) also becomes "x to y", which is fine for speech. There's no single `<` or `>` rule on purpose: they appear in prose and HTML-ish text too often.
