@@ -29,6 +29,7 @@ python3 -I .claude/scripts/mutate.py .claude/features/backend-core/mutations/TAS
 | FIX-005 voice id in the path | `FIX-005.json` | 3 | From REVIEW-002. |
 | FIX-006 numeric settings | `FIX-006.json` | 2 | From REVIEW-002. |
 | TASK-015 app factory | `TASK-015.json` | 8 | `verify` is `host-test` only, but the wiring is cheap to mutate, so it has a spec anyway. |
+| TASK-016 documents | `TASK-016.json` | 18 | One mutation deliberately adds an ElevenLabs call to the route, to prove the "spends nothing" test can fail. |
 
 Last full run: 2026-12-14, all 64 killed, against the code after REVIEW-001's fixes.
 

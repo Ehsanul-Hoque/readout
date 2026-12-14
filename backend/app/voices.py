@@ -2,6 +2,17 @@
 
 from pydantic import BaseModel
 
+# Every chunk is spoken with this model and these settings, so they are part of each chunk's
+# cache key. Playback speed is not: the phone applies it. eleven_multilingual_v2 costs one
+# credit per character.
+MODEL_ID = "eleven_multilingual_v2"
+VOICE_SETTINGS: dict[str, float | bool] = {
+    "stability": 0.5,
+    "similarity_boost": 0.75,
+    "style": 0.0,
+    "use_speaker_boost": True,
+}
+
 
 class Voice(BaseModel):
     id: str

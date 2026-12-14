@@ -1,0 +1,133 @@
+{
+  "tests": [
+    "tests/test_api_documents.py"
+  ],
+  "mutations": [
+    {
+      "name": "cached chunks counted in the estimate",
+      "file": "backend/app/documents.py",
+      "line": 88,
+      "old": "sum(chunk.chars for chunk in chunks if not chunk.cached)",
+      "new": "sum(chunk.chars for chunk in chunks)"
+    },
+    {
+      "name": "nothing is ever cached",
+      "file": "backend/app/documents.py",
+      "line": 79,
+      "old": "cached=size is not None",
+      "new": "cached=False"
+    },
+    {
+      "name": "chars counted on the pasted text",
+      "file": "backend/app/documents.py",
+      "line": 78,
+      "old": "chars=len(chunk.spoken_text)",
+      "new": "chars=len(chunk.source_text)"
+    },
+    {
+      "name": "hash not the spec key",
+      "file": "backend/app/documents.py",
+      "line": 75,
+      "old": "hash=spec.key",
+      "new": "hash=__import__('uuid').uuid4().hex[:16]"
+    },
+    {
+      "name": "url points at the wrong path",
+      "file": "backend/app/documents.py",
+      "line": 80,
+      "old": "url=f\"/v1/chunks/{spec.key}.mp3\"",
+      "new": "url=f\"/v1/chunks/{spec.key}\""
+    },
+    {
+      "name": "specs not stored",
+      "file": "backend/app/documents.py",
+      "line": 69,
+      "old": "await asyncio.gather(*(store.put_spec(spec) for spec in specs))",
+      "new": "pass"
+    },
+    {
+      "name": "neighbours dropped from the spec",
+      "file": "backend/app/documents.py",
+      "line": 64,
+      "old": "previous_text=chunk.previous_text",
+      "new": "previous_text=None"
+    },
+    {
+      "name": "next neighbour dropped from the spec",
+      "file": "backend/app/documents.py",
+      "line": 65,
+      "old": "next_text=chunk.next_text",
+      "new": "next_text=None"
+    },
+    {
+      "name": "normalization flag ignored",
+      "file": "backend/app/documents.py",
+      "line": 63,
+      "old": "upstream_normalization=document.upstream_normalization",
+      "new": "upstream_normalization=True"
+    },
+    {
+      "name": "any voice accepted",
+      "file": "backend/app/documents.py",
+      "line": 26,
+      "old": "if voice_id not in _VOICE_IDS:",
+      "new": "if False:"
+    },
+    {
+      "name": "too long reported as a bad request",
+      "file": "backend/app/main.py",
+      "line": 56,
+      "old": "raise HTTPException(413, str(error)) from error",
+      "new": "raise HTTPException(400, str(error)) from error"
+    },
+    {
+      "name": "empty text not mapped",
+      "file": "backend/app/main.py",
+      "line": 58,
+      "old": "raise HTTPException(400, str(error)) from error",
+      "new": "raise"
+    },
+    {
+      "name": "key not required",
+      "file": "backend/app/main.py",
+      "line": 49,
+      "old": "dependencies=[Depends(required_key)]",
+      "new": "dependencies=[]"
+    },
+    {
+      "name": "missing key let through",
+      "file": "backend/app/keys.py",
+      "line": 33,
+      "old": "if key is None:",
+      "new": "if False:"
+    },
+    {
+      "name": "key shape not checked",
+      "file": "backend/app/keys.py",
+      "line": 27,
+      "old": "if not _KEY_SHAPE.fullmatch(x_elevenlabs_key):",
+      "new": "if False:"
+    },
+    {
+      "name": "local fallback ignored",
+      "file": "backend/app/keys.py",
+      "line": 26,
+      "old": "return fallback.get_secret_value() if fallback else None",
+      "new": "return None"
+    },
+    {
+      "name": "fallback replaces a malformed header",
+      "file": "backend/app/keys.py",
+      "line": 24,
+      "old": "if x_elevenlabs_key is None:",
+      "new": "if x_elevenlabs_key is None or not _KEY_SHAPE.fullmatch(x_elevenlabs_key):"
+    },
+    {
+      "name": "posting pre-generates the first chunk",
+      "file": "backend/app/main.py",
+      "line": 54,
+      "old": "return await build_manifest(body, store)",
+      "new": "manifest = await build_manifest(body, store); _ = [p async for p in eleven.stream_speech(await store.get_spec(manifest.chunks[0].hash), 'k')]; return manifest"
+    }
+  ]
+}

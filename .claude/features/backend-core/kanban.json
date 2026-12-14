@@ -696,11 +696,11 @@
             "Added: mutation spec TASK-015.json, 8 of 8 killed, although verify is host-test only; re-anchored four eleven.py specs",
             "Served with uvicorn and curled both routes"
         ],
-        "commit": null,
+        "commit": "68e40fe",
         "verify": [
             "host-test"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-13"
     },
     {
@@ -720,13 +720,22 @@
             "Mutation-check: count cached chunks in the estimate and confirm a test fails",
             "Commit the change with a scoped feat(api): add document manifest endpoint message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Stubbed documents.py (models and an empty build_manifest) and the route, then wrote tests in slices: manifest shape, stored specs and no spending; cached chunks; errors",
+            "Implemented build_manifest: prepare_document in a worker thread, one ChunkSpec per chunk, specs stored and audio sizes checked with asyncio.gather, estimate over uncached spoken chars",
+            "Added: MODEL_ID and VOICE_SETTINGS in voices.py (portfolio values; speed excluded)",
+            "Added: app/keys.py with caller_key (header, else local fallback; malformed header gives 401, never the fallback) and required_key; key shape check only, no upstream call",
+            "Added: the test client now uses raise_app_exceptions=False so unhandled errors are 500s and RED fails on assertions",
+            "Amended: the variant is always rules for now; the install_id field is left to TASK-026",
+            "Mutation-checked: 18 of 18 killed after adding a spoken-text credit test (the chars-from-source mutation survived first); re-anchored TASK-015.json",
+            "Served with uvicorn: POST returned the manifest, keyless POST returned 401"
+        ],
         "commit": null,
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-13"
     },
     {

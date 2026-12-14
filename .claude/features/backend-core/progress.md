@@ -225,3 +225,25 @@
   - `ASGITransport` doesn't run the lifespan. Tests that need shutdown use `api.router.lifespan_context(api)`.
   - Routes read their collaborators from `request.app.state`, which `create_app` sets.
   - TASK-016 validates `voice_id` against `VOICES`, giving 422 for any other id.
+
+## [2026-12-15 13:00] TASK-016: POST /v1/documents returns the manifest
+- What changed:
+  - `app/documents.py`: `DocumentRequest` (`text`, `voice_id`; `voice_id` must be on the shortlist, otherwise 422), `Manifest` and `ManifestChunk`, and `build_manifest(request, store)`. It runs `prepare_document` in a worker thread, builds one `ChunkSpec` per chunk (with its neighbours and the variant's `upstream_normalization`), stores every spec, checks which chunks already have audio, and estimates credits from the uncached chunks' spoken characters.
+  - `app/voices.py`: `MODEL_ID = eleven_multilingual_v2` and `VOICE_SETTINGS` (stability 0.5, similarity_boost 0.75, style 0.0, use_speaker_boost true), the same values the portfolio pipeline used. Speed is deliberately left out, because the phone applies it.
+  - `app/keys.py`: `caller_key` returns the `X-ElevenLabs-Key` header, or the local `ELEVENLABS_KEY` fallback when there's no header, or None. A header that is present but malformed gives 401 and is never swapped for the fallback. `required_key` turns None into a 401.
+  - The key check is a shape check only: `[A-Za-z0-9_-]{16,128}`, which covers today's `sk_` + 48 hex keys and older 32-hex keys. No upstream call is made.
+  - Route: `EmptyDocument` maps to 400 and `DocumentTooLong` to 413 (the message says "10,000").
+  - The test client now uses `raise_app_exceptions=False`, so an unhandled error shows up as a 500, as a real client would see it, and RED fails on an assertion.
+- Decisions made while building (the maintainer can overrule any of them):
+  - The variant is always `rules`. The request has no variant or install id field yet; TASK-026 adds `install_id`.
+  - Credits are counted on the spoken text, which is what ElevenLabs is sent. Whether neighbour text is billed too is still open until TASK-025.
+  - The 422 for an unknown voice uses FastAPI's standard validation body, with the message "unknown voice; pick one from GET /v1/voices".
+- Files modified: `backend/app/documents.py` (new), `backend/app/keys.py` (new), `backend/app/voices.py`, `backend/app/main.py`, `backend/tests/conftest.py`, `backend/tests/test_api_documents.py` (new), `mutations/TASK-016.json` (new), `mutations/TASK-015.json` (re-anchored), `mutations/README.md`.
+- Tests: 15 new, 183 in total.
+  - Three cases passed against the stub: "spends nothing", "same hashes" and "fallback key". Each has a mutation that kills it.
+  - The cached-chunk test passed on its first run, because GREEN already handled it. The kanban's planned mutation (counting cached chunks in the estimate) kills it.
+- Mutation results: 18 of 18 killed, after one fix. "chars counted on the pasted text" survived at first, because every test text was plain prose. A Markdown and number case was added (`**Uptime** rose to 99.9% in 2024.`).
+- Checked by hand: under uvicorn, a POST returned the manifest and a POST without a key returned 401.
+- Notes for next developer:
+  - TASK-017 serves chunks. `caller_key` (an optional key) is the dependency for hits; misses need a key, so they use `required_key` or check for None.
+  - `request.app.state.settings` holds the settings, and `caller_key` reads it.

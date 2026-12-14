@@ -25,6 +25,7 @@ def api(tmp_path: Path, fake: FakeElevenLabs) -> FastAPI:
 
 @pytest.fixture
 async def client(api: FastAPI) -> AsyncIterator[httpx.AsyncClient]:
-    transport = httpx.ASGITransport(app=api)
+    # Unhandled errors come back as a 500, as a real client would see them.
+    transport = httpx.ASGITransport(app=api, raise_app_exceptions=False)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
         yield client

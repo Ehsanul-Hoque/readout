@@ -6,56 +6,56 @@
     {
       "name": "settings ignored when picking the client",
       "file": "backend/app/main.py",
-      "line": 26,
+      "line": 29,
       "old": "FakeElevenLabs() if settings.elevenlabs_fake else HttpElevenLabs()",
       "new": "FakeElevenLabs()"
     },
     {
       "name": "injected client replaced by the default",
       "file": "backend/app/main.py",
-      "line": 26,
+      "line": 29,
       "old": "eleven = eleven or (",
       "new": "eleven = ("
     },
     {
       "name": "default store in the wrong folder",
       "file": "backend/app/main.py",
-      "line": 25,
+      "line": 28,
       "old": "DiskStore(settings.store_dir)",
       "new": "DiskStore(settings.store_dir / 'x')"
     },
     {
       "name": "client not closed on shutdown",
       "file": "backend/app/main.py",
-      "line": 31,
+      "line": 34,
       "old": "await eleven.aclose()",
       "new": "pass"
     },
     {
       "name": "health reports something else",
       "file": "backend/app/main.py",
-      "line": 40,
+      "line": 43,
       "old": "{\"status\": \"ok\"}",
       "new": "{\"status\": \"up\"}"
     },
     {
       "name": "a voice missing from the list",
       "file": "backend/app/main.py",
-      "line": 44,
+      "line": 47,
       "old": "return VOICES",
       "new": "return VOICES[:3]"
     },
     {
       "name": "a voice with the wrong id",
       "file": "backend/app/voices.py",
-      "line": 14,
+      "line": 25,
       "old": "id=\"nPczCjzI2devNBz1zQrb\"",
       "new": "id=\"nPczCjzI2devNBz1zQrc\""
     },
     {
       "name": "a voice without a description",
       "file": "backend/app/voices.py",
-      "line": 31,
+      "line": 42,
       "old": "description=\"Warm, captivating storyteller. British, middle-aged.\"",
       "new": "description=\"\""
     }

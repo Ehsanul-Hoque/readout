@@ -8,11 +8,14 @@ serves (`uvicorn app.main:app`).
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, HTTPException
 
 from app.config import Settings
+from app.documents import DocumentRequest, Manifest, build_manifest
 from app.eleven import ElevenLabsClient, FakeElevenLabs, HttpElevenLabs
+from app.keys import required_key
 from app.store import AudioStore, DiskStore
+from app.textprep import DocumentError, DocumentTooLong
 from app.voices import VOICES, Voice
 
 
@@ -42,6 +45,17 @@ def create_app(
     @api.get("/v1/voices")
     async def voices() -> tuple[Voice, ...]:
         return VOICES
+
+    @api.post("/v1/documents", dependencies=[Depends(required_key)])
+    async def create_document(body: DocumentRequest) -> Manifest:
+        # The key isn't used yet: no credits are spent here. Requiring one keeps this public
+        # endpoint from being free storage for anyone without an ElevenLabs account.
+        try:
+            return await build_manifest(body, store)
+        except DocumentTooLong as error:
+            raise HTTPException(413, str(error)) from error
+        except DocumentError as error:
+            raise HTTPException(400, str(error)) from error
 
     return api
 
