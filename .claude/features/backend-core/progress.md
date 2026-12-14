@@ -34,3 +34,15 @@
   - Identifier guard removed: survived at first, because no case exercised it. Added `expression-keeps-decimal` and it then failed (`2.5` would become "2 dot 5").
   - Inline-code rule before the fence rule: survived. That's correct, not a test gap: the inline regex `` `([^`\n]+)` `` can't match across a fence, so only "code before Markdown" is load-bearing, and the code comment now says exactly that.
 - Notes for next developer: "dunder" is the community spoken form for Python magic names. Identifier speech only covers ASCII-style identifiers (`[A-Za-z_][\w.]*`, optional `()`). The math rule (TASK-006) will speak operators inside kept expressions, and the number rule (TASK-007) the decimals.
+
+## [2026-12-14 13:00] TASK-005: URLs read as their domain
+- What changed: new rule `speak_urls`, run after `strip_markdown` so Markdown links have already become their text. Only unmistakable URLs count (an `http(s)://` scheme or a `www.` prefix). Each one is spoken as its host, with `www.` dropped and the port, path and query removed, and dots read as "dot". Sentence punctuation right after a URL (`.`, `,`, `;`, `:`, `!`, `?`, quotes) is kept.
+- Files modified: `backend/app/textprep.py`, `backend/tests/test_textprep.py`, `.claude/features/backend-core/mutations/TASK-005.json` (first saved mutation spec).
+- Mutation results: 7 of 7 killed. Path kept, `www.` kept, punctuation swallowed, a naive "any dotted word" regex (breaks `not-a-url` and `port-and-parens`), parentheses allowed inside URLs, the link rule dropped (breaks `link`), and the rule removed from the pipeline.
+- Notes for next developer: bare domains without a scheme or `www.` (e.g. "example.com") are deliberately left alone, because a dotted-word rule would mangle "e.g.", "Node.js" and file names. The number rule (TASK-007) runs after this one. Ports and paths are already gone by then, but a digit inside a host (`s3.amazonaws.com` becomes "s3 dot amazonaws dot com") still reaches it, so TASK-007 should only convert standalone numbers, not digits inside words.
+
+## [2026-12-14 13:30] TASK-005 amended: URLs with any scheme
+- What changed: the maintainer asked for schemes beyond http(s). A URL is now any `scheme://…` (standard scheme syntax: a letter, then letters, digits, `+`, `-` or `.`; matched case-insensitively) or a `www.` prefix. It's still spoken as its host: `ftp://files.example.com/…` becomes "files dot example dot com", and `ssh://git@github.com:22/r.git` becomes "github dot com" (user and port dropped). A URL with no host is named by its last path segment: `file:///Users/me/notes.txt` becomes "notes dot txt".
+- Files modified: `backend/app/textprep.py`, `backend/tests/test_textprep.py`, `mutations/TASK-005.json`.
+- Mutation results: 10 of 10 killed (the 7 earlier ones plus scheme limited back to http(s), scheme matched case-sensitively, and no path fallback).
+- Notes for next developer: emails (`me@example.com`) are not URLs and are still untouched; speaking them ("me at example dot com") would be a small separate rule, a candidate for TASK-006's symbol work if wanted.

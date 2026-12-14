@@ -6,6 +6,8 @@ matters because a later rule must not see syntax an earlier rule exists to remov
 
 import re
 from collections.abc import Callable
+from pathlib import PurePosixPath
+from urllib.parse import urlsplit
 
 type Rule = Callable[[str], str]
 
@@ -80,8 +82,31 @@ def _speak_identifier(code: str) -> str:
     return " ".join(words.split())
 
 
+# Only text that is unmistakably a URL: any scheme followed by "://" (http, ftp, wss, ssh, file...)
+# or a www. prefix. Bare "example.com" is left alone, so "e.g." and dotted names in prose survive.
+_URL = re.compile(r"\b(?:[a-z][a-z0-9+.-]*://|www\.)[^\s<>()\[\]]+", re.IGNORECASE)
+_TRAILING_PUNCTUATION = ".,;:!?'\""
+
+
+def speak_urls(text: str) -> str:
+    """Read a URL as its domain: nobody wants to hear a path or a query string aloud."""
+    return _URL.sub(_speak_url, text)
+
+
+def _speak_url(match: re.Match[str]) -> str:
+    url = match.group(0)
+    # Punctuation that ends the sentence is not part of the URL.
+    trailing = url[len(url.rstrip(_TRAILING_PUNCTUATION)) :]
+    url = url.rstrip(_TRAILING_PUNCTUATION)
+    parts = urlsplit(url if "://" in url else f"http://{url}")
+    # A URL without a host (file:///...) is named by its last path segment instead.
+    name = parts.hostname or PurePosixPath(parts.path).name or "a link"
+    name = name.removeprefix("www.")
+    return name.replace(".", " dot ") + trailing
+
+
 # Code rules run before strip_markdown, whose emphasis rule would turn `__init__` into "init".
-RULES: list[Rule] = [replace_code_blocks, speak_inline_code, strip_markdown]
+RULES: list[Rule] = [replace_code_blocks, speak_inline_code, strip_markdown, speak_urls]
 
 
 def prepare_text(text: str) -> str:

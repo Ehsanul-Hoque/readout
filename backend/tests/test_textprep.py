@@ -78,3 +78,33 @@ def test_code_blocks_become_a_spoken_placeholder(written: str, spoken: str) -> N
 )
 def test_inline_code_reads_naturally_without_backticks(written: str, spoken: str) -> None:
     assert prepare_text(written) == spoken
+
+
+@pytest.mark.parametrize(
+    ("written", "spoken"),
+    [
+        pytest.param("Code at https://github.com/user/repo", "Code at github dot com", id="path"),
+        pytest.param("Visit www.example.org/page today", "Visit example dot org today", id="www"),
+        pytest.param(
+            "Docs: https://docs.python.org/3/library/re.html.",
+            "Docs: docs dot python dot org.",
+            id="sentence-end-period",
+        ),
+        pytest.param("(see http://localhost:8000/x)", "(see localhost)", id="port-and-parens"),
+        pytest.param("https://a.io?x=1, then more", "a dot io, then more", id="query-then-comma"),
+        pytest.param("Read [the guide](https://x.dev/g) first", "Read the guide first", id="link"),
+        pytest.param(
+            "Get ftp://files.example.com/pub/a.zip", "Get files dot example dot com", id="ftp"
+        ),
+        pytest.param(
+            "Use wss://stream.example.io/v1 here", "Use stream dot example dot io here", id="wss"
+        ),
+        pytest.param(
+            "Clone ssh://git@github.com:22/r.git", "Clone github dot com", id="user-and-port"
+        ),
+        pytest.param("Open FILE:///Users/me/notes.txt", "Open notes dot txt", id="no-host-file"),
+        pytest.param("Use e.g. dotted.names here", "Use e.g. dotted.names here", id="not-a-url"),
+    ],
+)
+def test_bare_urls_are_read_as_their_domain(written: str, spoken: str) -> None:
+    assert prepare_text(written) == spoken
