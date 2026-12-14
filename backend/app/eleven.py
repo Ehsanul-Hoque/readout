@@ -168,9 +168,11 @@ class HttpElevenLabs:
 
 def _error_code(response: httpx.Response) -> str | None:
     try:
-        detail = response.json().get("detail")
+        body = response.json()
     except ValueError:
         return None
+    # A proxy in between may answer with any JSON at all, not only ElevenLabs' {"detail": ...}.
+    detail = body.get("detail") if isinstance(body, dict) else None
     if isinstance(detail, dict):
         # The docs call "status" a legacy field: read it only when "code" is missing.
         return detail.get("code") or detail.get("status")

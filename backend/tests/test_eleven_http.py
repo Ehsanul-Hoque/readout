@@ -107,11 +107,12 @@ async def test_audio_is_yielded_as_it_streams_in(eleven: HttpElevenLabs) -> None
         pytest.param(429, error_body("concurrent_limit_exceeded"), RateLimited, id="429-limit"),
         pytest.param(500, error_body("internal_error"), UpstreamError, id="500"),
         pytest.param(503, {"detail": "maintenance"}, UpstreamError, id="503-string-detail"),
+        pytest.param(502, ["bad gateway"], UpstreamError, id="502-non-object-body"),
     ],
 )
 @respx.mock
 async def test_upstream_errors_become_typed_errors(
-    eleven: HttpElevenLabs, status: int, body: dict, error: type[ElevenLabsError]
+    eleven: HttpElevenLabs, status: int, body: object, error: type[ElevenLabsError]
 ) -> None:
     respx.post(STREAM_URL).mock(return_value=httpx.Response(status, json=body))
 

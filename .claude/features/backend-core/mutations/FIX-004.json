@@ -1,0 +1,14 @@
+{
+  "tests": [
+    "tests/test_eleven_http.py"
+  ],
+  "mutations": [
+    {
+      "name": "non-object body not guarded",
+      "file": "backend/app/eleven.py",
+      "line": 175,
+      "old": "detail = body.get(\"detail\") if isinstance(body, dict) else None",
+      "new": "detail = body.get(\"detail\")"
+    }
+  ]
+}

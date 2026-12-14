@@ -189,3 +189,8 @@
   - Nothing has called the real API yet; that's TASK-025, with a real key and a short text.
   - The app factory (TASK-015) owns the `HttpElevenLabs` instance and must `await aclose()` on shutdown, through the lifespan.
   - The read timeout is 60 s between pieces, deliberately generous for long chunks. Connect is 5 s.
+
+## [2026-12-15 09:30] REVIEW-002 and FIX-004: non-object error bodies
+- REVIEW-002 verdict: PASS-WITH-FIXES. 0 P0, 0 P1, 2 P2, 2 P3; every applicable hard rule holds. The report is `review-report-store-client.md`. At the maintainer's request, each fix is its own item and its own commit: FIX-004, FIX-005 and FIX-006.
+- FIX-004 (the reviewer's P2, fixed by the reviewer): `_error_code` assumed the error body was a JSON object, so a proxy's `["bad gateway"]` or `null` raised `AttributeError` instead of an `ElevenLabsError`. It now reads `detail` only from an object. There's a new test case, `502-non-object-body`, and a mutation spec: 1 of 1 killed.
+- Files modified: `backend/app/eleven.py`, `backend/tests/test_eleven_http.py`, `mutations/FIX-004.json`, `mutations/README.md`.
