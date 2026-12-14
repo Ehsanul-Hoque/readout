@@ -11,6 +11,7 @@ from pathlib import PurePosixPath
 from urllib.parse import urlsplit
 
 from num2words import num2words
+from pydantic import BaseModel, ConfigDict
 
 type Rule = Callable[[str], str]
 
@@ -207,3 +208,125 @@ def prepare_text(text: str) -> str:
     for rule in RULES:
         text = rule(text)
     return text
+
+
+# --- Chunking ---------------------------------------------------------------------------------
+
+MIN_CHUNK_CHARS = 200
+MAX_CHUNK_CHARS = 800
+MAX_DOCUMENT_CHARS = 10_000
+
+
+class DocumentError(ValueError):
+    """The document can't be turned into chunks."""
+
+
+class EmptyDocument(DocumentError):
+    pass
+
+
+class DocumentTooLong(DocumentError):
+    pass
+
+
+class Chunk(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    index: int
+    source_text: str
+    spoken_text: str
+    previous_text: str | None
+    next_text: str | None
+
+
+_PARAGRAPH_BREAK = re.compile(r"\n[ \t]*\n")
+# A sentence ends at . ! or ? followed by space and a capital, digit, quote or bracket, so
+# "e.g. this" and "3.14" are never split.
+_SENTENCE_END = re.compile(r"(?<=[.!?])\s+(?=[A-Z0-9\"'(])")
+
+type Piece = tuple[str, str]  # (source text, spoken text)
+
+
+def chunk_document(text: str) -> list[Chunk]:
+    """Split a document into paragraph-sized chunks, each with its source and spoken text.
+
+    Lengths are measured on the spoken text: that is what costs credits and takes time to play.
+    """
+    if len(text) > MAX_DOCUMENT_CHARS:
+        raise DocumentTooLong(f"Documents are limited to {MAX_DOCUMENT_CHARS:,} characters.")
+    pieces: list[Piece] = []
+    for paragraph in _paragraphs(text):
+        spoken = prepare_text(paragraph)
+        if not spoken:
+            continue  # an image or a rule on its own: nothing to say
+        if len(spoken) > MAX_CHUNK_CHARS:
+            pieces.extend(_split_at_sentences(paragraph))
+        else:
+            pieces.append((paragraph, spoken))
+    if not pieces:
+        raise EmptyDocument("The document has no text to read aloud.")
+    pieces = _merge_short(pieces)
+    spoken_texts = [spoken for _, spoken in pieces]
+    return [
+        Chunk(
+            index=i,
+            source_text=source,
+            spoken_text=spoken,
+            previous_text=spoken_texts[i - 1] if i > 0 else None,
+            next_text=spoken_texts[i + 1] if i + 1 < len(pieces) else None,
+        )
+        for i, (source, spoken) in enumerate(pieces)
+    ]
+
+
+def _paragraphs(text: str) -> list[str]:
+    """Split on blank lines, but keep each fenced code block whole: code has blank lines too."""
+    parts: list[str] = []
+    position = 0
+    for block in _CODE_BLOCK.finditer(text):
+        parts += _PARAGRAPH_BREAK.split(text[position : block.start()])
+        parts.append(block.group(0))
+        position = block.end()
+    parts += _PARAGRAPH_BREAK.split(text[position:])
+    return [part.strip() for part in parts if part.strip()]
+
+
+def _split_at_sentences(paragraph: str) -> list[Piece]:
+    """Pack whole sentences into pieces of at most MAX_CHUNK_CHARS spoken characters."""
+    groups: list[list[str]] = [[]]
+    for sentence in _SENTENCE_END.split(paragraph):
+        candidate = [*groups[-1], sentence]
+        if groups[-1] and len(prepare_text(" ".join(candidate))) > MAX_CHUNK_CHARS:
+            groups.append([sentence])
+        else:
+            groups[-1] = candidate
+    return [(" ".join(group), prepare_text(" ".join(group))) for group in groups]
+
+
+def _merge_short(pieces: list[Piece]) -> list[Piece]:
+    """Merge a piece under MIN_CHUNK_CHARS into the next one (the last into the previous one),
+    unless the result would pass MAX_CHUNK_CHARS."""
+    merged: list[Piece] = []
+    pending: Piece | None = None
+    for piece in pieces:
+        if pending is not None:
+            joined = _join(pending, piece)
+            if len(joined[1]) <= MAX_CHUNK_CHARS:
+                piece = joined
+            else:
+                merged.append(pending)
+            pending = None
+        if len(piece[1]) < MIN_CHUNK_CHARS:
+            pending = piece
+        else:
+            merged.append(piece)
+    if pending is not None:
+        if merged and len(_join(merged[-1], pending)[1]) <= MAX_CHUNK_CHARS:
+            merged[-1] = _join(merged[-1], pending)
+        else:
+            merged.append(pending)
+    return merged
+
+
+def _join(first: Piece, second: Piece) -> Piece:
+    return f"{first[0]}\n\n{second[0]}", f"{first[1]}\n\n{second[1]}"

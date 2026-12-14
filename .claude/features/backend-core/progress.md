@@ -66,3 +66,20 @@
 - Files modified: `backend/app/textprep.py`, `backend/tests/test_textprep.py`, `mutations/TASK-007.json`.
 - Mutation results: 9 of 9 killed. Year handling off, every 4-digit number treated as a year, version guard off, "version" not said, ordinals off, word boundary dropped (breaks `digits-inside-words`), thousands separator not recognised, num2words comma kept, and the rule removed from the pipeline.
 - Notes for next developer: `num2words` uses British English ("one hundred **and** five"); `lang` can be changed if a US voice sounds odd. Units glued to digits (`100ms`) are left as they are for now. The older mutation specs (TASK-005/006) anchor a few lines in `RULES` that moved; re-anchor them if they're re-run (see the `tdd` skill).
+
+## [2026-12-14 16:45] TASK-008: chunking
+- What changed: `chunk_document(text) -> list[Chunk]` in `textprep.py`. `Chunk` is a frozen Pydantic model (`index`, `source_text`, `spoken_text`, `previous_text`, `next_text`). The typed errors are `EmptyDocument` and `DocumentTooLong`, both subclasses of `DocumentError(ValueError)`.
+  1. Reject pasted text over 10,000 characters.
+  2. Split on blank lines, keeping each fenced code block whole.
+  3. Prepare each paragraph with `prepare_text`, and drop paragraphs with nothing to say (a lone image or rule).
+  4. Pack paragraphs over 800 spoken characters into whole sentences of at most 800.
+  5. Merge pieces under 200 into the next piece (or the last into the previous one) only when the result stays within 800.
+  6. Attach the neighbours' spoken text for `previous_text`/`next_text`.
+- Files modified: `backend/app/textprep.py`, `backend/tests/test_chunking.py` (new), `mutations/TASK-008.json`.
+- Mutation results: 8 of 8 killed. The merge threshold off, the last piece not merged back, merging past the maximum, long paragraphs not split, fences split on their blank lines, empty paragraphs kept, the cap off by one (survived at first: the at-cap test only reached about 9,990 characters; fixed to exactly 10,000), and `previous_text` pointing at the chunk itself.
+- Notes for next developer:
+  - Thresholds are module constants (`MIN_CHUNK_CHARS`, `MAX_CHUNK_CHARS`, `MAX_DOCUMENT_CHARS`).
+  - When a long paragraph is split, the whitespace between its sentences is normalised to single spaces in `source_text`.
+  - The sentence splitter only breaks before a capital, digit, quote or bracket, so "e.g. this" stays together. A single sentence longer than 800 stays one chunk.
+  - Stability under edits holds as long as the edited paragraph stays on the same side of the thresholds. Crossing them can change how its neighbours merge, which is acceptable: only the chunks around the edit change.
+  - `textprep.py` is now about 340 lines. If REVIEW-001 finds it too long, chunking could move to its own module behind the same public names.

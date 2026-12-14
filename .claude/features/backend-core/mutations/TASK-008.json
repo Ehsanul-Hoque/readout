@@ -1,0 +1,63 @@
+{
+  "tests": [
+    "tests/test_chunking.py"
+  ],
+  "mutations": [
+    {
+      "name": "short pieces never merge (threshold off)",
+      "file": "backend/app/textprep.py",
+      "line": 319,
+      "old": "if len(piece[1]) < MIN_CHUNK_CHARS:",
+      "new": "if False:"
+    },
+    {
+      "name": "short last piece not merged into the previous",
+      "file": "backend/app/textprep.py",
+      "line": 324,
+      "old": "if merged and len(",
+      "new": "if False and len("
+    },
+    {
+      "name": "merge allowed past the maximum",
+      "file": "backend/app/textprep.py",
+      "line": 314,
+      "old": "if len(joined[1]) <= MAX_CHUNK_CHARS:",
+      "new": "if True:"
+    },
+    {
+      "name": "long paragraphs not split at sentences",
+      "file": "backend/app/textprep.py",
+      "line": 263,
+      "old": "pieces.extend(_split_at_sentences(paragraph))",
+      "new": "pieces.append((paragraph, spoken))"
+    },
+    {
+      "name": "code fences split on their blank lines",
+      "file": "backend/app/textprep.py",
+      "line": 286,
+      "old": "for block in _CODE_BLOCK.finditer(text):",
+      "new": "for block in []:"
+    },
+    {
+      "name": "paragraphs with nothing to say kept",
+      "file": "backend/app/textprep.py",
+      "line": 260,
+      "old": "if not spoken:",
+      "new": "if False:"
+    },
+    {
+      "name": "cap off by one",
+      "file": "backend/app/textprep.py",
+      "line": 255,
+      "old": "if len(text) > MAX_DOCUMENT_CHARS:",
+      "new": "if len(text) >= MAX_DOCUMENT_CHARS:"
+    },
+    {
+      "name": "previous_text points at the chunk itself",
+      "file": "backend/app/textprep.py",
+      "line": 275,
+      "old": "spoken_texts[i - 1] if i > 0",
+      "new": "spoken_texts[i] if i > 0"
+    }
+  ]
+}
