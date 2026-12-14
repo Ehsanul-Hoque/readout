@@ -1,0 +1,53 @@
+{
+  "tests": [
+    "tests/test_eleven.py"
+  ],
+  "mutations": [
+    {
+      "name": "generations not counted",
+      "file": "backend/app/eleven.py",
+      "line": 80,
+      "old": "self.calls += 1",
+      "new": "pass"
+    },
+    {
+      "name": "failure point ignored",
+      "file": "backend/app/eleven.py",
+      "line": 82,
+      "old": "if n == self.fail_after:",
+      "new": "if False:"
+    },
+    {
+      "name": "stream accepts invalid keys",
+      "file": "backend/app/eleven.py",
+      "line": 78,
+      "old": "if key in self.invalid_keys:",
+      "new": "if False:"
+    },
+    {
+      "name": "subscription accepts invalid keys",
+      "file": "backend/app/eleven.py",
+      "line": 89,
+      "old": "if key in self.invalid_keys:",
+      "new": "if False:"
+    },
+    {
+      "name": "audio sent as a single piece",
+      "file": "backend/app/eleven.py",
+      "line": 81,
+      "old": "range(0, len(self.audio), self.piece_size)",
+      "new": "range(0, 1)"
+    },
+    {
+      "name": "rejected key counted as a generation",
+      "edits": [
+        {
+          "file": "backend/app/eleven.py",
+          "line": 78,
+          "old": "if key in self.invalid_keys:\n            raise InvalidKey(\"invalid API key\")\n        self.calls += 1",
+          "new": "self.calls += 1\n        if key in self.invalid_keys:\n            raise InvalidKey(\"invalid API key\")"
+        }
+      ]
+    }
+  ]
+}

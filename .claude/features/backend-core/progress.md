@@ -153,3 +153,18 @@
   - `read_audio` reads `[start, end)`, so an HTTP `Range: bytes=a-b` (inclusive) maps to `read_audio(key, a, b + 1)`.
   - `upstream_normalization` lives on the spec but isn't part of the key: it's implied by `prep_version`.
   - The chunk service (TASK-018) can feed `write_audio` from an `asyncio.Queue`-backed async generator while it streams the same pieces to the client.
+
+## [2026-12-14 22:45] TASK-013: ElevenLabs client protocol, errors and the fake
+- What changed, in `app/eleven.py`:
+  - Typed errors: `ElevenLabsError`, with subclasses `InvalidKey`, `OutOfCredits`, `RateLimited` and `UpstreamError`.
+  - A `Subscription` model: `valid`, `remaining_credits`, `resets_at`.
+  - The `ElevenLabsClient` protocol: `stream_speech(spec, key)` is an async iterator of MP3 bytes; `subscription(key)`.
+  - `FakeElevenLabs`: streams the bundled MP3 in pieces. Knobs: `delay`, `fail_after` (0 = before the first byte), `error`, and `invalid_keys`. `calls` counts generations; rejected keys don't count.
+- Asset: `app/assets/fake-speech.mp3` (16,718 bytes, 1.04 s, a quiet 440 Hz tone, mp3 44.1 kHz mono 128 kbps, no ID3 tag). Regenerate with:
+  `ffmpeg -f lavfi -i "sine=frequency=440:duration=1" -af "volume=0.2" -ar 44100 -ac 1 -c:a libmp3lame -b:a 128k -map_metadata -1 -id3v2_version 0 -write_xing 0 -y app/assets/fake-speech.mp3`
+- Files modified: `backend/app/eleven.py` (new), `backend/app/assets/fake-speech.mp3` (new), `backend/tests/test_eleven.py` (new), `mutations/TASK-013.json`, `mutations/README.md`.
+- Mutation results: 6 of 6 killed. Generations not counted, the failure point ignored, invalid keys accepted (stream, and separately subscription), audio sent as a single piece, and a rejected key counted.
+- Notes for next developer:
+  - The Dockerfile (hosting feature) must copy `app/assets/`.
+  - TASK-019's concurrency test needs the fake to record peak concurrent streams. Add a counter then, not now.
+  - A local dev server should use a small `delay` (e.g. 0.05 s) so the app sees audio arrive progressively, like the real API.
