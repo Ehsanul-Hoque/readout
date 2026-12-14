@@ -63,4 +63,8 @@ def test_variant_reaches_sentence_splitting_of_long_paragraphs() -> None:
 
 
 def test_variant_can_be_given_as_a_string() -> None:
-    assert prepare_document(TEXT, Variant("api")).variant is Variant.API
+    document = prepare_document(TEXT, "api")
+
+    assert document.variant is Variant.API
+    assert document.prep_version == "api-1"
+    assert document.upstream_normalization is True

@@ -1,7 +1,12 @@
-"""Text preparation: rewrite written text into text that sounds right when read aloud.
+"""Text preparation: turn a pasted document into chunks of text that sound right read aloud.
 
-Each rule is a small pure function from text to text. RULES applies them in order; the order
-matters because a later rule must not see syntax an earlier rule exists to remove.
+- Rules: each is a small pure function from text to text. RULES applies them in order; the order
+  matters because a later rule must not see syntax an earlier rule exists to remove.
+- Chunking: chunk_document splits a document into paragraph-sized chunks, each with its source
+  and spoken text.
+- Variants: the "rules" variant runs every rule; the "api" variant only removes Markdown and code
+  and leaves the rest to ElevenLabs' own normalization.
+- prepare_document is the module's entry point: chunks plus what the TTS call needs to know.
 """
 
 import re
@@ -89,7 +94,9 @@ def _speak_identifier(code: str) -> str:
 
 # Only text that is unmistakably a URL: any scheme followed by "://" (http, ftp, wss, ssh, file...)
 # or a www. prefix. Bare "example.com" is left alone, so "e.g." and dotted names in prose survive.
-_URL = re.compile(r"\b(?:[a-z][a-z0-9+.-]*://|www\.)[^\s<>()\[\]]+", re.IGNORECASE)
+# The lookbehind lets a scheme start only at the start of a word, for the same reason as _EMAIL:
+# otherwise a long dotted run with no "://" is rescanned from every letter.
+_URL = re.compile(r"(?<![a-z0-9+.-])(?:[a-z][a-z0-9+.-]*://|www\.)[^\s<>()\[\]]+", re.IGNORECASE)
 _TRAILING_PUNCTUATION = ".,;:!?'\""
 
 
@@ -111,7 +118,11 @@ def _speak_url(match: re.Match[str]) -> str:
 
 
 # local-part@domain.tld, optionally after "mailto:". A lone "@handle" has no local part: kept.
-_EMAIL = re.compile(r"(?:mailto:)?\b([\w.+-]+)@([a-z0-9-]+(?:\.[a-z0-9-]+)+)\b", re.IGNORECASE)
+# The lookbehind lets a match start only where a local part starts; without it, a long run like
+# "a.a.a.…" with no valid "@domain" is rescanned from every position (quadratic on crafted input).
+_EMAIL = re.compile(
+    r"(?:mailto:)?(?<![\w.+-])\b([\w.+-]+)@([a-z0-9-]+(?:\.[a-z0-9-]+)+)\b", re.IGNORECASE
+)
 
 
 def speak_emails(text: str) -> str:
@@ -164,14 +175,24 @@ _ORDINAL = re.compile(r"\b(\d+)(?:st|nd|rd|th)\b")
 # "nineteen ninety-nine", but "2048 bytes" stays "two thousand and forty-eight".
 _YEAR_WORDS = "in|since|by|from|until|of|circa|year"
 _YEAR = re.compile(rf"\b({_YEAR_WORDS})( +)(1[1-9]\d\d|20\d\d)\b", re.IGNORECASE)
+# Two years joined by a hyphen or an en dash (\u2013), e.g. "2020-2024", are a range.
+_YEAR_RANGE = re.compile(r"\b(1[1-9]\d\d|20\d\d) ?[-\u2013] ?(1[1-9]\d\d|20\d\d)\b")
+# A hyphen or minus sign (\u2212) only counts as minus at the start of a word: "x-5" and
+# "555-1234" keep their hyphen.
+_MINUS = re.compile(r"(?<![\w.])[-\u2212](?=\d)")
 # \b on both sides keeps digits inside words ("s3", "mp3") untouched.
 _NUMBER = re.compile(r"\b\d{1,3}(?:,\d{3})+(?:\.\d+)?\b|\b\d+(?:\.\d+)?\b")
 
 
 def speak_numbers(text: str) -> str:
-    """Spell out numbers: versions, ordinals, years after a year word, then everything else."""
+    """Spell out numbers: year ranges, versions, minus signs, ordinals, years, then the rest."""
+    # Ranges first: the year-word rule would read only the first year of "from 2020-2024".
+    text = _YEAR_RANGE.sub(
+        lambda m: f"{num2words(int(m[1]), to='year')} to {num2words(int(m[2]), to='year')}", text
+    )
     text = _VERSION.sub(_speak_version, text)
-    text = _ORDINAL.sub(lambda m: num2words(int(m.group(1)), to="ordinal"), text)
+    text = _MINUS.sub("minus ", text)
+    text = _ORDINAL.sub(_speak_ordinal, text)
     text = _YEAR.sub(_speak_year, text)
     return _NUMBER.sub(lambda m: _words(m.group(0)), text)
 
@@ -187,9 +208,19 @@ def _speak_version(match: re.Match[str]) -> str:
     return f"version {spoken}" if match.group(1) else spoken
 
 
+def _speak_ordinal(match: re.Match[str]) -> str:
+    try:
+        return num2words(int(match.group(1)), to="ordinal")
+    except OverflowError:  # past num2words' range (10**306): leave it as written
+        return match.group(0)
+
+
 def _words(number: str) -> str:
-    # num2words writes "one thousand, two hundred"; the comma would make the narrator pause.
-    return num2words(Decimal(number.replace(",", ""))).replace(",", "")
+    try:
+        # num2words writes "one thousand, two hundred"; the comma would make the narrator pause.
+        return num2words(Decimal(number.replace(",", ""))).replace(",", "")
+    except OverflowError:  # past num2words' range (10**306): leave the digits as written
+        return number
 
 
 class Variant(StrEnum):
@@ -263,7 +294,8 @@ type Piece = tuple[str, str]  # (source text, spoken text)
 def chunk_document(text: str, variant: Variant = Variant.RULES) -> list[Chunk]:
     """Split a document into paragraph-sized chunks, each with its source and spoken text.
 
-    Lengths are measured on the spoken text: that is what costs credits and takes time to play.
+    Chunk lengths are measured on the spoken text: that is what costs credits and takes time to
+    play. The document cap (MAX_DOCUMENT_CHARS) is checked on the pasted text, before any rule runs.
     """
     if len(text) > MAX_DOCUMENT_CHARS:
         raise DocumentTooLong(f"Documents are limited to {MAX_DOCUMENT_CHARS:,} characters.")
@@ -359,6 +391,7 @@ class PreparedDocument(BaseModel):
 
 def prepare_document(text: str, variant: Variant = Variant.RULES) -> PreparedDocument:
     """The module's entry point: a document's chunks plus what the TTS call needs to know."""
+    variant = Variant(variant)  # a plain "api" string would fail the `is` check below
     return PreparedDocument(
         variant=variant,
         prep_version=PREP_VERSIONS[variant],

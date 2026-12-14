@@ -1,3 +1,5 @@
+import time
+
 import pytest
 
 from app.textprep import prepare_text
@@ -187,3 +189,56 @@ def test_math_and_symbols_are_read_as_words(written: str, spoken: str) -> None:
 )
 def test_numbers_are_spoken_as_words(written: str, spoken: str) -> None:
     assert prepare_text(written) == spoken
+
+
+@pytest.mark.parametrize(
+    "written",
+    [
+        pytest.param("Its digits: " + "9" * 400, id="cardinal"),
+        pytest.param("The " + "9" * 400 + "th try", id="ordinal"),
+    ],
+)
+def test_number_too_long_for_words_is_left_as_written(written: str) -> None:
+    assert prepare_text(written) == written
+
+
+def test_url_and_email_rules_stay_fast_on_a_crafted_paste() -> None:
+    # "a.a.a. ... @" with no domain: a match attempt from every position would rescan the whole run.
+    crafted = ("a." * 5000 + "@")[:10_000]
+
+    started = time.perf_counter()
+    prepare_text(crafted)
+
+    assert time.perf_counter() - started < 0.1  # ~0.005 s when linear; 0.3-1.2 s when not
+
+
+@pytest.mark.parametrize(
+    ("written", "spoken"),
+    [
+        pytest.param(
+            "from 2020-2024", "from twenty twenty to twenty twenty-four", id="year-range-after-word"
+        ),
+        pytest.param(
+            "The 2020\u20132024 plan",
+            "The twenty twenty to twenty twenty-four plan",
+            id="en-dash-range",
+        ),
+        pytest.param(
+            "1999 - 2005", "nineteen ninety-nine to two thousand and five", id="spaced-range"
+        ),
+        pytest.param("It fell to -5 degrees", "It fell to minus five degrees", id="minus"),
+        pytest.param(
+            "-3.5 and (\u22122)", "minus three point five and (minus two)", id="minus-decimal"
+        ),
+        pytest.param("a well-known x-5 key", "a well-known x-five key", id="hyphen-in-word"),
+    ],
+)
+def test_year_ranges_and_minus_signs(written: str, spoken: str) -> None:
+    assert prepare_text(written) == spoken
+
+
+def test_phone_like_number_is_neither_a_range_nor_negative() -> None:
+    spoken = prepare_text("call 555-1234 today")
+
+    assert " to " not in spoken
+    assert "minus" not in spoken
