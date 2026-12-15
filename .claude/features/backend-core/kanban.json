@@ -961,11 +961,11 @@
             "Added: the factory ignores a developer's .env ELEVENLABS_KEY unless a test passes one (several old copies didn't)",
             "Checked: 222 passed, ruff clean, every API mutation spec has the same results as before"
         ],
-        "commit": null,
+        "commit": "9ccf5ec",
         "verify": [
             "host-test"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-15"
     },
     {
@@ -989,12 +989,19 @@
             "Maintainer pushes branch backend-core/api, opens a PR to main, waits for the backend CI check, and merges",
             "No commit from this item unless the reviewer's working-tree fixes need one: suggest a scoped fix(backend): ... commit message for the maintainer"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Ran the full backend checks (ruff check, ruff format --check, pytest: 218 passed); the maintainer opened draft PR 3 first, and CI passed",
+            "Dispatched the readout-code-reviewer agent with base bf956a6 and four known gaps; it wrote review-report-api.md: PASS-WITH-FIXES, 0 P0, 1 P1, 1 P2, 4 P3",
+            "Verified the reviewer's two fixes myself (each test fails without its fix); presented the open findings with recommendations; the maintainer chose: fix P2 now, refactor the test setup, document the joiner behaviour, defer the Cloud Run note to hosting",
+            "Added FIX-007, FIX-008, FIX-009 and REFACTOR-001, each committed separately (183adbf, 2d4509b, 21235be, 9ccf5ec)",
+            "Brought review-report-api.md to its final state: fix status per finding with SHAs, and a Resolution section",
+            "Ran validate_kanban.py --repo . to prove every commit SHA exists; no commit from this item (the report and kanban go in the cycle-close docs commit)"
+        ],
         "commit": null,
         "verify": [
             "review"
         ],
-        "status": "in-progress",
+        "status": "done",
         "created": "2026-12-13"
     },
     {
