@@ -822,12 +822,12 @@
             "Mutation-checked: 8 killed and 2 HUNG (counted as caught); rewrote TASK-018.json for the new miss path (12 of 12); re-anchored seven specs",
             "Served with uvicorn: two simultaneous misses gave one generation (12 and 0 credits), then a hit"
         ],
-        "commit": null,
+        "commit": "644de0d",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-13"
     },
     {
@@ -843,13 +843,18 @@
             "Mutation-check: tie generation to the response lifetime and confirm the test fails",
             "Commit the change with a scoped feat(chunks): finish and cache generation after client disconnect message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Wrote the disconnect test over raw ASGI (read the first piece, then http.disconnect), because httpx's ASGITransport reads whole responses; it asserts a partial body, then a later hit with the full asset and one generation",
+            "Dropped: no production change was needed; TASK-019 already runs generation as a task owned by the service",
+            "Mutation-checked: the planned 'tie generation to the response lifetime' mutation, as a three-edit mutation, is killed (1 of 1)",
+            "Not checked by hand: the default fake finishes before curl could disconnect"
+        ],
         "commit": null,
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-13"
     },
     {

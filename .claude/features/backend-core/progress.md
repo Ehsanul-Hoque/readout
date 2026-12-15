@@ -314,3 +314,18 @@
 - Checked by hand under uvicorn: two simultaneous curls for one uncached chunk. One reported 12 credits and the other 0, both got the same bytes, the next GET was a hit, and the log had no errors.
 - Notes for next developer:
   - Shutdown doesn't cancel running generations. The lifespan only closes the ElevenLabs client, so any running generation fails on the closed client. Acceptable for now; REVIEW-003 may want `ChunkService.aclose()`.
+
+## [2026-12-15 18:00] TASK-020: generation finishes and is cached after a client disconnects
+- What changed: one test, `tests/test_api_disconnect.py`. No production code changed, because TASK-019 already moved generation into a task the service owns (`_start` and `_generate`, held in `ChunkService._tasks`). The response only reads from it.
+- The test drives the app over raw ASGI:
+  - It sends the request, waits for the first body piece, then answers `receive()` with `http.disconnect`. That's needed because httpx's `ASGITransport` reads whole responses before returning, so it can't leave halfway.
+  - It asserts that the client received part of the audio but not all of it.
+  - It polls the store until the audio appears, then checks that a plain GET is a hit with the full asset, and that `fake.calls == 1`.
+- Passed on its first run, as expected after TASK-019. It ran 3 times out of 3.
+- Mutation results: 1 of 1 killed. The mutation is the kanban's planned "tie generation to the response lifetime", written as a three-edit mutation: the generation keeps its task, and the response body is wrapped in a generator whose `finally` cancels that task. A second mutation (cancelling every task at once) was tried and dropped, because it proved nothing specific.
+- Not checked by hand: with the default fake, generation finishes faster than curl could hang up, so a live run wouldn't exercise the disconnect.
+- Files modified: `backend/tests/test_api_disconnect.py` (new), `mutations/TASK-020.json` (new), `mutations/README.md`.
+- Notes for next developer: next is REVIEW-003. Points to raise with the reviewer:
+  - shutdown doesn't cancel running generations;
+  - the rare double generation when a whole generation finishes during another request's spec read;
+  - a joiner still needs a key.

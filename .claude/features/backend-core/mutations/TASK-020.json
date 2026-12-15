@@ -1,0 +1,30 @@
+{
+  "tests": [
+    "tests/test_api_disconnect.py"
+  ],
+  "mutations": [
+    {
+      "name": "generation tied to the response: closing it cancels the task",
+      "edits": [
+        {
+          "file": "backend/app/chunks.py",
+          "line": 168,
+          "old": "self._tasks.add(task)",
+          "new": "self._tasks.add(task); generation.task = task"
+        },
+        {
+          "file": "backend/app/chunks.py",
+          "line": 197,
+          "old": "return ChunkAudio(200, _prepend(first, reader), headers)",
+          "new": "return ChunkAudio(200, _owning(generation.task, _prepend(first, reader)), headers)"
+        },
+        {
+          "file": "backend/app/chunks.py",
+          "line": 206,
+          "old": "async def _replay(",
+          "new": "async def _owning(task, body):\n    try:\n        async for piece in body:\n            yield piece\n    finally:\n        task.cancel()\n\n\nasync def _replay("
+        }
+      ]
+    }
+  ]
+}
