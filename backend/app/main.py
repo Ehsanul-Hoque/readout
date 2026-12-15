@@ -7,13 +7,16 @@ serves (`uvicorn app.main:app`).
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from typing import Annotated
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi.responses import StreamingResponse
 
+from app.chunks import ChunkNotFound, ChunkService, KeyRequired, RangeNotSatisfiable
 from app.config import Settings
 from app.documents import DocumentRequest, Manifest, build_manifest
 from app.eleven import ElevenLabsClient, FakeElevenLabs, HttpElevenLabs
-from app.keys import required_key
+from app.keys import caller_key, required_key
 from app.store import AudioStore, DiskStore
 from app.textprep import DocumentError, DocumentTooLong
 from app.voices import VOICES, Voice
@@ -37,6 +40,7 @@ def create_app(
     api.state.settings = settings
     api.state.store = store
     api.state.eleven = eleven
+    chunks = ChunkService(store, eleven)
 
     @api.get("/healthz")
     async def healthz() -> dict[str, str]:
@@ -56,6 +60,28 @@ def create_app(
             raise HTTPException(413, str(error)) from error
         except DocumentError as error:
             raise HTTPException(400, str(error)) from error
+
+    @api.get("/v1/chunks/{chunk_hash}.mp3")
+    async def chunk_audio(
+        chunk_hash: str,
+        key: Annotated[str | None, Depends(caller_key)],
+        range_header: Annotated[str | None, Header(alias="Range")] = None,
+    ) -> StreamingResponse:
+        try:
+            audio = await chunks.serve(chunk_hash, key, range_header)
+        except ChunkNotFound as error:
+            raise HTTPException(404, "Unknown chunk: post the document again.") from error
+        except KeyRequired as error:
+            raise HTTPException(
+                401, "Not cached yet: send your ElevenLabs API key in the X-ElevenLabs-Key header."
+            ) from error
+        except RangeNotSatisfiable as error:
+            raise HTTPException(
+                416, str(error), headers={"Content-Range": f"bytes */{error.size}"}
+            ) from error
+        return StreamingResponse(
+            audio.body, status_code=audio.status, headers=audio.headers, media_type="audio/mpeg"
+        )
 
     return api
 

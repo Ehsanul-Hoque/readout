@@ -730,12 +730,12 @@
             "Mutation-checked: 18 of 18 killed after adding a spoken-text credit test (the chars-from-source mutation survived first); re-anchored TASK-015.json",
             "Served with uvicorn: POST returned the manifest, keyless POST returned 401"
         ],
-        "commit": null,
+        "commit": "2c1eb53",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-13"
     },
     {
@@ -751,13 +751,19 @@
             "Mutation-check: drop the key check on a miss and confirm a test fails",
             "Commit the change with a scoped feat(chunks): serve cached chunk audio with range support message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Stubbed ChunkService.serve (an empty 200) and the route, then tested in two slices: hits and ranges; unknown and malformed hashes plus the keyless miss",
+            "Implemented ChunkService.serve with typed errors that the route maps to 404, 401 and 416, and requested_span for single byte ranges per RFC 9110",
+            "Added: a malformed hash is a 404 before the store (otherwise a 500); invalid, malformed and multi-range headers serve the whole audio; a miss with a key raises NotImplementedError until TASK-018",
+            "Mutation-checked: 18 of 18 killed, including the planned miss-without-key mutation, after adding a long-suffix range case; re-anchored TASK-015 and TASK-016 specs",
+            "Served with uvicorn: keyless miss 401, hit 200 with the same bytes, Range 206, unknown 404"
+        ],
         "commit": null,
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-13"
     },
     {

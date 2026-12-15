@@ -247,3 +247,22 @@
 - Notes for next developer:
   - TASK-017 serves chunks. `caller_key` (an optional key) is the dependency for hits; misses need a key, so they use `required_key` or check for None.
   - `request.app.state.settings` holds the settings, and `caller_key` reads it.
+
+## [2026-12-15 14:30] TASK-017: GET /v1/chunks/{hash}.mp3 for hits, unknown hashes and keyless misses
+- What changed:
+  - `app/chunks.py`: `ChunkService(store, eleven).serve(hash, api_key, range_header)` returns a `ChunkAudio` (status, headers and an async byte iterator). Otherwise it raises `ChunkNotFound`, `KeyRequired` or `RangeNotSatisfiable`, and the route maps those to 404, 401 and 416. The 416 carries `Content-Range: bytes */<size>`.
+  - Order of checks: a malformed hash (not 16 lowercase hex) is a 404 before the store sees it, because the store's own check would otherwise raise a 500. Audio present means a hit. Then: no spec gives 404, and no key gives 401.
+  - A miss with a key raises `NotImplementedError` (a 500) until TASK-018.
+  - Hit headers: `Content-Length`, `Accept-Ranges: bytes`, `X-Readout-Cache: hit`, `X-Readout-Credits: 0`, and `Content-Range` on a 206. A hit needs no key, but a malformed key header is still a 401, through `caller_key`.
+  - `requested_span(range_header, size)` follows RFC 9110 for a single range. It handles `a-b`, `a-` and `-n`. The end is clamped to the audio, and a suffix longer than the audio means the whole audio. Malformed headers, inverted ranges (`30-20`) and multi-range headers are ignored, so the reply is a 200 with everything. A start past the end, or `-0`, gives 416.
+- Files modified: `backend/app/chunks.py` (new), `backend/app/main.py`, `backend/tests/test_api_chunks.py` (new), `mutations/TASK-017.json` (new), `mutations/README.md`, and TASK-015 and TASK-016 specs re-anchored.
+- Tests: 18 new, 201 in total. The `..%2F..%2Fsecret` hash case passed against the stub, because the router already refuses it (404). It's kept as a guard.
+- Mutation results: 18 of 18 killed, after one fix. "Suffix not clamped" survived until a `bytes=-99999999` case was added.
+- Checked by hand under uvicorn:
+  - A keyless miss gives 401.
+  - After the audio was copied in, it's a hit: 200 with the same bytes and the hit and credits headers.
+  - `Range: bytes=0-99` gives 206 with `bytes 0-99/16718`.
+  - An unknown hash gives 404.
+- Notes for next developer:
+  - TASK-018 replaces the `NotImplementedError` in `ChunkService.serve` with the miss path. The miss headers are `X-Readout-Cache: miss` and `X-Readout-Credits: <len(spec.spoken_text)>`, with no `Content-Length` and no `Range`.
+  - A hit reads the requested span in a single `read_audio` call. Chunks are at most about 1 MB, so that's fine for disk; R2 may want streaming reads later.
