@@ -1,10 +1,8 @@
-from pathlib import Path
-
 import httpx
 import pytest
+from conftest import BuildApp
 from fastapi import FastAPI
 
-from app.config import Settings
 from app.eleven import (
     FAKE_SPEECH,
     ElevenLabsError,
@@ -14,8 +12,6 @@ from app.eleven import (
     RateLimited,
     UpstreamError,
 )
-from app.main import create_app
-from app.store import DiskStore
 
 BRIAN = "nPczCjzI2devNBz1zQrb"
 SECRET = "sk_" + "7" * 48
@@ -72,24 +68,15 @@ async def test_miss_generates_from_the_stored_spec_with_the_callers_key(
     assert key == SECRET
 
 
-async def test_local_fallback_key_pays_for_a_miss(tmp_path: Path) -> None:
+async def test_local_fallback_key_pays_for_a_miss(build_app: BuildApp) -> None:
     fake = FakeElevenLabs()
-    settings = Settings(store_dir=tmp_path, elevenlabs_key="sk_" + "1" * 48)
-    api = create_app(settings, DiskStore(tmp_path), fake)
-    transport = httpx.ASGITransport(app=api, raise_app_exceptions=False)
-    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
-        _, chunk = await two_chunks(client)
+    _, client = build_app(fake, elevenlabs_key="sk_" + "1" * 48)
+    _, chunk = await two_chunks(client)
 
-        response = await client.get(chunk["url"])
+    response = await client.get(chunk["url"])
 
     assert response.status_code == 200
     assert fake.requests[0][1] == "sk_" + "1" * 48
-
-
-def failing_client(tmp_path: Path, fake: FakeElevenLabs) -> tuple[FastAPI, httpx.AsyncClient]:
-    api = create_app(Settings(store_dir=tmp_path), DiskStore(tmp_path), fake)
-    transport = httpx.ASGITransport(app=api, raise_app_exceptions=False)
-    return api, httpx.AsyncClient(transport=transport, base_url="http://test")
 
 
 @pytest.mark.parametrize(
@@ -102,13 +89,12 @@ def failing_client(tmp_path: Path, fake: FakeElevenLabs) -> tuple[FastAPI, httpx
     ],
 )
 async def test_failure_before_the_first_byte_is_a_json_error(
-    tmp_path: Path, error: ElevenLabsError, status: int
+    build_app: BuildApp, error: ElevenLabsError, status: int
 ) -> None:
-    api, client = failing_client(tmp_path, FakeElevenLabs(fail_after=0, error=error))
-    async with client:
-        _, chunk = await two_chunks(client)
+    api, client = build_app(FakeElevenLabs(fail_after=0, error=error))
+    _, chunk = await two_chunks(client)
 
-        response = await client.get(chunk["url"], headers=KEY)
+    response = await client.get(chunk["url"], headers=KEY)
 
     assert response.status_code == status
     assert response.headers["content-type"] == "application/json"
@@ -117,24 +103,22 @@ async def test_failure_before_the_first_byte_is_a_json_error(
     assert await api.state.store.audio_size(chunk["hash"]) is None
 
 
-async def test_key_rejected_by_elevenlabs_is_unauthorized(tmp_path: Path) -> None:
-    _, client = failing_client(tmp_path, FakeElevenLabs(invalid_keys=frozenset({SECRET})))
-    async with client:
-        _, chunk = await two_chunks(client)
+async def test_key_rejected_by_elevenlabs_is_unauthorized(build_app: BuildApp) -> None:
+    _, client = build_app(FakeElevenLabs(invalid_keys=frozenset({SECRET})))
+    _, chunk = await two_chunks(client)
 
-        response = await client.get(chunk["url"], headers=KEY)
+    response = await client.get(chunk["url"], headers=KEY)
 
     assert response.status_code == 401
 
 
-async def test_failure_mid_stream_cuts_the_response_and_caches_nothing(tmp_path: Path) -> None:
+async def test_failure_mid_stream_cuts_the_response_and_caches_nothing(build_app: BuildApp) -> None:
     fake = FakeElevenLabs(piece_size=1024, fail_after=3)
-    api, client = failing_client(tmp_path, fake)
-    async with client:
-        _, chunk = await two_chunks(client)
+    api, client = build_app(fake)
+    _, chunk = await two_chunks(client)
 
-        response = await client.get(chunk["url"], headers=KEY)
-        retry = await client.get(chunk["url"], headers=KEY)
+    response = await client.get(chunk["url"], headers=KEY)
+    retry = await client.get(chunk["url"], headers=KEY)
 
     assert response.status_code == 200  # the status line went out with the first piece
     assert response.content == AUDIO[: 3 * 1024]
@@ -143,12 +127,11 @@ async def test_failure_mid_stream_cuts_the_response_and_caches_nothing(tmp_path:
     assert fake.calls == 2
 
 
-async def test_empty_upstream_stream_is_a_bad_gateway(tmp_path: Path) -> None:
-    api, client = failing_client(tmp_path, FakeElevenLabs(audio=b""))
-    async with client:
-        _, chunk = await two_chunks(client)
+async def test_empty_upstream_stream_is_a_bad_gateway(build_app: BuildApp) -> None:
+    api, client = build_app(FakeElevenLabs(audio=b""))
+    _, chunk = await two_chunks(client)
 
-        response = await client.get(chunk["url"], headers=KEY)
+    response = await client.get(chunk["url"], headers=KEY)
 
     assert response.status_code == 502
     assert await api.state.store.audio_size(chunk["hash"]) is None

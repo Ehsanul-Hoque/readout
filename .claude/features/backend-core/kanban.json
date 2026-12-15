@@ -933,13 +933,13 @@
             "Amended: the parameter is named grace_seconds, because ruff's ASYNC109 flags 'timeout' on async functions",
             "Mutation-checked: 4 of 4 killed (mutations/FIX-009.json); re-anchored twelve specs, all killed"
         ],
-        "commit": null,
+        "commit": "21235be",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
         "found_in": "REVIEW-003",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-15"
     },
     {
@@ -955,12 +955,17 @@
             "Run the full suite and every API mutation spec: all must still pass and be killed",
             "Commit the change with a scoped refactor(tests): share one app-and-client factory message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Added the build_app factory fixture to conftest.py: it builds (api, client), closes every client through an AsyncExitStack, and defaults the fake client with no local key; the api and client fixtures now come from it",
+            "Replaced slow_app, failing_client, local_client and three inline copies in five test files; test_api_basics keeps create_app because it tests the factory's defaults",
+            "Added: the factory ignores a developer's .env ELEVENLABS_KEY unless a test passes one (several old copies didn't)",
+            "Checked: 222 passed, ruff clean, every API mutation spec has the same results as before"
+        ],
         "commit": null,
         "verify": [
             "host-test"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-15"
     },
     {

@@ -1,13 +1,10 @@
 import re
-from pathlib import Path
 
 import httpx
+from conftest import BuildApp
 from fastapi import FastAPI
 
-from app.config import Settings
 from app.eleven import FakeElevenLabs
-from app.main import create_app
-from app.store import DiskStore
 
 BRIAN = "nPczCjzI2devNBz1zQrb"
 KEY = {"X-ElevenLabs-Key": "sk_" + "0" * 48}
@@ -159,29 +156,21 @@ async def test_malformed_key_is_unauthorized(client: httpx.AsyncClient) -> None:
     assert response.status_code == 401
 
 
-async def local_client(tmp_path: Path, **settings) -> httpx.AsyncClient:
-    api = create_app(
-        Settings(store_dir=tmp_path, **settings), DiskStore(tmp_path), FakeElevenLabs()
-    )
-    transport = httpx.ASGITransport(app=api, raise_app_exceptions=False)
-    return httpx.AsyncClient(transport=transport, base_url="http://test")
-
-
-async def test_local_fallback_key_stands_in_for_a_missing_header(tmp_path: Path) -> None:
+async def test_local_fallback_key_stands_in_for_a_missing_header(build_app: BuildApp) -> None:
     body = {"text": TWO_PARAGRAPHS, "voice_id": BRIAN}
+    _, client = build_app(elevenlabs_key="sk_" + "1" * 48)
 
-    async with await local_client(tmp_path, elevenlabs_key="sk_" + "1" * 48) as client:
-        response = await client.post("/v1/documents", json=body)
+    response = await client.post("/v1/documents", json=body)
 
     assert response.status_code == 200
 
 
-async def test_fallback_key_does_not_cover_a_malformed_header(tmp_path: Path) -> None:
+async def test_fallback_key_does_not_cover_a_malformed_header(build_app: BuildApp) -> None:
     body = {"text": TWO_PARAGRAPHS, "voice_id": BRIAN}
+    _, client = build_app(elevenlabs_key="sk_" + "1" * 48)
 
-    async with await local_client(tmp_path, elevenlabs_key="sk_" + "1" * 48) as client:
-        response = await client.post(
-            "/v1/documents", json=body, headers={"X-ElevenLabs-Key": "not a key"}
-        )
+    response = await client.post(
+        "/v1/documents", json=body, headers={"X-ElevenLabs-Key": "not a key"}
+    )
 
     assert response.status_code == 401

@@ -1,10 +1,10 @@
 import asyncio
 from pathlib import Path
 
+from conftest import BuildApp
+
 from app.chunks import ChunkService
-from app.config import Settings
 from app.eleven import FAKE_SPEECH, FakeElevenLabs
-from app.main import create_app
 from app.store import ChunkSpec, DiskStore
 
 AUDIO = FAKE_SPEECH.read_bytes()
@@ -19,12 +19,14 @@ SPEC = ChunkSpec(
 )
 
 
-async def test_shutdown_lets_a_running_generation_finish_and_be_stored(tmp_path: Path) -> None:
+async def test_shutdown_lets_a_running_generation_finish_and_be_stored(
+    tmp_path: Path, build_app: BuildApp
+) -> None:
     # About 17 pieces, 5 ms apart: still streaming when the server is told to stop.
     fake = FakeElevenLabs(piece_size=1024, delay=0.005)
     store = DiskStore(tmp_path)
     await store.put_spec(SPEC)
-    api = create_app(Settings(store_dir=tmp_path), store, fake)
+    api, _ = build_app(fake, store)
 
     async with api.router.lifespan_context(api):
         await api.state.chunks.serve(SPEC.key, KEY, None)  # the caller never reads the body

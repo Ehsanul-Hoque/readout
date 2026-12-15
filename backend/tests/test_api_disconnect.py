@@ -1,13 +1,9 @@
 import asyncio
-from pathlib import Path
 
-import httpx
+from conftest import BuildApp
 from fastapi import FastAPI
 
-from app.config import Settings
 from app.eleven import FAKE_SPEECH, FakeElevenLabs
-from app.main import create_app
-from app.store import DiskStore
 
 BRIAN = "nPczCjzI2devNBz1zQrb"
 KEY = {"X-ElevenLabs-Key": "sk_" + "0" * 48}
@@ -55,24 +51,22 @@ async def read_first_piece_then_hang_up(api: FastAPI, path: str) -> bytes:
 
 
 async def test_generation_finishes_and_is_cached_after_the_client_hangs_up(
-    tmp_path: Path,
+    build_app: BuildApp,
 ) -> None:
     # About 17 pieces, 5 ms apart, so the hang-up comes well before the end.
     fake = FakeElevenLabs(piece_size=1024, delay=0.005)
-    api = create_app(Settings(store_dir=tmp_path), DiskStore(tmp_path), fake)
-    transport = httpx.ASGITransport(app=api, raise_app_exceptions=False)
-    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
-        body = {"text": "A short paragraph to narrate.", "voice_id": BRIAN}
-        (chunk,) = (await client.post("/v1/documents", json=body, headers=KEY)).json()["chunks"]
+    api, client = build_app(fake)
+    body = {"text": "A short paragraph to narrate.", "voice_id": BRIAN}
+    (chunk,) = (await client.post("/v1/documents", json=body, headers=KEY)).json()["chunks"]
 
-        received = await read_first_piece_then_hang_up(api, chunk["url"])
-        assert 0 < len(received) < len(AUDIO)  # it really left halfway
+    received = await read_first_piece_then_hang_up(api, chunk["url"])
+    assert 0 < len(received) < len(AUDIO)  # it really left halfway
 
-        for _ in range(200):  # the generation carries on without the client
-            if await api.state.store.audio_size(chunk["hash"]) is not None:
-                break
-            await asyncio.sleep(0.01)
-        replay = await client.get(chunk["url"])
+    for _ in range(200):  # the generation carries on without the client
+        if await api.state.store.audio_size(chunk["hash"]) is not None:
+            break
+        await asyncio.sleep(0.01)
+    replay = await client.get(chunk["url"])
 
     assert replay.headers["x-readout-cache"] == "hit"
     assert replay.content == AUDIO

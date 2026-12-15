@@ -367,3 +367,14 @@
   - RED failed on assertions, after the first test was changed to check `audio_size` before reading.
 - Mutation spec `FIX-009.json`: 4 of 4 killed. The mutations: no wait, no cancel, the service not closed, and the client closed before the service. Twelve older specs were re-anchored and are all still killed. TASK-019's lookup mutation stays on the late lookup.
 - Files modified: `backend/app/chunks.py`, `backend/app/main.py`, `backend/app/eleven.py`, `backend/tests/test_api_shutdown.py` (new), `mutations/FIX-009.json` (new), re-anchored specs, `mutations/README.md`.
+
+## [2026-12-15 21:10] REFACTOR-001: one app-and-client factory for the API tests
+- What changed:
+  - `tests/conftest.py` has a `build_app` fixture. It returns a `build(eleven=None, store=None, **settings)` function that gives back `(api, client)`, and it closes every client it built when the test ends, through an `AsyncExitStack`.
+  - The `api` and `client` fixtures are now built from it.
+  - `slow_app`, `failing_client`, `local_client` and three inline copies are gone, along with their `async with client:` blocks.
+  - `test_api_basics.py` still calls `create_app` directly on purpose, because it tests the factory's own defaults.
+- A side benefit: the factory defaults `elevenlabs_key=None` and `elevenlabs_fake=True`. Several of the old copies built `Settings(store_dir=...)` only, so a developer's `backend/.env` with `ELEVENLABS_KEY` would have leaked into them, and the 401 tests could have passed or failed depending on the machine.
+- Tests import the `BuildApp` type from `conftest`. ruff's isort sorts it among the third-party imports; that's left as it is.
+- Checks: 222 passed, ruff clean. Every API mutation spec (TASK-015 to TASK-020, FIX-007 to FIX-009) has the same results as before the refactor.
+- Files modified: `backend/tests/conftest.py`, `test_api_concurrency.py`, `test_api_misses.py`, `test_api_documents.py`, `test_api_disconnect.py`, `test_api_shutdown.py`. 128 lines added, 143 removed.
