@@ -1,11 +1,15 @@
-"""Serving one chunk's audio: from the store when it is cached, from ElevenLabs when it is not."""
+"""Serving one chunk's audio: from the store when it is cached, from ElevenLabs when it is not.
+
+A miss streams ElevenLabs' audio to the caller as it arrives and keeps a copy in memory; the copy
+goes to the store only once the stream completes, so a failed generation never becomes a hit.
+"""
 
 import re
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 
-from app.eleven import ElevenLabsClient
-from app.store import AudioStore
+from app.eleven import ElevenLabsClient, UpstreamError
+from app.store import AudioStore, ChunkSpec
 
 
 class ChunkNotFound(Exception):
@@ -63,9 +67,10 @@ class ChunkService:
         self.eleven = eleven
 
     async def serve(self, key: str, api_key: str | None, range_header: str | None) -> ChunkAudio:
-        """The audio for one chunk hash. A hit needs no key and honours Range.
+        """The audio for one chunk hash. A hit needs no key and honours Range; a miss doesn't.
 
-        Raises ChunkNotFound, KeyRequired or RangeNotSatisfiable.
+        Raises ChunkNotFound, KeyRequired or RangeNotSatisfiable, or an ElevenLabsError when a
+        miss fails before its first byte. A failure after that ends the body stream instead.
         """
         if not _HASH.fullmatch(key):
             raise ChunkNotFound(key)
@@ -77,7 +82,7 @@ class ChunkService:
             raise ChunkNotFound(key)
         if api_key is None:
             raise KeyRequired(key)
-        raise NotImplementedError("generating a missed chunk arrives in TASK-018")
+        return await self._miss(key, spec, api_key)
 
     def _hit(self, key: str, size: int, range_header: str | None) -> ChunkAudio:
         span = requested_span(range_header, size)
@@ -92,5 +97,34 @@ class ChunkService:
             headers["Content-Range"] = f"bytes {start}-{end - 1}/{size}"
         return ChunkAudio(206 if span else 200, self._read(key, start, end), headers)
 
+    async def _miss(self, key: str, spec: ChunkSpec, api_key: str) -> ChunkAudio:
+        upstream = aiter(self.eleven.stream_speech(spec, api_key))
+        # Waiting for the first piece means an upstream refusal (bad key, no credits, rate
+        # limit) still becomes a proper error response: nothing has been sent to the caller yet.
+        first = await anext(upstream, None)
+        if not first:
+            raise UpstreamError("ElevenLabs sent no audio")
+        headers = {
+            "X-Readout-Cache": "miss",
+            "X-Readout-Credits": str(len(spec.spoken_text)),
+        }
+        return ChunkAudio(200, self._tee(key, first, upstream), headers)
+
+    async def _tee(
+        self, key: str, first: bytes, upstream: AsyncIterator[bytes]
+    ) -> AsyncIterator[bytes]:
+        """Yield each piece to the caller, then store them all once the stream has completed."""
+        pieces = [first]
+        yield first
+        async for piece in upstream:
+            pieces.append(piece)
+            yield piece
+        await self.store.write_audio(key, _replay(pieces))
+
     async def _read(self, key: str, start: int, end: int) -> AsyncIterator[bytes]:
         yield await self.store.read_audio(key, start, end)
+
+
+async def _replay(pieces: list[bytes]) -> AsyncIterator[bytes]:
+    for piece in pieces:
+        yield piece

@@ -60,8 +60,8 @@ class FakeElevenLabs:
 
     The default client in development and tests. Knobs let tests make it slow, fail at a
     chosen piece (0 = before the first byte), or reject particular keys. `calls` counts
-    generations so tests can prove a chunk was generated exactly once; `closed` shows that
-    aclose ran.
+    generations so tests can prove a chunk was generated exactly once, `requests` keeps each
+    generation's spec and key, and `closed` shows that aclose ran.
     """
 
     def __init__(
@@ -80,12 +80,14 @@ class FakeElevenLabs:
         self.error = error or UpstreamError("fake failure")
         self.invalid_keys = invalid_keys
         self.calls = 0
+        self.requests: list[tuple[ChunkSpec, str]] = []
         self.closed = False
 
     async def stream_speech(self, spec: ChunkSpec, key: str) -> AsyncIterator[bytes]:
         if key in self.invalid_keys:
             raise InvalidKey("invalid API key")
         self.calls += 1
+        self.requests.append((spec, key))
         for n, start in enumerate(range(0, len(self.audio), self.piece_size)):
             if n == self.fail_after:
                 raise self.error

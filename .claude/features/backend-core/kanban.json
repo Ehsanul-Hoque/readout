@@ -758,12 +758,12 @@
             "Mutation-checked: 18 of 18 killed, including the planned miss-without-key mutation, after adding a long-suffix range case; re-anchored TASK-015 and TASK-016 specs",
             "Served with uvicorn: keyless miss 401, hit 200 with the same bytes, Range 206, unknown 404"
         ],
-        "commit": null,
+        "commit": "642a1ae",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-13"
     },
     {
@@ -782,13 +782,21 @@
             "Mutation-check: commit before the stream completes and confirm the mid-stream failure test fails",
             "Commit the change with a scoped feat(chunks): stream and cache fresh chunk audio message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Added a requests list to FakeElevenLabs so tests can see each generation's spec and key",
+            "Wrote tests in two slices: miss then hit, spec and key passed upstream, local fallback key; failures before the first byte (401, 402, 429, 502), a key rejected upstream, mid-stream failure, empty stream",
+            "Implemented ChunkService._miss (await the first piece, so pre-stream errors become JSON errors) and _tee (yield each piece, store the buffered list only after the stream ends); the route maps ElevenLabsError by isinstance with fixed messages",
+            "Amended: buffer in memory and write once complete, instead of a queue-fed write_audio (simpler; memory bounded by the 800-char chunk cap and the TASK-019 semaphore)",
+            "Added: an empty upstream stream is a 502",
+            "Mutation-checked: 13 of 13 killed, including the planned store-before-complete mutation; fixed a spec line that pointed at the other 'if not first:'; re-anchored seven older specs",
+            "Served with uvicorn and the fake: chunked miss, then a hit with the same bytes"
+        ],
         "commit": null,
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-13"
     },
     {

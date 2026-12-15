@@ -266,3 +266,21 @@
 - Notes for next developer:
   - TASK-018 replaces the `NotImplementedError` in `ChunkService.serve` with the miss path. The miss headers are `X-Readout-Cache: miss` and `X-Readout-Credits: <len(spec.spoken_text)>`, with no `Content-Length` and no `Range`.
   - A hit reads the requested span in a single `read_audio` call. Chunks are at most about 1 MB, so that's fine for disk; R2 may want streaming reads later.
+
+## [2026-12-15 15:45] TASK-018: a miss streams fresh audio and caches it only when complete
+- What changed:
+  - `ChunkService._miss` opens `eleven.stream_speech(spec, api_key)` with the stored spec, so the neighbours and `upstream_normalization` come from it, and with the caller's key (or the local fallback).
+  - It waits for the first piece before returning a response. An `InvalidKey`, `OutOfCredits`, `RateLimited` or other `ElevenLabsError` raised before then becomes a JSON 401, 402, 429 or 502. An empty stream counts as `UpstreamError`, so 502.
+  - The route maps errors by `isinstance`, with fixed messages. Nothing ElevenLabs sends back is passed on, so a key can never leak through an error.
+  - `_tee` yields each piece to the caller and keeps it in a list. Only after the upstream stream has ended does it call `store.write_audio` with the full list.
+  - A failure mid-stream propagates out of the body iterator, so the client's response is cut short and nothing is stored. The next GET is a miss again.
+  - Miss headers: `X-Readout-Cache: miss` and `X-Readout-Credits: <len(spoken_text)>`. The response is chunked, with no `Content-Length` and no `Range` support.
+  - `FakeElevenLabs` now records `requests` (each generation's spec and key).
+- Decision while building: the audio is buffered in memory instead of going to `write_audio` through a queue, which the TASK-012 notes had suggested. That's what the PRD describes, and it's simpler to read. Memory stays bounded: a chunk is at most 800 characters (about 1 MB of MP3), and TASK-019 caps concurrent generations at 2.
+- Files modified: `backend/app/chunks.py`, `backend/app/main.py`, `backend/app/eleven.py`, `backend/tests/test_api_misses.py` (new), `mutations/TASK-018.json` (new), `mutations/README.md`, and seven specs re-anchored (TASK-013, 014, 015, 016, 017, FIX-004, FIX-005), all still fully killed.
+- Tests: 11 new, 212 in total. The mid-stream test passed against the first GREEN, because buffering then storing was written in one step. The planned "store before the stream completes" mutation kills it.
+- Mutation results: 13 of 13 killed. The first run reported "empty stream accepted" as surviving. That was a spec error: `if not first:` also occurs in `requested_span`, and the generated spec pointed at that line. Once re-pointed at `_miss`, the mutation is killed.
+- Checked by hand under uvicorn with the fake: the first GET is a chunked miss (credits 12, the same bytes as the asset), and the second is a hit with `Content-Length: 16718`.
+- Notes for next developer:
+  - TASK-019 (dedupe plus a semaphore of 2) and TASK-020 (finish after a disconnect) will move generation out of the response's body iterator into a task the service owns, which late joiners can read from the start. `_tee` is the piece that changes.
+  - Today a client disconnecting mid-miss cancels the generation, and nothing is cached. TASK-020 fixes that.

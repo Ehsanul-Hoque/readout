@@ -15,11 +15,27 @@ from fastapi.responses import StreamingResponse
 from app.chunks import ChunkNotFound, ChunkService, KeyRequired, RangeNotSatisfiable
 from app.config import Settings
 from app.documents import DocumentRequest, Manifest, build_manifest
-from app.eleven import ElevenLabsClient, FakeElevenLabs, HttpElevenLabs
+from app.eleven import (
+    ElevenLabsClient,
+    ElevenLabsError,
+    FakeElevenLabs,
+    HttpElevenLabs,
+    InvalidKey,
+    OutOfCredits,
+    RateLimited,
+)
 from app.keys import caller_key, required_key
 from app.store import AudioStore, DiskStore
 from app.textprep import DocumentError, DocumentTooLong
 from app.voices import VOICES, Voice
+
+# Fixed messages: nothing ElevenLabs sends back is passed on to the caller.
+_UPSTREAM_ERRORS: dict[type[ElevenLabsError], tuple[int, str]] = {
+    InvalidKey: (401, "ElevenLabs rejected the API key."),
+    OutOfCredits: (402, "The ElevenLabs account is out of credits."),
+    RateLimited: (429, "ElevenLabs is rate-limiting this key; try again shortly."),
+}
+_UPSTREAM_FAILED = (502, "ElevenLabs couldn't generate this chunk; try again.")
 
 
 def create_app(
@@ -75,6 +91,12 @@ def create_app(
             raise HTTPException(
                 401, "Not cached yet: send your ElevenLabs API key in the X-ElevenLabs-Key header."
             ) from error
+        except ElevenLabsError as error:
+            status, message = next(
+                (reply for kind, reply in _UPSTREAM_ERRORS.items() if isinstance(error, kind)),
+                _UPSTREAM_FAILED,
+            )
+            raise HTTPException(status, message) from error
         except RangeNotSatisfiable as error:
             raise HTTPException(
                 416, str(error), headers={"Content-Range": f"bytes */{error.size}"}

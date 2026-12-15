@@ -31,6 +31,7 @@ python3 -I .claude/scripts/mutate.py .claude/features/backend-core/mutations/TAS
 | TASK-015 app factory | `TASK-015.json` | 8 | `verify` is `host-test` only, but the wiring is cheap to mutate, so it has a spec anyway. |
 | TASK-016 documents | `TASK-016.json` | 18 | One mutation deliberately adds an ElevenLabs call to the route, to prove the "spends nothing" test can fail. |
 | TASK-017 chunk hits | `TASK-017.json` | 18 | Includes the kanban's planned "miss served without a key" mutation. |
+| TASK-018 chunk misses | `TASK-018.json` | 13 | Includes the planned "stored before the stream completes" mutation. `if not first:` occurs twice in `chunks.py`; the spec's line picks the one in `_miss`. |
 
 Last full run: 2026-12-14, all 64 killed, against the code after REVIEW-001's fixes.
 
