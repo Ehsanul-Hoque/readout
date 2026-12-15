@@ -849,20 +849,122 @@
             "Mutation-checked: the planned 'tie generation to the response lifetime' mutation, as a three-edit mutation, is killed (1 of 1)",
             "Not checked by hand: the default fake finishes before curl could disconnect"
         ],
+        "commit": "3d91c68",
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "status": "done",
+        "created": "2026-12-13"
+    },
+    {
+        "id": "FIX-007",
+        "category": "fix",
+        "priority": 29,
+        "cycle": "api",
+        "depends_on": null,
+        "description": "Make a request that arrives while a generation is finishing join it instead of paying for a second generation.",
+        "steps": [
+            "Reproduce with a store whose spec read outlasts the generation: the second request pays again",
+            "Look up _in_flight before the store reads too (join at 0 credits when a key is sent); keep the lookup after them",
+            "Document in serve that a joiner shares the starter's outcome, including a pre-stream 401 or 402",
+            "Mutation-check: remove the early lookup and confirm the test fails",
+            "Commit the change with a scoped fix(chunks): join a finishing generation instead of paying again message"
+        ],
+        "actual_steps": [
+            "Fix written by the readout-code-reviewer agent during REVIEW-003 (reproduced first with a 100 ms spec read: two generations, both charged)",
+            "Checked by me: the new test fails without the fix ('311' == '0') and passed 5 of 5 with it; full suite 219 passed with this fix alone (the range fix was set aside for FIX-008)",
+            "Added: serve's docstring documents that a joiner shares the starter's outcome (maintainer decision on finding 4)",
+            "Mutation-checked: removing the early lookup is killed (mutations/FIX-007.json); re-anchored TASK-017 to TASK-020 and re-pointed TASK-019's lookup mutation at the late lookup"
+        ],
         "commit": null,
         "verify": [
             "host-test",
             "mutation-checked"
         ],
+        "found_in": "REVIEW-003",
         "status": "to-be-tested",
-        "created": "2026-12-13"
+        "created": "2026-12-15"
+    },
+    {
+        "id": "FIX-008",
+        "category": "fix",
+        "priority": 30,
+        "cycle": "api",
+        "depends_on": "FIX-007",
+        "description": "Ignore Range positions longer than 18 digits instead of failing with a 500.",
+        "steps": [
+            "Add a 5000-digit Range case to the ignored-range test: it gives a 500",
+            "Cap both positions at 18 digits in _BYTE_RANGE",
+            "Mutation-check: restore the unbounded pattern and confirm the case fails",
+            "Commit the change with a scoped fix(chunks): ignore overlong range positions message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "found_in": "REVIEW-003",
+        "status": "todo",
+        "created": "2026-12-15"
+    },
+    {
+        "id": "FIX-009",
+        "category": "fix",
+        "priority": 31,
+        "cycle": "api",
+        "depends_on": "FIX-008",
+        "description": "On shutdown, let running generations finish (with a time limit) before the ElevenLabs client closes, so audio already paid for is cached.",
+        "steps": [
+            "Write tests: a generation still streaming at shutdown is stored once the lifespan ends; a generation that outlasts the limit is cancelled and the lifespan still ends",
+            "Add ChunkService.aclose(timeout) that waits for its tasks and cancels any left, and call it in the lifespan before eleven.aclose()",
+            "Mutation-check: skip the wait and confirm the test fails",
+            "Commit the change with a scoped fix(chunks): finish running generations before shutdown message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "found_in": "REVIEW-003",
+        "status": "todo",
+        "created": "2026-12-15"
+    },
+    {
+        "id": "REFACTOR-001",
+        "category": "refactor",
+        "priority": 32,
+        "cycle": "api",
+        "depends_on": "FIX-009",
+        "description": "Replace the six copies of 'build the app and an ASGI test client' in the API tests with one shared factory in conftest.py.",
+        "steps": [
+            "Add a factory fixture to conftest.py that builds the app with given settings, store and client, and an httpx client over it",
+            "Use it in every API test file; remove slow_app, failing_client and local_client",
+            "Run the full suite and every API mutation spec: all must still pass and be killed",
+            "Commit the change with a scoped refactor(tests): share one app-and-client factory message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test"
+        ],
+        "status": "todo",
+        "created": "2026-12-15"
     },
     {
         "id": "REVIEW-003",
         "category": "review",
-        "priority": 29,
+        "priority": 33,
         "cycle": "api",
-        "depends_on": "TASK-020",
+        "depends_on": [
+            "TASK-020",
+            "FIX-007",
+            "FIX-008",
+            "FIX-009",
+            "REFACTOR-001"
+        ],
         "description": "Review cycle 3 (api) with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
         "steps": [
             "Run the full backend checks: uv run ruff check, uv run ruff format --check, uv run pytest",
@@ -877,13 +979,13 @@
         "verify": [
             "review"
         ],
-        "status": "todo",
+        "status": "in-progress",
         "created": "2026-12-13"
     },
     {
         "id": "TASK-021",
         "category": "task",
-        "priority": 30,
+        "priority": 34,
         "cycle": "hardening",
         "depends_on": "REVIEW-003",
         "description": "Add GET /v1/me: validate the caller's key and return remaining credits and reset date, tolerating restricted keys.",
@@ -905,7 +1007,7 @@
     {
         "id": "TASK-022",
         "category": "task",
-        "priority": 31,
+        "priority": 35,
         "cycle": "hardening",
         "depends_on": "REVIEW-003",
         "description": "Add in-memory rate limits: document creation per client IP and misses per key hash, returning 429.",
@@ -927,7 +1029,7 @@
     {
         "id": "TASK-023",
         "category": "task",
-        "priority": 32,
+        "priority": 36,
         "cycle": "hardening",
         "depends_on": "REVIEW-003",
         "description": "Log ElevenLabs time-to-first-byte per miss and make sure raw API keys never appear in logs.",
@@ -949,7 +1051,7 @@
     {
         "id": "TASK-024",
         "category": "task",
-        "priority": 33,
+        "priority": 37,
         "cycle": "hardening",
         "depends_on": [
             "TASK-021",
@@ -973,7 +1075,7 @@
     {
         "id": "TASK-025",
         "category": "task",
-        "priority": 34,
+        "priority": 38,
         "cycle": "hardening",
         "depends_on": "TASK-024",
         "description": "Verify once against the real ElevenLabs API: a short chunk streams as playable MP3, replays as a hit, and neighbour-text billing is observed.",
@@ -995,7 +1097,7 @@
     {
         "id": "TASK-026",
         "category": "task",
-        "priority": 35,
+        "priority": 39,
         "cycle": "hardening",
         "depends_on": [
             "TASK-016",
@@ -1021,7 +1123,7 @@
     {
         "id": "REVIEW-004",
         "category": "review",
-        "priority": 36,
+        "priority": 40,
         "cycle": "hardening",
         "depends_on": [
             "TASK-025",

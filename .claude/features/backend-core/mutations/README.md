@@ -34,6 +34,7 @@ python3 -I .claude/scripts/mutate.py .claude/features/backend-core/mutations/TAS
 | TASK-018 chunk misses | `TASK-018.json` | 12 | Rewritten in TASK-019 when the miss path moved into `_generate`/`_listen`; "empty stream accepted" now lives in TASK-019.json. |
 | TASK-019 dedupe and cap | `TASK-019.json` | 10 | Two verdicts are HUNG, which counts as caught: "slot never released" (the slot test alone fails with a TimeoutError; tests making 3 or more misses wait forever) and "generation never finishes" (every reader waits forever). |
 | TASK-020 disconnect | `TASK-020.json` | 1 | A three-edit mutation: it ties the generation task to the response, so closing the response cancels it. |
+| FIX-007 finishing generation | `FIX-007.json` | 1 | From REVIEW-003. `running = self._in_flight.get(key)` now occurs twice in `chunks.py`; TASK-019's "in-flight lookup removed" targets the second (late) one, so check it after any `--update`. |
 
 Last full run: 2026-12-14, all 64 killed, against the code after REVIEW-001's fixes.
 

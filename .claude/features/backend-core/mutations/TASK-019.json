@@ -8,14 +8,14 @@
     {
       "name": "in-flight lookup removed",
       "file": "backend/app/chunks.py",
-      "line": 143,
+      "line": 152,
       "old": "running = self._in_flight.get(key)",
       "new": "running = None"
     },
     {
       "name": "joiner charged credits",
       "file": "backend/app/chunks.py",
-      "line": 145,
+      "line": 141,
       "old": "return await self._listen(running, credits=0)",
       "new": "return await self._listen(running, credits=len(spec.spoken_text))"
     },
@@ -29,14 +29,14 @@
     {
       "name": "slot never released",
       "file": "backend/app/chunks.py",
-      "line": 176,
+      "line": 185,
       "old": "async with self._upstream_slots:",
       "new": "if await self._upstream_slots.acquire():"
     },
     {
       "name": "finished generation stays in flight",
       "file": "backend/app/chunks.py",
-      "line": 189,
+      "line": 198,
       "old": "del self._in_flight[key]",
       "new": "pass"
     },
@@ -50,14 +50,14 @@
     {
       "name": "generation never finishes",
       "file": "backend/app/chunks.py",
-      "line": 182,
+      "line": 191,
       "old": "generation.finish()",
       "new": "pass"
     },
     {
       "name": "empty stream accepted",
       "file": "backend/app/chunks.py",
-      "line": 179,
+      "line": 188,
       "old": "if not generation.pieces:",
       "new": "if False:"
     },

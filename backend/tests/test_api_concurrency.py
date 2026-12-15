@@ -1,4 +1,5 @@
 import asyncio
+from collections.abc import AsyncIterable
 from pathlib import Path
 
 import httpx
@@ -7,7 +8,7 @@ from fastapi import FastAPI
 from app.config import Settings
 from app.eleven import FAKE_SPEECH, FakeElevenLabs, UpstreamError
 from app.main import create_app
-from app.store import DiskStore
+from app.store import ChunkSpec, DiskStore
 
 BRIAN = "nPczCjzI2devNBz1zQrb"
 KEY = {"X-ElevenLabs-Key": "sk_" + "0" * 48}
@@ -95,3 +96,45 @@ async def test_failed_generations_give_their_upstream_slot_back(tmp_path: Path) 
 
     assert response.status_code == 200
     assert response.content == AUDIO
+
+
+class SpecReadOutlastsGeneration(DiskStore):
+    """The second spec read returns only once the chunk's audio is stored: a slow network store
+    (R2) does the same when a generation ends during the read."""
+
+    def __init__(self, root: Path) -> None:
+        super().__init__(root)
+        self.first_read = asyncio.Event()
+        self.stored = asyncio.Event()
+
+    async def get_spec(self, key: str) -> ChunkSpec | None:
+        if self.first_read.is_set():
+            await self.stored.wait()
+            await asyncio.sleep(0.01)  # long enough for the generation to leave _in_flight
+        spec = await super().get_spec(key)
+        self.first_read.set()
+        return spec
+
+    async def write_audio(self, key: str, pieces: AsyncIterable[bytes]) -> None:
+        await super().write_audio(key, pieces)
+        self.stored.set()
+
+
+async def test_request_arriving_as_a_generation_finishes_does_not_pay_again(
+    tmp_path: Path,
+) -> None:
+    fake = FakeElevenLabs(piece_size=1024, delay=0.005)
+    store = SpecReadOutlastsGeneration(tmp_path)
+    api = create_app(Settings(store_dir=tmp_path), store, fake)
+    transport = httpx.ASGITransport(app=api, raise_app_exceptions=False)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        (chunk,) = await chunks_of(client, 1)
+        first = asyncio.create_task(client.get(chunk["url"], headers=KEY))
+        await store.first_read.wait()  # the first request has started its generation
+
+        second = await asyncio.wait_for(client.get(chunk["url"], headers=KEY), timeout=2)
+        await first
+
+    assert second.content == AUDIO
+    assert second.headers["x-readout-credits"] == "0"
+    assert fake.calls == 1

@@ -127,9 +127,18 @@ class ChunkService:
 
         Raises ChunkNotFound, KeyRequired or RangeNotSatisfiable, or an ElevenLabsError when a
         miss fails before its first byte. A failure after that ends the body stream instead.
+        A request that joins a running generation shares its outcome: if the starter's key is
+        refused (401, 402), the joiner gets that error too, and a retry starts afresh with its
+        own key.
         """
         if not _HASH.fullmatch(key):
             raise ChunkNotFound(key)
+        # Looked up before the store reads as well as after them: a generation that finishes
+        # while this request reads the store has left _in_flight but may not have been stored
+        # when audio_size looked, so only this first lookup catches it.
+        running = self._in_flight.get(key)
+        if running is not None and api_key is not None:
+            return await self._listen(running, credits=0)
         size = await self.store.audio_size(key)
         if size is not None:
             return self._hit(key, size, range_header)
@@ -138,8 +147,8 @@ class ChunkService:
             raise ChunkNotFound(key)
         if api_key is None:
             raise KeyRequired(key)
-        # Checked after the awaits above, with no await before _start, so two requests for the
-        # same chunk can't both start a generation.
+        # Checked again after the awaits above, with no await before _start, so two requests for
+        # the same chunk can't both start a generation.
         running = self._in_flight.get(key)
         if running is not None:
             return await self._listen(running, credits=0)

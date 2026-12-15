@@ -6,49 +6,49 @@
     {
       "name": "stored before the stream completes",
       "file": "backend/app/chunks.py",
-      "line": 178,
+      "line": 187,
       "old": "generation.add(piece)",
       "new": "generation.add(piece); await self.store.write_audio(key, _replay(generation.pieces))"
     },
     {
       "name": "pieces after the first not kept",
       "file": "backend/app/chunks.py",
-      "line": 181,
+      "line": 190,
       "old": "await self.store.write_audio(key, _replay(generation.pieces))",
       "new": "await self.store.write_audio(key, _replay(generation.pieces[:1]))"
     },
     {
       "name": "miss never stored",
       "file": "backend/app/chunks.py",
-      "line": 181,
+      "line": 190,
       "old": "await self.store.write_audio(key, _replay(generation.pieces))",
       "new": "pass"
     },
     {
       "name": "miss reported as a hit",
       "file": "backend/app/chunks.py",
-      "line": 196,
+      "line": 205,
       "old": "\"X-Readout-Cache\": \"miss\"",
       "new": "\"X-Readout-Cache\": \"hit\""
     },
     {
       "name": "miss reported as free",
       "file": "backend/app/chunks.py",
-      "line": 146,
+      "line": 155,
       "old": "credits=len(spec.spoken_text))",
       "new": "credits=0)"
     },
     {
       "name": "neighbours dropped before generating",
       "file": "backend/app/chunks.py",
-      "line": 177,
+      "line": 186,
       "old": "self.eleven.stream_speech(spec, api_key)",
       "new": "self.eleven.stream_speech(spec.model_copy(update={'previous_text': None}), api_key)"
     },
     {
       "name": "caller's key not used",
       "file": "backend/app/chunks.py",
-      "line": 177,
+      "line": 186,
       "old": "self.eleven.stream_speech(spec, api_key)",
       "new": "self.eleven.stream_speech(spec, 'sk_server')"
     },

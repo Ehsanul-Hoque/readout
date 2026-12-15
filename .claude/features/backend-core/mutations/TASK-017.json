@@ -6,70 +6,70 @@
     {
       "name": "miss served without a key",
       "file": "backend/app/chunks.py",
-      "line": 139,
+      "line": 148,
       "old": "if api_key is None:",
       "new": "if False:"
     },
     {
       "name": "unknown spec not refused",
       "file": "backend/app/chunks.py",
-      "line": 137,
+      "line": 146,
       "old": "if spec is None:",
       "new": "if False:"
     },
     {
       "name": "malformed hash reaches the store",
       "file": "backend/app/chunks.py",
-      "line": 131,
+      "line": 134,
       "old": "if not _HASH.fullmatch(key):",
       "new": "if False:"
     },
     {
       "name": "hits treated as misses",
       "file": "backend/app/chunks.py",
-      "line": 134,
+      "line": 143,
       "old": "if size is not None:",
       "new": "if False:"
     },
     {
       "name": "hit reported as a miss",
       "file": "backend/app/chunks.py",
-      "line": 154,
+      "line": 163,
       "old": "\"X-Readout-Cache\": \"hit\"",
       "new": "\"X-Readout-Cache\": \"miss\""
     },
     {
       "name": "hit charged credits",
       "file": "backend/app/chunks.py",
-      "line": 155,
+      "line": 164,
       "old": "\"X-Readout-Credits\": \"0\"",
       "new": "\"X-Readout-Credits\": \"1\""
     },
     {
       "name": "ranges not advertised",
       "file": "backend/app/chunks.py",
-      "line": 153,
+      "line": 162,
       "old": "\"Accept-Ranges\": \"bytes\"",
       "new": "\"Accept-Ranges\": \"none\""
     },
     {
       "name": "partial content sent as 200",
       "file": "backend/app/chunks.py",
-      "line": 159,
+      "line": 168,
       "old": "206 if span else 200",
       "new": "200"
     },
     {
       "name": "content-range end off by one",
       "file": "backend/app/chunks.py",
-      "line": 158,
+      "line": 167,
       "old": "{start}-{end - 1}/{size}",
       "new": "{start}-{end}/{size}"
     },
     {
       "name": "content-length is the full size",
       "file": "backend/app/chunks.py",
-      "line": 152,
+      "line": 161,
       "old": "\"Content-Length\": str(end - start)",
       "new": "\"Content-Length\": str(end)"
     },

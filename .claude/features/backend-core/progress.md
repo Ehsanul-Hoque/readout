@@ -329,3 +329,19 @@
   - shutdown doesn't cancel running generations;
   - the rare double generation when a whole generation finishes during another request's spec read;
   - a joiner still needs a key.
+
+## [2026-12-15 19:30] REVIEW-003 findings and FIX-007: join a finishing generation instead of paying again
+- REVIEW-003 verdict: PASS-WITH-FIXES. 0 P0, 1 P1, 1 P2, 4 P3. The report is `review-report-api.md`. CI passed on draft PR 3 before the review.
+- The maintainer's decisions on the open findings:
+  - P2 (shutdown cuts off generations already paid for): fix now, as FIX-009.
+  - P3 (duplicated test setup): REFACTOR-001.
+  - P3 (a joiner inherits the starter's 401 or 402): accept it and document it in `serve`'s docstring, which is part of FIX-007.
+  - P3 (Cloud Run request-based CPU throttles generation after a client disconnects): a note for the hosting feature's `docs/deploy.md`.
+  - Each fix is its own item and commit: FIX-007, FIX-008, FIX-009, REFACTOR-001.
+- FIX-007 (the reviewer's P1, fixed by the reviewer and verified by me):
+  - Root cause: my TASK-019 note understated known gap 2. A second payment doesn't need a generation to start and finish during another request's store reads; it only needs it to *finish* then. `audio_size` runs before the store write, then the generation leaves `_in_flight` during `get_spec`, and the late lookup finds nothing. With R2's roughly 100 ms reads, a request arriving near the end of a generation pays again.
+  - Fix: `serve` also looks up `_in_flight` before any await. A request with a key joins at 0 credits; a keyless one falls through to the store, and so to 401 or a hit. The late lookup stays, for generations that start during the reads.
+  - Test: `test_request_arriving_as_a_generation_finishes_does_not_pay_again`, with a `SpecReadOutlastsGeneration` store driven by events. I confirmed it fails without the fix (`'311' == '0'`). It passed 5 runs out of 5 with the fix.
+  - Mutation spec: 1 of 1 killed. TASK-017 to TASK-020 were re-anchored. TASK-019's "in-flight lookup removed" had drifted onto the new early lookup, because both lines read the same; it was re-pointed at the late one and is killed by the dedupe test.
+- Files modified: `backend/app/chunks.py`, `backend/tests/test_api_concurrency.py`, `mutations/FIX-007.json` (new), and the TASK-017 to TASK-020 specs, `mutations/README.md`, `kanban.json` (FIX-007 to FIX-009 and REFACTOR-001 added; priorities from REVIEW-003 on shifted by 4).
+- For the hosting feature: on Cloud Run, use instance-based CPU allocation (CPU always allocated), or accept that generation continuing after a client disconnects is throttled. Put this in `docs/deploy.md`.
