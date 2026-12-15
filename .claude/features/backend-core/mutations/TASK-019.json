@@ -64,14 +64,14 @@
     {
       "name": "fake peak not recorded",
       "file": "backend/app/eleven.py",
-      "line": 95,
+      "line": 98,
       "old": "self.peak = max(self.peak, self.active)",
       "new": "pass"
     },
     {
       "name": "fake active never drops",
       "file": "backend/app/eleven.py",
-      "line": 106,
+      "line": 109,
       "old": "self.active -= 1",
       "new": "pass"
     }

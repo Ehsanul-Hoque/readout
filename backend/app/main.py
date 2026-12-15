@@ -23,6 +23,7 @@ from app.eleven import (
     InvalidKey,
     OutOfCredits,
     RateLimited,
+    Subscription,
 )
 from app.keys import caller_key, required_key
 from app.store import AudioStore, DiskStore
@@ -35,7 +36,15 @@ _UPSTREAM_ERRORS: dict[type[ElevenLabsError], tuple[int, str]] = {
     OutOfCredits: (402, "The ElevenLabs account is out of credits."),
     RateLimited: (429, "ElevenLabs is rate-limiting this key; try again shortly."),
 }
-_UPSTREAM_FAILED = (502, "ElevenLabs couldn't generate this chunk; try again.")
+_UPSTREAM_FAILED = (502, "ElevenLabs couldn't complete the request; try again.")
+
+
+def _upstream_error(error: ElevenLabsError) -> HTTPException:
+    status, message = next(
+        (reply for kind, reply in _UPSTREAM_ERRORS.items() if isinstance(error, kind)),
+        _UPSTREAM_FAILED,
+    )
+    return HTTPException(status, message)
 
 
 def create_app(
@@ -95,11 +104,7 @@ def create_app(
                 401, "Not cached yet: send your ElevenLabs API key in the X-ElevenLabs-Key header."
             ) from error
         except ElevenLabsError as error:
-            status, message = next(
-                (reply for kind, reply in _UPSTREAM_ERRORS.items() if isinstance(error, kind)),
-                _UPSTREAM_FAILED,
-            )
-            raise HTTPException(status, message) from error
+            raise _upstream_error(error) from error
         except RangeNotSatisfiable as error:
             raise HTTPException(
                 416, str(error), headers={"Content-Range": f"bytes */{error.size}"}
@@ -107,6 +112,15 @@ def create_app(
         return StreamingResponse(
             audio.body, status_code=audio.status, headers=audio.headers, media_type="audio/mpeg"
         )
+
+    @api.get("/v1/me")
+    async def me(key: Annotated[str, Depends(required_key)]) -> Subscription:
+        """Check the caller's key and report its credits. A restricted key, allowed to speak
+        but not to read the account, is valid with the credits unknown."""
+        try:
+            return await eleven.subscription(key)
+        except ElevenLabsError as error:
+            raise _upstream_error(error) from error
 
     return api
 

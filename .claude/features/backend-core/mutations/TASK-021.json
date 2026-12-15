@@ -1,0 +1,35 @@
+{
+  "tests": [
+    "tests/test_api_me.py"
+  ],
+  "mutations": [
+    {
+      "name": "/me needs no key",
+      "file": "backend/app/main.py",
+      "line": 117,
+      "old": "Depends(required_key)]",
+      "new": "Depends(caller_key)] = 'sk_server_side_key_0000'"
+    },
+    {
+      "name": "upstream errors not mapped on /me",
+      "file": "backend/app/main.py",
+      "line": 122,
+      "old": "except ElevenLabsError as error:",
+      "new": "except ZeroDivisionError as error:"
+    },
+    {
+      "name": "subscription not consulted",
+      "file": "backend/app/main.py",
+      "line": 121,
+      "old": "return await eleven.subscription(key)",
+      "new": "return Subscription(valid=True, remaining_credits=None, resets_at=None)"
+    },
+    {
+      "name": "fake restricted keys see the account",
+      "file": "backend/app/eleven.py",
+      "line": 114,
+      "old": "if key in self.restricted_keys:",
+      "new": "if False:"
+    }
+  ]
+}

@@ -378,3 +378,17 @@
 - Tests import the `BuildApp` type from `conftest`. ruff's isort sorts it among the third-party imports; that's left as it is.
 - Checks: 222 passed, ruff clean. Every API mutation spec (TASK-015 to TASK-020, FIX-007 to FIX-009) has the same results as before the refactor.
 - Files modified: `backend/tests/conftest.py`, `test_api_concurrency.py`, `test_api_misses.py`, `test_api_documents.py`, `test_api_disconnect.py`, `test_api_shutdown.py`. 128 lines added, 143 removed.
+
+## [2026-12-16 10:00] TASK-021: GET /v1/me checks the key and reports credits
+- What changed:
+  - New branch `backend-core/hardening`, created from `main` after PR 3 was merged (`dd38bf8`).
+  - `GET /v1/me` needs a key (`required_key`: the header, or the local fallback). It returns `eleven.subscription(key)` as `{valid, remaining_credits, resets_at}`.
+  - A restricted key (the client maps `insufficient_permissions` to it) comes back as `valid: true` with credits and reset date set to `null`.
+  - ElevenLabs errors map as for chunks: 401, 402, 429, else 502.
+  - The mapping is now one helper in `main.py`, `_upstream_error(error) -> HTTPException`, used by the chunk route and `/me`.
+  - The fallback message is now "ElevenLabs couldn't complete the request; try again." It used to say "generate this chunk", which no longer fits `/me`.
+  - `FakeElevenLabs` gained `restricted_keys`, mirroring what `HttpElevenLabs` returns for a restricted key.
+- Tests: `tests/test_api_me.py`, 4 cases (valid key, rejected key with no key leaking into the error, restricted key, missing header). All 4 failed on assertions against the stub. 226 in total.
+- Mutation results: TASK-021 4 of 4 killed. TASK-018's "upstream message passed on" anchor moved into the helper and was re-pointed. Every other spec was re-anchored and is still fully killed.
+- Checked by hand under uvicorn: with a key, `/v1/me` returns the fake's 10,000 credits; without one, 401.
+- Notes for next developer: TASK-022's rate limits apply to `POST /v1/documents` (per IP) and to misses (per key hash). `/me` is not rate-limited by the plan; the reviewer may want it.

@@ -59,7 +59,8 @@ class FakeElevenLabs:
     """Plays a bundled one-second MP3 instead of calling ElevenLabs: no network, no credits.
 
     The default client in development and tests. Knobs let tests make it slow, fail at a
-    chosen piece (0 = before the first byte), or reject particular keys. `calls` counts
+    chosen piece (0 = before the first byte), reject particular keys, or treat keys as restricted
+    (allowed to speak but not to read the account). `calls` counts
     generations so tests can prove a chunk was generated exactly once, `requests` keeps each
     generation's spec and key, `peak` is the most generations that ever streamed at once, and
     `closed` shows that aclose ran.
@@ -73,6 +74,7 @@ class FakeElevenLabs:
         fail_after: int | None = None,
         error: ElevenLabsError | None = None,
         invalid_keys: frozenset[str] = frozenset(),
+        restricted_keys: frozenset[str] = frozenset(),
     ) -> None:
         self.audio = FAKE_SPEECH.read_bytes() if audio is None else audio
         self.piece_size = piece_size
@@ -80,6 +82,7 @@ class FakeElevenLabs:
         self.fail_after = fail_after
         self.error = error or UpstreamError("fake failure")
         self.invalid_keys = invalid_keys
+        self.restricted_keys = restricted_keys
         self.calls = 0
         self.requests: list[tuple[ChunkSpec, str]] = []
         self.active = 0  # generations streaming right now
@@ -108,6 +111,8 @@ class FakeElevenLabs:
     async def subscription(self, key: str) -> Subscription:
         if key in self.invalid_keys:
             raise InvalidKey("invalid API key")
+        if key in self.restricted_keys:
+            return Subscription(valid=True, remaining_credits=None, resets_at=None)
         return Subscription(
             valid=True, remaining_credits=10_000, resets_at=datetime(2027, 1, 1, tzinfo=UTC)
         )

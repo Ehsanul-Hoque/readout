@@ -1017,13 +1017,19 @@
             "Implement the route using the client's subscription call",
             "Commit the change with a scoped feat(api): add key check and credit balance endpoint message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Created branch backend-core/hardening from main after PR 3 merged",
+            "Added restricted_keys to FakeElevenLabs (mirrors HttpElevenLabs) and stubbed /v1/me returning valid false; wrote 4 tests, all RED on assertions",
+            "Implemented /v1/me with required_key and eleven.subscription; extracted the shared _upstream_error helper used by the chunk route and /me (the fallback message now fits both)",
+            "Mutation-checked: 4 of 4 killed (mutations/TASK-021.json); re-pointed TASK-018's message mutation at the helper; re-anchored the other specs",
+            "Served with uvicorn: a key shows 10,000 credits, a missing key gives 401"
+        ],
         "commit": null,
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-13"
     },
     {

@@ -55,37 +55,37 @@
     {
       "name": "rejected key not 401",
       "file": "backend/app/main.py",
-      "line": 34,
+      "line": 35,
       "old": "InvalidKey: (401,",
       "new": "InvalidKey: (403,"
     },
     {
       "name": "no credits not 402",
       "file": "backend/app/main.py",
-      "line": 35,
+      "line": 36,
       "old": "OutOfCredits: (402,",
       "new": "OutOfCredits: (502,"
     },
     {
       "name": "rate limit not 429",
       "file": "backend/app/main.py",
-      "line": 36,
+      "line": 37,
       "old": "RateLimited: (429,",
       "new": "RateLimited: (503,"
     },
     {
       "name": "every upstream error a 502",
       "file": "backend/app/main.py",
-      "line": 99,
+      "line": 44,
       "old": "(reply for kind, reply in _UPSTREAM_ERRORS.items() if isinstance(error, kind))",
       "new": "(reply for kind, reply in _UPSTREAM_ERRORS.items() if False)"
     },
     {
       "name": "upstream message passed on",
       "file": "backend/app/main.py",
-      "line": 102,
-      "old": "raise HTTPException(status, message) from error",
-      "new": "raise HTTPException(status, str(error) + ' sk_777777777777777777777777777777777777777777777777') from error"
+      "line": 47,
+      "old": "return HTTPException(status, message)",
+      "new": "return HTTPException(status, str(error) + ' sk_777777777777777777777777777777777777777777777777')"
     }
   ]
 }
