@@ -6,7 +6,7 @@
     {
       "name": "non-object body not guarded",
       "file": "backend/app/eleven.py",
-      "line": 200,
+      "line": 202,
       "old": "detail = body.get(\"detail\") if isinstance(body, dict) else None",
       "new": "detail = body.get(\"detail\")"
     }

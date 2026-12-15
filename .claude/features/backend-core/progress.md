@@ -352,3 +352,18 @@
 - Test: a 5000-digit case in `test_range_that_cannot_be_read_serves_the_whole_audio`. Re-applied separately from FIX-007, it failed first (`500 == 200`), then passed with the fix. 220 tests pass.
 - Mutation spec `FIX-008.json`: 1 of 1 killed. FIX-007 and TASK-017 to TASK-020 were re-anchored and are all still killed. TASK-019's lookup mutation stays on the late lookup.
 - Files modified: `backend/app/chunks.py`, `backend/tests/test_api_chunks.py`, `mutations/FIX-008.json` (new), re-anchored specs, `mutations/README.md`.
+
+## [2026-12-15 20:30] FIX-009: running generations finish before shutdown
+- Root cause (REVIEW-003, P2): the lifespan closed the ElevenLabs client while generations could still be streaming, for example one left running by a disconnected client. They failed and weren't cached, although ElevenLabs had already charged for them.
+- What changed:
+  - `ChunkService.aclose(grace_seconds=SHUTDOWN_GRACE_SECONDS)` waits for the service's generation tasks with `asyncio.wait`. It cancels any still running after the grace period and gathers them.
+  - `SHUTDOWN_GRACE_SECONDS = 8.0`, because Cloud Run allows 10 s between SIGTERM and SIGKILL.
+  - The lifespan calls `chunks.aclose()` before `eleven.aclose()`. `create_app` now builds the `ChunkService` before the lifespan and exposes it as `app.state.chunks`.
+  - The parameter is `grace_seconds`, not `timeout`. ruff's ASYNC109 flags async functions that take a `timeout`, and this value is a grace period that cancels whatever is left rather than raising.
+  - `FakeElevenLabs` now raises `UpstreamError("client closed")` when it is asked for a piece after `aclose`, like a closed httpx client. That makes the shutdown order observable in tests.
+- Tests, in `tests/test_api_shutdown.py`:
+  - A generation still streaming when the lifespan ends is stored, and the client is closed afterwards.
+  - With a 50 ms grace period, a slow generation is cancelled: nothing is stored, `fake.active` drops to 0, and `aclose` returns in under a second.
+  - RED failed on assertions, after the first test was changed to check `audio_size` before reading.
+- Mutation spec `FIX-009.json`: 4 of 4 killed. The mutations: no wait, no cancel, the service not closed, and the client closed before the service. Twelve older specs were re-anchored and are all still killed. TASK-019's lookup mutation stays on the late lookup.
+- Files modified: `backend/app/chunks.py`, `backend/app/main.py`, `backend/app/eleven.py`, `backend/tests/test_api_shutdown.py` (new), `mutations/FIX-009.json` (new), re-anchored specs, `mutations/README.md`.

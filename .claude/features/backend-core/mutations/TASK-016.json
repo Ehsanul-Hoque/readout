@@ -76,21 +76,21 @@
     {
       "name": "too long reported as a bad request",
       "file": "backend/app/main.py",
-      "line": 76,
+      "line": 79,
       "old": "raise HTTPException(413, str(error)) from error",
       "new": "raise HTTPException(400, str(error)) from error"
     },
     {
       "name": "empty text not mapped",
       "file": "backend/app/main.py",
-      "line": 78,
+      "line": 81,
       "old": "raise HTTPException(400, str(error)) from error",
       "new": "raise"
     },
     {
       "name": "key not required",
       "file": "backend/app/main.py",
-      "line": 69,
+      "line": 72,
       "old": "dependencies=[Depends(required_key)]",
       "new": "dependencies=[]"
     },
@@ -125,7 +125,7 @@
     {
       "name": "posting pre-generates the first chunk",
       "file": "backend/app/main.py",
-      "line": 74,
+      "line": 77,
       "old": "return await build_manifest(body, store)",
       "new": "manifest = await build_manifest(body, store); _ = [p async for p in eleven.stream_speech(await store.get_spec(manifest.chunks[0].hash), 'k')]; return manifest"
     }

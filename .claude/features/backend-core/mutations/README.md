@@ -36,6 +36,7 @@ python3 -I .claude/scripts/mutate.py .claude/features/backend-core/mutations/TAS
 | TASK-020 disconnect | `TASK-020.json` | 1 | A three-edit mutation: it ties the generation task to the response, so closing the response cancels it. |
 | FIX-007 finishing generation | `FIX-007.json` | 1 | From REVIEW-003. `running = self._in_flight.get(key)` now occurs twice in `chunks.py`; TASK-019's "in-flight lookup removed" targets the second (late) one, so check it after any `--update`. |
 | FIX-008 overlong range | `FIX-008.json` | 1 | From REVIEW-003. |
+| FIX-009 shutdown | `FIX-009.json` | 4 | From REVIEW-003. "Client closed before the service" is a two-line anchor that swaps the lifespan's order. |
 
 Last full run: 2026-12-14, all 64 killed, against the code after REVIEW-001's fixes.
 

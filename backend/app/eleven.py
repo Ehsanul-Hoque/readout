@@ -97,6 +97,8 @@ class FakeElevenLabs:
             for n, start in enumerate(range(0, len(self.audio), self.piece_size)):
                 if n == self.fail_after:
                     raise self.error
+                if self.closed:  # like a real client after aclose
+                    raise UpstreamError("client closed")
                 if self.delay:
                     await asyncio.sleep(self.delay)
                 yield self.audio[start : start + self.piece_size]

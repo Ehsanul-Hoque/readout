@@ -904,13 +904,13 @@
             "Re-applied the 5000-digit test case first: RED (500 == 200); then the 18-digit cap: 220 passed",
             "Mutation-checked: restoring the unbounded pattern is killed (mutations/FIX-008.json); re-anchored FIX-007 and TASK-017 to TASK-020"
         ],
-        "commit": null,
+        "commit": "2d4509b",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
         "found_in": "REVIEW-003",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-15"
     },
     {
@@ -926,14 +926,20 @@
             "Mutation-check: skip the wait and confirm the test fails",
             "Commit the change with a scoped fix(chunks): finish running generations before shutdown message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Stubbed ChunkService.aclose as a no-op, exposed the service as app.state.chunks, and made FakeElevenLabs refuse pieces after aclose (like a closed httpx client)",
+            "Wrote tests: a generation still streaming at shutdown is stored and the client is closed after it; with a 50 ms grace a slow generation is cancelled and aclose returns. RED on assertions",
+            "Implemented aclose with asyncio.wait, then cancel and gather the rest; SHUTDOWN_GRACE_SECONDS = 8 (Cloud Run allows 10); the lifespan closes the service before the client",
+            "Amended: the parameter is named grace_seconds, because ruff's ASYNC109 flags 'timeout' on async functions",
+            "Mutation-checked: 4 of 4 killed (mutations/FIX-009.json); re-anchored twelve specs, all killed"
+        ],
         "commit": null,
         "verify": [
             "host-test",
             "mutation-checked"
         ],
         "found_in": "REVIEW-003",
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-15"
     },
     {

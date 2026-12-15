@@ -70,6 +70,8 @@ def requested_span(range_header: str | None, size: int) -> tuple[int, int] | Non
 # capping here too keeps a small server's memory and connections bounded. The cap is global,
 # across all callers' keys.
 MAX_UPSTREAM = 2
+# Cloud Run allows 10 s between SIGTERM and SIGKILL; generations get most of it to finish.
+SHUTDOWN_GRACE_SECONDS = 8.0
 
 
 class _Generation:
@@ -154,6 +156,16 @@ class ChunkService:
         if running is not None:
             return await self._listen(running, credits=0)
         return await self._listen(self._start(key, spec, api_key), credits=len(spec.spoken_text))
+
+    async def aclose(self, grace_seconds: float = SHUTDOWN_GRACE_SECONDS) -> None:
+        """Wait for running generations, whose credits are already spent, so their audio is
+        stored; cancel any still running after `grace_seconds`."""
+        if not self._tasks:
+            return
+        _, unfinished = await asyncio.wait(set(self._tasks), timeout=grace_seconds)
+        for task in unfinished:
+            task.cancel()
+        await asyncio.gather(*unfinished, return_exceptions=True)
 
     def _hit(self, key: str, size: int, range_header: str | None) -> ChunkAudio:
         span = requested_span(range_header, size)

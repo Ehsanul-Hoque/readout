@@ -47,16 +47,19 @@ def create_app(
     store = store or DiskStore(settings.store_dir)
     eleven = eleven or (FakeElevenLabs() if settings.elevenlabs_fake else HttpElevenLabs())
 
+    chunks = ChunkService(store, eleven)
+
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         yield
+        await chunks.aclose()  # before the client: running generations still need it
         await eleven.aclose()
 
     api = FastAPI(title="Readout", lifespan=lifespan)
     api.state.settings = settings
     api.state.store = store
     api.state.eleven = eleven
-    chunks = ChunkService(store, eleven)
+    api.state.chunks = chunks
 
     @api.get("/healthz")
     async def healthz() -> dict[str, str]:
