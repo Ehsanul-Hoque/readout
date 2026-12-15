@@ -40,7 +40,8 @@ class ChunkAudio:
 # Chunk hashes are 16 lowercase hex digits (see store.chunk_key); anything else can't exist.
 _HASH = re.compile(r"[0-9a-f]{16}")
 # One "bytes=first-last" range; either side may be empty ("100-" to the end, "-50" the last 50).
-_BYTE_RANGE = re.compile(r"bytes=(\d*)-(\d*)")
+# Positions are capped at 18 digits, far past any chunk, so int() never sees a hostile number.
+_BYTE_RANGE = re.compile(r"bytes=(\d{0,18})-(\d{0,18})")
 
 
 def requested_span(range_header: str | None, size: int) -> tuple[int, int] | None:

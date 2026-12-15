@@ -877,13 +877,13 @@
             "Added: serve's docstring documents that a joiner shares the starter's outcome (maintainer decision on finding 4)",
             "Mutation-checked: removing the early lookup is killed (mutations/FIX-007.json); re-anchored TASK-017 to TASK-020 and re-pointed TASK-019's lookup mutation at the late lookup"
         ],
-        "commit": null,
+        "commit": "183adbf",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
         "found_in": "REVIEW-003",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-15"
     },
     {
@@ -899,14 +899,18 @@
             "Mutation-check: restore the unbounded pattern and confirm the case fails",
             "Commit the change with a scoped fix(chunks): ignore overlong range positions message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Fix written by the readout-code-reviewer agent during REVIEW-003; set aside while FIX-007 was committed, then re-applied",
+            "Re-applied the 5000-digit test case first: RED (500 == 200); then the 18-digit cap: 220 passed",
+            "Mutation-checked: restoring the unbounded pattern is killed (mutations/FIX-008.json); re-anchored FIX-007 and TASK-017 to TASK-020"
+        ],
         "commit": null,
         "verify": [
             "host-test",
             "mutation-checked"
         ],
         "found_in": "REVIEW-003",
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-15"
     },
     {

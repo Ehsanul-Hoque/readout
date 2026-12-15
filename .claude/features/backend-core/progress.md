@@ -345,3 +345,10 @@
   - Mutation spec: 1 of 1 killed. TASK-017 to TASK-020 were re-anchored. TASK-019's "in-flight lookup removed" had drifted onto the new early lookup, because both lines read the same; it was re-pointed at the late one and is killed by the dedupe test.
 - Files modified: `backend/app/chunks.py`, `backend/tests/test_api_concurrency.py`, `mutations/FIX-007.json` (new), and the TASK-017 to TASK-020 specs, `mutations/README.md`, `kanban.json` (FIX-007 to FIX-009 and REFACTOR-001 added; priorities from REVIEW-003 on shifted by 4).
 - For the hosting feature: on Cloud Run, use instance-based CPU allocation (CPU always allocated), or accept that generation continuing after a client disconnects is throttled. Put this in `docs/deploy.md`.
+
+## [2026-12-15 19:50] FIX-008: overlong Range positions are ignored, not a 500
+- Root cause: `_BYTE_RANGE` accepted any number of digits. Python's `int()` refuses strings over 4300 digits (`ValueError`), so `Range: bytes=<5000 digits>-` gave a 500.
+- Fix (the reviewer's, verified by me): both positions are capped at 18 digits. A longer header no longer matches, so it's ignored per RFC 9110, and the reply is 200 with the whole audio.
+- Test: a 5000-digit case in `test_range_that_cannot_be_read_serves_the_whole_audio`. Re-applied separately from FIX-007, it failed first (`500 == 200`), then passed with the fix. 220 tests pass.
+- Mutation spec `FIX-008.json`: 1 of 1 killed. FIX-007 and TASK-017 to TASK-020 were re-anchored and are all still killed. TASK-019's lookup mutation stays on the late lookup.
+- Files modified: `backend/app/chunks.py`, `backend/tests/test_api_chunks.py`, `mutations/FIX-008.json` (new), re-anchored specs, `mutations/README.md`.

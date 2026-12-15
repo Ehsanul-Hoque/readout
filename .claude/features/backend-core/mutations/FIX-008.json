@@ -1,0 +1,14 @@
+{
+  "tests": [
+    "tests/test_api_chunks.py"
+  ],
+  "mutations": [
+    {
+      "name": "range positions unbounded",
+      "file": "backend/app/chunks.py",
+      "line": 44,
+      "old": "r\"bytes=(\\d{0,18})-(\\d{0,18})\"",
+      "new": "r\"bytes=(\\d*)-(\\d*)\""
+    }
+  ]
+}

@@ -81,7 +81,15 @@ async def test_range_outside_the_audio_is_not_satisfiable(
 
 
 @pytest.mark.parametrize(
-    "range_header", ["lines=1-2", "bytes=a-b", "bytes=0-1,5-6", "bytes=-", "bytes=30-20"]
+    "range_header",
+    [
+        "lines=1-2",
+        "bytes=a-b",
+        "bytes=0-1,5-6",
+        "bytes=-",
+        "bytes=30-20",
+        "bytes=" + "9" * 5000 + "-",  # more digits than int() accepts
+    ],
 )
 async def test_range_that_cannot_be_read_serves_the_whole_audio(
     client: httpx.AsyncClient, api: FastAPI, range_header: str
