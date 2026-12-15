@@ -687,12 +687,20 @@
             "Add the shared test fixture (app with fake client and DiskStore on tmp_path)",
             "Commit the change with a scoped feat(api): add app factory, health and voices message"
         ],
-        "actual_steps": [],
-        "commit": null,
+        "actual_steps": [
+            "Created branch backend-core/api from main after PR 2 merged",
+            "Stubbed create_app and an empty VOICES, then wrote 7 tests in test_api_basics.py; all failed on assertions (a closed flag and aclose were added to FakeElevenLabs first, so the shutdown test could fail on an assertion rather than an AttributeError)",
+            "Implemented create_app(settings, store, eleven) with defaults built from settings, a lifespan that awaits eleven.aclose(), /healthz, /v1/voices and app/voices.py; module-level app for uvicorn",
+            "Added: aclose() on the ElevenLabsClient protocol (the factory owns the client and closes it on shutdown)",
+            "Added tests/conftest.py with the fake, api and client fixtures",
+            "Added: mutation spec TASK-015.json, 8 of 8 killed, although verify is host-test only; re-anchored four eleven.py specs",
+            "Served with uvicorn and curled both routes"
+        ],
+        "commit": "68e40fe",
         "verify": [
             "host-test"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-13"
     },
     {
@@ -712,13 +720,22 @@
             "Mutation-check: count cached chunks in the estimate and confirm a test fails",
             "Commit the change with a scoped feat(api): add document manifest endpoint message"
         ],
-        "actual_steps": [],
-        "commit": null,
+        "actual_steps": [
+            "Stubbed documents.py (models and an empty build_manifest) and the route, then wrote tests in slices: manifest shape, stored specs and no spending; cached chunks; errors",
+            "Implemented build_manifest: prepare_document in a worker thread, one ChunkSpec per chunk, specs stored and audio sizes checked with asyncio.gather, estimate over uncached spoken chars",
+            "Added: MODEL_ID and VOICE_SETTINGS in voices.py (portfolio values; speed excluded)",
+            "Added: app/keys.py with caller_key (header, else local fallback; malformed header gives 401, never the fallback) and required_key; key shape check only, no upstream call",
+            "Added: the test client now uses raise_app_exceptions=False so unhandled errors are 500s and RED fails on assertions",
+            "Amended: the variant is always rules for now; the install_id field is left to TASK-026",
+            "Mutation-checked: 18 of 18 killed after adding a spoken-text credit test (the chars-from-source mutation survived first); re-anchored TASK-015.json",
+            "Served with uvicorn: POST returned the manifest, keyless POST returned 401"
+        ],
+        "commit": "2c1eb53",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-13"
     },
     {
@@ -734,13 +751,19 @@
             "Mutation-check: drop the key check on a miss and confirm a test fails",
             "Commit the change with a scoped feat(chunks): serve cached chunk audio with range support message"
         ],
-        "actual_steps": [],
-        "commit": null,
+        "actual_steps": [
+            "Stubbed ChunkService.serve (an empty 200) and the route, then tested in two slices: hits and ranges; unknown and malformed hashes plus the keyless miss",
+            "Implemented ChunkService.serve with typed errors that the route maps to 404, 401 and 416, and requested_span for single byte ranges per RFC 9110",
+            "Added: a malformed hash is a 404 before the store (otherwise a 500); invalid, malformed and multi-range headers serve the whole audio; a miss with a key raises NotImplementedError until TASK-018",
+            "Mutation-checked: 18 of 18 killed, including the planned miss-without-key mutation, after adding a long-suffix range case; re-anchored TASK-015 and TASK-016 specs",
+            "Served with uvicorn: keyless miss 401, hit 200 with the same bytes, Range 206, unknown 404"
+        ],
+        "commit": "642a1ae",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-13"
     },
     {
@@ -759,13 +782,21 @@
             "Mutation-check: commit before the stream completes and confirm the mid-stream failure test fails",
             "Commit the change with a scoped feat(chunks): stream and cache fresh chunk audio message"
         ],
-        "actual_steps": [],
-        "commit": null,
+        "actual_steps": [
+            "Added a requests list to FakeElevenLabs so tests can see each generation's spec and key",
+            "Wrote tests in two slices: miss then hit, spec and key passed upstream, local fallback key; failures before the first byte (401, 402, 429, 502), a key rejected upstream, mid-stream failure, empty stream",
+            "Implemented ChunkService._miss (await the first piece, so pre-stream errors become JSON errors) and _tee (yield each piece, store the buffered list only after the stream ends); the route maps ElevenLabsError by isinstance with fixed messages",
+            "Amended: buffer in memory and write once complete, instead of a queue-fed write_audio (simpler; memory bounded by the 800-char chunk cap and the TASK-019 semaphore)",
+            "Added: an empty upstream stream is a 502",
+            "Mutation-checked: 13 of 13 killed, including the planned store-before-complete mutation; fixed a spec line that pointed at the other 'if not first:'; re-anchored seven older specs",
+            "Served with uvicorn and the fake: chunked miss, then a hit with the same bytes"
+        ],
+        "commit": "46eef60",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-13"
     },
     {
@@ -781,13 +812,22 @@
             "Mutation-check: remove the in-flight lookup and confirm the dedupe test fails",
             "Commit the change with a scoped feat(chunks): dedupe concurrent misses and cap upstream calls message"
         ],
-        "actual_steps": [],
-        "commit": null,
+        "actual_steps": [
+            "Added active and peak counters to FakeElevenLabs, with a test",
+            "Wrote tests: two concurrent misses share one generation (one paid, one at 0 credits); three misses never exceed 2 upstream streams; failed generations release their slot. Dedupe and cap failed on assertions; slot release passed (no semaphore yet)",
+            "Implemented _Generation (pieces plus an Event, readable from the start by any number of readers), _in_flight, background _generate tasks held by the service, and Semaphore(MAX_UPSTREAM=2); _listen awaits the first piece so pre-stream errors stay JSON",
+            "Checked the ElevenLabs docs: the free plan runs 2 concurrent multilingual_v2 requests and queues the rest",
+            "Simplified serve to a single in-flight lookup after the store reads",
+            "Added: a late-join test after the 'late joiner skips earlier pieces' mutation survived; wait_for timeouts in the slot test",
+            "Mutation-checked: 8 killed and 2 HUNG (counted as caught); rewrote TASK-018.json for the new miss path (12 of 12); re-anchored seven specs",
+            "Served with uvicorn: two simultaneous misses gave one generation (12 and 0 credits), then a hit"
+        ],
+        "commit": "644de0d",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-13"
     },
     {
@@ -803,21 +843,143 @@
             "Mutation-check: tie generation to the response lifetime and confirm the test fails",
             "Commit the change with a scoped feat(chunks): finish and cache generation after client disconnect message"
         ],
-        "actual_steps": [],
-        "commit": null,
+        "actual_steps": [
+            "Wrote the disconnect test over raw ASGI (read the first piece, then http.disconnect), because httpx's ASGITransport reads whole responses; it asserts a partial body, then a later hit with the full asset and one generation",
+            "Dropped: no production change was needed; TASK-019 already runs generation as a task owned by the service",
+            "Mutation-checked: the planned 'tie generation to the response lifetime' mutation, as a three-edit mutation, is killed (1 of 1)",
+            "Not checked by hand: the default fake finishes before curl could disconnect"
+        ],
+        "commit": "3d91c68",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-13"
+    },
+    {
+        "id": "FIX-007",
+        "category": "fix",
+        "priority": 29,
+        "cycle": "api",
+        "depends_on": null,
+        "description": "Make a request that arrives while a generation is finishing join it instead of paying for a second generation.",
+        "steps": [
+            "Reproduce with a store whose spec read outlasts the generation: the second request pays again",
+            "Look up _in_flight before the store reads too (join at 0 credits when a key is sent); keep the lookup after them",
+            "Document in serve that a joiner shares the starter's outcome, including a pre-stream 401 or 402",
+            "Mutation-check: remove the early lookup and confirm the test fails",
+            "Commit the change with a scoped fix(chunks): join a finishing generation instead of paying again message"
+        ],
+        "actual_steps": [
+            "Fix written by the readout-code-reviewer agent during REVIEW-003 (reproduced first with a 100 ms spec read: two generations, both charged)",
+            "Checked by me: the new test fails without the fix ('311' == '0') and passed 5 of 5 with it; full suite 219 passed with this fix alone (the range fix was set aside for FIX-008)",
+            "Added: serve's docstring documents that a joiner shares the starter's outcome (maintainer decision on finding 4)",
+            "Mutation-checked: removing the early lookup is killed (mutations/FIX-007.json); re-anchored TASK-017 to TASK-020 and re-pointed TASK-019's lookup mutation at the late lookup"
+        ],
+        "commit": "183adbf",
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "found_in": "REVIEW-003",
+        "status": "done",
+        "created": "2026-12-15"
+    },
+    {
+        "id": "FIX-008",
+        "category": "fix",
+        "priority": 30,
+        "cycle": "api",
+        "depends_on": "FIX-007",
+        "description": "Ignore Range positions longer than 18 digits instead of failing with a 500.",
+        "steps": [
+            "Add a 5000-digit Range case to the ignored-range test: it gives a 500",
+            "Cap both positions at 18 digits in _BYTE_RANGE",
+            "Mutation-check: restore the unbounded pattern and confirm the case fails",
+            "Commit the change with a scoped fix(chunks): ignore overlong range positions message"
+        ],
+        "actual_steps": [
+            "Fix written by the readout-code-reviewer agent during REVIEW-003; set aside while FIX-007 was committed, then re-applied",
+            "Re-applied the 5000-digit test case first: RED (500 == 200); then the 18-digit cap: 220 passed",
+            "Mutation-checked: restoring the unbounded pattern is killed (mutations/FIX-008.json); re-anchored FIX-007 and TASK-017 to TASK-020"
+        ],
+        "commit": "2d4509b",
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "found_in": "REVIEW-003",
+        "status": "done",
+        "created": "2026-12-15"
+    },
+    {
+        "id": "FIX-009",
+        "category": "fix",
+        "priority": 31,
+        "cycle": "api",
+        "depends_on": "FIX-008",
+        "description": "On shutdown, let running generations finish (with a time limit) before the ElevenLabs client closes, so audio already paid for is cached.",
+        "steps": [
+            "Write tests: a generation still streaming at shutdown is stored once the lifespan ends; a generation that outlasts the limit is cancelled and the lifespan still ends",
+            "Add ChunkService.aclose(timeout) that waits for its tasks and cancels any left, and call it in the lifespan before eleven.aclose()",
+            "Mutation-check: skip the wait and confirm the test fails",
+            "Commit the change with a scoped fix(chunks): finish running generations before shutdown message"
+        ],
+        "actual_steps": [
+            "Stubbed ChunkService.aclose as a no-op, exposed the service as app.state.chunks, and made FakeElevenLabs refuse pieces after aclose (like a closed httpx client)",
+            "Wrote tests: a generation still streaming at shutdown is stored and the client is closed after it; with a 50 ms grace a slow generation is cancelled and aclose returns. RED on assertions",
+            "Implemented aclose with asyncio.wait, then cancel and gather the rest; SHUTDOWN_GRACE_SECONDS = 8 (Cloud Run allows 10); the lifespan closes the service before the client",
+            "Amended: the parameter is named grace_seconds, because ruff's ASYNC109 flags 'timeout' on async functions",
+            "Mutation-checked: 4 of 4 killed (mutations/FIX-009.json); re-anchored twelve specs, all killed"
+        ],
+        "commit": "21235be",
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "found_in": "REVIEW-003",
+        "status": "done",
+        "created": "2026-12-15"
+    },
+    {
+        "id": "REFACTOR-001",
+        "category": "refactor",
+        "priority": 32,
+        "cycle": "api",
+        "depends_on": "FIX-009",
+        "description": "Replace the six copies of 'build the app and an ASGI test client' in the API tests with one shared factory in conftest.py.",
+        "steps": [
+            "Add a factory fixture to conftest.py that builds the app with given settings, store and client, and an httpx client over it",
+            "Use it in every API test file; remove slow_app, failing_client and local_client",
+            "Run the full suite and every API mutation spec: all must still pass and be killed",
+            "Commit the change with a scoped refactor(tests): share one app-and-client factory message"
+        ],
+        "actual_steps": [
+            "Added the build_app factory fixture to conftest.py: it builds (api, client), closes every client through an AsyncExitStack, and defaults the fake client with no local key; the api and client fixtures now come from it",
+            "Replaced slow_app, failing_client, local_client and three inline copies in five test files; test_api_basics keeps create_app because it tests the factory's defaults",
+            "Added: the factory ignores a developer's .env ELEVENLABS_KEY unless a test passes one (several old copies didn't)",
+            "Checked: 222 passed, ruff clean, every API mutation spec has the same results as before"
+        ],
+        "commit": "9ccf5ec",
+        "verify": [
+            "host-test"
+        ],
+        "status": "done",
+        "created": "2026-12-15"
     },
     {
         "id": "REVIEW-003",
         "category": "review",
-        "priority": 29,
+        "priority": 33,
         "cycle": "api",
-        "depends_on": "TASK-020",
+        "depends_on": [
+            "TASK-020",
+            "FIX-007",
+            "FIX-008",
+            "FIX-009",
+            "REFACTOR-001"
+        ],
         "description": "Review cycle 3 (api) with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
         "steps": [
             "Run the full backend checks: uv run ruff check, uv run ruff format --check, uv run pytest",
@@ -827,18 +989,25 @@
             "Maintainer pushes branch backend-core/api, opens a PR to main, waits for the backend CI check, and merges",
             "No commit from this item unless the reviewer's working-tree fixes need one: suggest a scoped fix(backend): ... commit message for the maintainer"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Ran the full backend checks (ruff check, ruff format --check, pytest: 218 passed); the maintainer opened draft PR 3 first, and CI passed",
+            "Dispatched the readout-code-reviewer agent with base bf956a6 and four known gaps; it wrote review-report-api.md: PASS-WITH-FIXES, 0 P0, 1 P1, 1 P2, 4 P3",
+            "Verified the reviewer's two fixes myself (each test fails without its fix); presented the open findings with recommendations; the maintainer chose: fix P2 now, refactor the test setup, document the joiner behaviour, defer the Cloud Run note to hosting",
+            "Added FIX-007, FIX-008, FIX-009 and REFACTOR-001, each committed separately (183adbf, 2d4509b, 21235be, 9ccf5ec)",
+            "Brought review-report-api.md to its final state: fix status per finding with SHAs, and a Resolution section",
+            "Ran validate_kanban.py --repo . to prove every commit SHA exists; no commit from this item (the report and kanban go in the cycle-close docs commit)"
+        ],
         "commit": null,
         "verify": [
             "review"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-13"
     },
     {
         "id": "TASK-021",
         "category": "task",
-        "priority": 30,
+        "priority": 34,
         "cycle": "hardening",
         "depends_on": "REVIEW-003",
         "description": "Add GET /v1/me: validate the caller's key and return remaining credits and reset date, tolerating restricted keys.",
@@ -860,7 +1029,7 @@
     {
         "id": "TASK-022",
         "category": "task",
-        "priority": 31,
+        "priority": 35,
         "cycle": "hardening",
         "depends_on": "REVIEW-003",
         "description": "Add in-memory rate limits: document creation per client IP and misses per key hash, returning 429.",
@@ -882,7 +1051,7 @@
     {
         "id": "TASK-023",
         "category": "task",
-        "priority": 32,
+        "priority": 36,
         "cycle": "hardening",
         "depends_on": "REVIEW-003",
         "description": "Log ElevenLabs time-to-first-byte per miss and make sure raw API keys never appear in logs.",
@@ -904,7 +1073,7 @@
     {
         "id": "TASK-024",
         "category": "task",
-        "priority": 33,
+        "priority": 37,
         "cycle": "hardening",
         "depends_on": [
             "TASK-021",
@@ -928,7 +1097,7 @@
     {
         "id": "TASK-025",
         "category": "task",
-        "priority": 34,
+        "priority": 38,
         "cycle": "hardening",
         "depends_on": "TASK-024",
         "description": "Verify once against the real ElevenLabs API: a short chunk streams as playable MP3, replays as a hit, and neighbour-text billing is observed.",
@@ -950,7 +1119,7 @@
     {
         "id": "TASK-026",
         "category": "task",
-        "priority": 35,
+        "priority": 39,
         "cycle": "hardening",
         "depends_on": [
             "TASK-016",
@@ -976,7 +1145,7 @@
     {
         "id": "REVIEW-004",
         "category": "review",
-        "priority": 36,
+        "priority": 40,
         "cycle": "hardening",
         "depends_on": [
             "TASK-025",

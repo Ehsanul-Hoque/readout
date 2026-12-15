@@ -6,35 +6,35 @@
     {
       "name": "generations not counted",
       "file": "backend/app/eleven.py",
-      "line": 82,
+      "line": 92,
       "old": "self.calls += 1",
       "new": "pass"
     },
     {
       "name": "failure point ignored",
       "file": "backend/app/eleven.py",
-      "line": 84,
+      "line": 98,
       "old": "if n == self.fail_after:",
       "new": "if False:"
     },
     {
       "name": "stream accepts invalid keys",
       "file": "backend/app/eleven.py",
-      "line": 80,
+      "line": 90,
       "old": "if key in self.invalid_keys:",
       "new": "if False:"
     },
     {
       "name": "subscription accepts invalid keys",
       "file": "backend/app/eleven.py",
-      "line": 91,
+      "line": 90,
       "old": "if key in self.invalid_keys:",
       "new": "if False:"
     },
     {
       "name": "audio sent as a single piece",
       "file": "backend/app/eleven.py",
-      "line": 83,
+      "line": 97,
       "old": "range(0, len(self.audio), self.piece_size)",
       "new": "range(0, 1)"
     },
@@ -43,7 +43,7 @@
       "edits": [
         {
           "file": "backend/app/eleven.py",
-          "line": 80,
+          "line": 90,
           "old": "if key in self.invalid_keys:\n            raise InvalidKey(\"invalid API key\")\n        self.calls += 1",
           "new": "self.calls += 1\n        if key in self.invalid_keys:\n            raise InvalidKey(\"invalid API key\")"
         }

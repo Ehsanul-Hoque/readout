@@ -50,13 +50,19 @@ class ElevenLabsClient(Protocol):
 
     async def subscription(self, key: str) -> Subscription: ...
 
+    async def aclose(self) -> None:
+        """Release network resources; called once when the server shuts down."""
+        ...
+
 
 class FakeElevenLabs:
     """Plays a bundled one-second MP3 instead of calling ElevenLabs: no network, no credits.
 
     The default client in development and tests. Knobs let tests make it slow, fail at a
-    chosen piece (0 = before the first byte), or reject particular keys; `calls` counts
-    generations so tests can prove a chunk was generated exactly once.
+    chosen piece (0 = before the first byte), or reject particular keys. `calls` counts
+    generations so tests can prove a chunk was generated exactly once, `requests` keeps each
+    generation's spec and key, `peak` is the most generations that ever streamed at once, and
+    `closed` shows that aclose ran.
     """
 
     def __init__(
@@ -75,17 +81,29 @@ class FakeElevenLabs:
         self.error = error or UpstreamError("fake failure")
         self.invalid_keys = invalid_keys
         self.calls = 0
+        self.requests: list[tuple[ChunkSpec, str]] = []
+        self.active = 0  # generations streaming right now
+        self.peak = 0  # the most that ever streamed at once
+        self.closed = False
 
     async def stream_speech(self, spec: ChunkSpec, key: str) -> AsyncIterator[bytes]:
         if key in self.invalid_keys:
             raise InvalidKey("invalid API key")
         self.calls += 1
-        for n, start in enumerate(range(0, len(self.audio), self.piece_size)):
-            if n == self.fail_after:
-                raise self.error
-            if self.delay:
-                await asyncio.sleep(self.delay)
-            yield self.audio[start : start + self.piece_size]
+        self.requests.append((spec, key))
+        self.active += 1
+        self.peak = max(self.peak, self.active)
+        try:
+            for n, start in enumerate(range(0, len(self.audio), self.piece_size)):
+                if n == self.fail_after:
+                    raise self.error
+                if self.closed:  # like a real client after aclose
+                    raise UpstreamError("client closed")
+                if self.delay:
+                    await asyncio.sleep(self.delay)
+                yield self.audio[start : start + self.piece_size]
+        finally:
+            self.active -= 1
 
     async def subscription(self, key: str) -> Subscription:
         if key in self.invalid_keys:
@@ -93,6 +111,9 @@ class FakeElevenLabs:
         return Subscription(
             valid=True, remaining_credits=10_000, resets_at=datetime(2027, 1, 1, tzinfo=UTC)
         )
+
+    async def aclose(self) -> None:
+        self.closed = True
 
 
 # Generous read timeout: a long chunk can take a while between pieces; connecting should be quick.

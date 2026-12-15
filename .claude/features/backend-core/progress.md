@@ -208,3 +208,173 @@
 - Also: the `DiskStore` docstring no longer says file work "never" blocks; the cleanup after a failed write runs inline.
 - Files modified: `backend/app/store.py`, `backend/tests/test_store.py`, `mutations/FIX-006.json`, `mutations/TASK-010.json` (re-anchored), `mutations/README.md`.
 - Mutation results: 2 of 2 killed (numbers not normalised; booleans turned into numbers).
+
+## [2026-12-15 11:30] TASK-015: app factory, /healthz and /v1/voices
+- What changed:
+  - New branch `backend-core/api`, created from `main` after PR 2 was merged.
+  - `create_app(settings, store, eleven)` builds the FastAPI app. Each collaborator is optional: when it is left out, the factory builds it from the settings (`DiskStore(settings.store_dir)`, then `FakeElevenLabs` or `HttpElevenLabs` depending on `elevenlabs_fake`). The three are kept on `app.state` for the routes. A lifespan calls `eleven.aclose()` on shutdown.
+  - `app.main:app` is the module-level instance that uvicorn serves.
+  - `GET /healthz` returns `{"status": "ok"}`.
+  - `GET /v1/voices` returns the static shortlist in `app/voices.py`: Brian, Eric, Daniel and George, with the ids from the portfolio `voices.md`.
+  - `aclose()` was added to the `ElevenLabsClient` protocol. `FakeElevenLabs` got an `aclose()` that sets a `closed` flag, so a test can prove the shutdown hook ran.
+  - `tests/conftest.py` adds the shared fixtures for every API test: `fake`, `api` (a `DiskStore` on `tmp_path`) and `client` (an httpx `AsyncClient` over `ASGITransport`).
+- Files modified: `backend/app/main.py` (new), `backend/app/voices.py` (new), `backend/app/eleven.py`, `backend/tests/conftest.py` (new), `backend/tests/test_api_basics.py` (new), `mutations/TASK-015.json` (new), and four specs re-anchored with `--update` because `eleven.py` grew (FIX-004, FIX-005, TASK-013, TASK-014, all still fully killed).
+- Mutation results: 8 of 8 killed. The mutations were: settings ignored when picking the client, an injected client replaced by the default, the store in the wrong folder, the client not closed on shutdown, a different health body, a missing voice, a wrong voice id, and an empty description.
+- Checked by hand: `uv run uvicorn app.main:app` serves both routes (200, voice JSON).
+- Notes for next developer:
+  - `ASGITransport` doesn't run the lifespan. Tests that need shutdown use `api.router.lifespan_context(api)`.
+  - Routes read their collaborators from `request.app.state`, which `create_app` sets.
+  - TASK-016 validates `voice_id` against `VOICES`, giving 422 for any other id.
+
+## [2026-12-15 13:00] TASK-016: POST /v1/documents returns the manifest
+- What changed:
+  - `app/documents.py`: `DocumentRequest` (`text`, `voice_id`; `voice_id` must be on the shortlist, otherwise 422), `Manifest` and `ManifestChunk`, and `build_manifest(request, store)`. It runs `prepare_document` in a worker thread, builds one `ChunkSpec` per chunk (with its neighbours and the variant's `upstream_normalization`), stores every spec, checks which chunks already have audio, and estimates credits from the uncached chunks' spoken characters.
+  - `app/voices.py`: `MODEL_ID = eleven_multilingual_v2` and `VOICE_SETTINGS` (stability 0.5, similarity_boost 0.75, style 0.0, use_speaker_boost true), the same values the portfolio pipeline used. Speed is deliberately left out, because the phone applies it.
+  - `app/keys.py`: `caller_key` returns the `X-ElevenLabs-Key` header, or the local `ELEVENLABS_KEY` fallback when there's no header, or None. A header that is present but malformed gives 401 and is never swapped for the fallback. `required_key` turns None into a 401.
+  - The key check is a shape check only: `[A-Za-z0-9_-]{16,128}`, which covers today's `sk_` + 48 hex keys and older 32-hex keys. No upstream call is made.
+  - Route: `EmptyDocument` maps to 400 and `DocumentTooLong` to 413 (the message says "10,000").
+  - The test client now uses `raise_app_exceptions=False`, so an unhandled error shows up as a 500, as a real client would see it, and RED fails on an assertion.
+- Decisions made while building (the maintainer can overrule any of them):
+  - The variant is always `rules`. The request has no variant or install id field yet; TASK-026 adds `install_id`.
+  - Credits are counted on the spoken text, which is what ElevenLabs is sent. Whether neighbour text is billed too is still open until TASK-025.
+  - The 422 for an unknown voice uses FastAPI's standard validation body, with the message "unknown voice; pick one from GET /v1/voices".
+- Files modified: `backend/app/documents.py` (new), `backend/app/keys.py` (new), `backend/app/voices.py`, `backend/app/main.py`, `backend/tests/conftest.py`, `backend/tests/test_api_documents.py` (new), `mutations/TASK-016.json` (new), `mutations/TASK-015.json` (re-anchored), `mutations/README.md`.
+- Tests: 15 new, 183 in total.
+  - Three cases passed against the stub: "spends nothing", "same hashes" and "fallback key". Each has a mutation that kills it.
+  - The cached-chunk test passed on its first run, because GREEN already handled it. The kanban's planned mutation (counting cached chunks in the estimate) kills it.
+- Mutation results: 18 of 18 killed, after one fix. "chars counted on the pasted text" survived at first, because every test text was plain prose. A Markdown and number case was added (`**Uptime** rose to 99.9% in 2024.`).
+- Checked by hand: under uvicorn, a POST returned the manifest and a POST without a key returned 401.
+- Notes for next developer:
+  - TASK-017 serves chunks. `caller_key` (an optional key) is the dependency for hits; misses need a key, so they use `required_key` or check for None.
+  - `request.app.state.settings` holds the settings, and `caller_key` reads it.
+
+## [2026-12-15 14:30] TASK-017: GET /v1/chunks/{hash}.mp3 for hits, unknown hashes and keyless misses
+- What changed:
+  - `app/chunks.py`: `ChunkService(store, eleven).serve(hash, api_key, range_header)` returns a `ChunkAudio` (status, headers and an async byte iterator). Otherwise it raises `ChunkNotFound`, `KeyRequired` or `RangeNotSatisfiable`, and the route maps those to 404, 401 and 416. The 416 carries `Content-Range: bytes */<size>`.
+  - Order of checks: a malformed hash (not 16 lowercase hex) is a 404 before the store sees it, because the store's own check would otherwise raise a 500. Audio present means a hit. Then: no spec gives 404, and no key gives 401.
+  - A miss with a key raises `NotImplementedError` (a 500) until TASK-018.
+  - Hit headers: `Content-Length`, `Accept-Ranges: bytes`, `X-Readout-Cache: hit`, `X-Readout-Credits: 0`, and `Content-Range` on a 206. A hit needs no key, but a malformed key header is still a 401, through `caller_key`.
+  - `requested_span(range_header, size)` follows RFC 9110 for a single range. It handles `a-b`, `a-` and `-n`. The end is clamped to the audio, and a suffix longer than the audio means the whole audio. Malformed headers, inverted ranges (`30-20`) and multi-range headers are ignored, so the reply is a 200 with everything. A start past the end, or `-0`, gives 416.
+- Files modified: `backend/app/chunks.py` (new), `backend/app/main.py`, `backend/tests/test_api_chunks.py` (new), `mutations/TASK-017.json` (new), `mutations/README.md`, and TASK-015 and TASK-016 specs re-anchored.
+- Tests: 18 new, 201 in total. The `..%2F..%2Fsecret` hash case passed against the stub, because the router already refuses it (404). It's kept as a guard.
+- Mutation results: 18 of 18 killed, after one fix. "Suffix not clamped" survived until a `bytes=-99999999` case was added.
+- Checked by hand under uvicorn:
+  - A keyless miss gives 401.
+  - After the audio was copied in, it's a hit: 200 with the same bytes and the hit and credits headers.
+  - `Range: bytes=0-99` gives 206 with `bytes 0-99/16718`.
+  - An unknown hash gives 404.
+- Notes for next developer:
+  - TASK-018 replaces the `NotImplementedError` in `ChunkService.serve` with the miss path. The miss headers are `X-Readout-Cache: miss` and `X-Readout-Credits: <len(spec.spoken_text)>`, with no `Content-Length` and no `Range`.
+  - A hit reads the requested span in a single `read_audio` call. Chunks are at most about 1 MB, so that's fine for disk; R2 may want streaming reads later.
+
+## [2026-12-15 15:45] TASK-018: a miss streams fresh audio and caches it only when complete
+- What changed:
+  - `ChunkService._miss` opens `eleven.stream_speech(spec, api_key)` with the stored spec, so the neighbours and `upstream_normalization` come from it, and with the caller's key (or the local fallback).
+  - It waits for the first piece before returning a response. An `InvalidKey`, `OutOfCredits`, `RateLimited` or other `ElevenLabsError` raised before then becomes a JSON 401, 402, 429 or 502. An empty stream counts as `UpstreamError`, so 502.
+  - The route maps errors by `isinstance`, with fixed messages. Nothing ElevenLabs sends back is passed on, so a key can never leak through an error.
+  - `_tee` yields each piece to the caller and keeps it in a list. Only after the upstream stream has ended does it call `store.write_audio` with the full list.
+  - A failure mid-stream propagates out of the body iterator, so the client's response is cut short and nothing is stored. The next GET is a miss again.
+  - Miss headers: `X-Readout-Cache: miss` and `X-Readout-Credits: <len(spoken_text)>`. The response is chunked, with no `Content-Length` and no `Range` support.
+  - `FakeElevenLabs` now records `requests` (each generation's spec and key).
+- Decision while building: the audio is buffered in memory instead of going to `write_audio` through a queue, which the TASK-012 notes had suggested. That's what the PRD describes, and it's simpler to read. Memory stays bounded: a chunk is at most 800 characters (about 1 MB of MP3), and TASK-019 caps concurrent generations at 2.
+- Files modified: `backend/app/chunks.py`, `backend/app/main.py`, `backend/app/eleven.py`, `backend/tests/test_api_misses.py` (new), `mutations/TASK-018.json` (new), `mutations/README.md`, and seven specs re-anchored (TASK-013, 014, 015, 016, 017, FIX-004, FIX-005), all still fully killed.
+- Tests: 11 new, 212 in total. The mid-stream test passed against the first GREEN, because buffering then storing was written in one step. The planned "store before the stream completes" mutation kills it.
+- Mutation results: 13 of 13 killed. The first run reported "empty stream accepted" as surviving. That was a spec error: `if not first:` also occurs in `requested_span`, and the generated spec pointed at that line. Once re-pointed at `_miss`, the mutation is killed.
+- Checked by hand under uvicorn with the fake: the first GET is a chunked miss (credits 12, the same bytes as the asset), and the second is a hit with `Content-Length: 16718`.
+- Notes for next developer:
+  - TASK-019 (dedupe plus a semaphore of 2) and TASK-020 (finish after a disconnect) will move generation out of the response's body iterator into a task the service owns, which late joiners can read from the start. `_tee` is the piece that changes.
+  - Today a client disconnecting mid-miss cancels the generation, and nothing is cached. TASK-020 fixes that.
+
+## [2026-12-15 17:15] TASK-019: concurrent misses share one generation; at most 2 upstream streams
+- What changed, in `app/chunks.py`:
+  - A miss now starts a `_Generation`: an object holding the pieces so far, plus `done` and `error`, with an `asyncio.Event` that is replaced on every change.
+  - `_Generation.read()` yields every piece from the first one and then waits for more. Readers that join late get the same bytes.
+  - `ChunkService._start` registers the generation in `_in_flight[hash]` and runs `_generate` as a background task that the service holds in `_tasks`.
+  - `_generate`, under `asyncio.Semaphore(MAX_UPSTREAM = 2)`:
+    - It streams from ElevenLabs into the generation. An empty stream becomes `UpstreamError`.
+    - It writes the full audio to the store, then marks the generation done.
+    - Any exception is recorded on the generation. A cancellation is recorded as `UpstreamError`, then re-raised.
+    - It always removes the generation from `_in_flight`.
+  - `serve` checks `_in_flight` once, after the store reads and the key check, with no await before `_start`. Two requests for the same chunk therefore can't both start a generation.
+    - A request that joins gets `X-Readout-Credits: 0`, since it spends nothing new; the one that started the generation reports the chunk's chars.
+    - A joiner still needs a key, like any miss.
+  - `_listen` waits for the generation's first piece, so pre-stream failures still become JSON errors, then streams the rest.
+- `FakeElevenLabs` gained `active` and `peak`, which count concurrent streams. They're tested directly in `test_eleven.py`.
+- Checked against the docs: the free plan runs 2 concurrent `eleven_multilingual_v2` requests (4 for Flash and Turbo) and queues the rest (ElevenLabs help center, "How many Text to Speech requests can I make"). The code comment says so, and that the cap is global across all callers' keys.
+- Simplified before finishing: a first `_in_flight` lookup before the store reads was redundant, because the later lookup dedupes anyway. Removing it left one lookup. The remaining gap: a generation that starts and finishes entirely during another request's spec read would be generated twice. That takes seconds against milliseconds, so it's accepted.
+- Side effect, ahead of TASK-020: generation no longer runs inside the response body, so a client disconnecting no longer cancels it. TASK-020 adds the test that proves it.
+- Files modified: `backend/app/chunks.py`, `backend/app/eleven.py`, `backend/tests/test_api_concurrency.py` (new), `backend/tests/test_eleven.py`, `mutations/TASK-019.json` (new), `mutations/TASK-018.json` (rewritten for the new code), `mutations/README.md`, and seven specs re-anchored.
+- Tests: 5 new, 217 in total.
+  - The slot-release test passed before the semaphore existed. The "slot never released" mutation catches it: with the slot test alone, it fails with a TimeoutError.
+  - The late-join test exists because "late joiner skips earlier pieces" survived the first run: in the dedupe test, both requests joined before any piece arrived. It's timing-based (a join at 20 ms into an 85 ms stream) and asserts `miss` with 0 credits, so if it ever ran too late it would fail loudly rather than pass silently. It passed 5 runs out of 5.
+- Mutation results:
+  - TASK-019: 8 killed and 2 HUNG, which counts as caught (see the mutations README).
+  - TASK-018, rewritten: 12 of 12 killed.
+  - Re-anchored specs: all still killed.
+- Checked by hand under uvicorn: two simultaneous curls for one uncached chunk. One reported 12 credits and the other 0, both got the same bytes, the next GET was a hit, and the log had no errors.
+- Notes for next developer:
+  - Shutdown doesn't cancel running generations. The lifespan only closes the ElevenLabs client, so any running generation fails on the closed client. Acceptable for now; REVIEW-003 may want `ChunkService.aclose()`.
+
+## [2026-12-15 18:00] TASK-020: generation finishes and is cached after a client disconnects
+- What changed: one test, `tests/test_api_disconnect.py`. No production code changed, because TASK-019 already moved generation into a task the service owns (`_start` and `_generate`, held in `ChunkService._tasks`). The response only reads from it.
+- The test drives the app over raw ASGI:
+  - It sends the request, waits for the first body piece, then answers `receive()` with `http.disconnect`. That's needed because httpx's `ASGITransport` reads whole responses before returning, so it can't leave halfway.
+  - It asserts that the client received part of the audio but not all of it.
+  - It polls the store until the audio appears, then checks that a plain GET is a hit with the full asset, and that `fake.calls == 1`.
+- Passed on its first run, as expected after TASK-019. It ran 3 times out of 3.
+- Mutation results: 1 of 1 killed. The mutation is the kanban's planned "tie generation to the response lifetime", written as a three-edit mutation: the generation keeps its task, and the response body is wrapped in a generator whose `finally` cancels that task. A second mutation (cancelling every task at once) was tried and dropped, because it proved nothing specific.
+- Not checked by hand: with the default fake, generation finishes faster than curl could hang up, so a live run wouldn't exercise the disconnect.
+- Files modified: `backend/tests/test_api_disconnect.py` (new), `mutations/TASK-020.json` (new), `mutations/README.md`.
+- Notes for next developer: next is REVIEW-003. Points to raise with the reviewer:
+  - shutdown doesn't cancel running generations;
+  - the rare double generation when a whole generation finishes during another request's spec read;
+  - a joiner still needs a key.
+
+## [2026-12-15 19:30] REVIEW-003 findings and FIX-007: join a finishing generation instead of paying again
+- REVIEW-003 verdict: PASS-WITH-FIXES. 0 P0, 1 P1, 1 P2, 4 P3. The report is `review-report-api.md`. CI passed on draft PR 3 before the review.
+- The maintainer's decisions on the open findings:
+  - P2 (shutdown cuts off generations already paid for): fix now, as FIX-009.
+  - P3 (duplicated test setup): REFACTOR-001.
+  - P3 (a joiner inherits the starter's 401 or 402): accept it and document it in `serve`'s docstring, which is part of FIX-007.
+  - P3 (Cloud Run request-based CPU throttles generation after a client disconnects): a note for the hosting feature's `docs/deploy.md`.
+  - Each fix is its own item and commit: FIX-007, FIX-008, FIX-009, REFACTOR-001.
+- FIX-007 (the reviewer's P1, fixed by the reviewer and verified by me):
+  - Root cause: my TASK-019 note understated known gap 2. A second payment doesn't need a generation to start and finish during another request's store reads; it only needs it to *finish* then. `audio_size` runs before the store write, then the generation leaves `_in_flight` during `get_spec`, and the late lookup finds nothing. With R2's roughly 100 ms reads, a request arriving near the end of a generation pays again.
+  - Fix: `serve` also looks up `_in_flight` before any await. A request with a key joins at 0 credits; a keyless one falls through to the store, and so to 401 or a hit. The late lookup stays, for generations that start during the reads.
+  - Test: `test_request_arriving_as_a_generation_finishes_does_not_pay_again`, with a `SpecReadOutlastsGeneration` store driven by events. I confirmed it fails without the fix (`'311' == '0'`). It passed 5 runs out of 5 with the fix.
+  - Mutation spec: 1 of 1 killed. TASK-017 to TASK-020 were re-anchored. TASK-019's "in-flight lookup removed" had drifted onto the new early lookup, because both lines read the same; it was re-pointed at the late one and is killed by the dedupe test.
+- Files modified: `backend/app/chunks.py`, `backend/tests/test_api_concurrency.py`, `mutations/FIX-007.json` (new), and the TASK-017 to TASK-020 specs, `mutations/README.md`, `kanban.json` (FIX-007 to FIX-009 and REFACTOR-001 added; priorities from REVIEW-003 on shifted by 4).
+- For the hosting feature: on Cloud Run, use instance-based CPU allocation (CPU always allocated), or accept that generation continuing after a client disconnects is throttled. Put this in `docs/deploy.md`.
+
+## [2026-12-15 19:50] FIX-008: overlong Range positions are ignored, not a 500
+- Root cause: `_BYTE_RANGE` accepted any number of digits. Python's `int()` refuses strings over 4300 digits (`ValueError`), so `Range: bytes=<5000 digits>-` gave a 500.
+- Fix (the reviewer's, verified by me): both positions are capped at 18 digits. A longer header no longer matches, so it's ignored per RFC 9110, and the reply is 200 with the whole audio.
+- Test: a 5000-digit case in `test_range_that_cannot_be_read_serves_the_whole_audio`. Re-applied separately from FIX-007, it failed first (`500 == 200`), then passed with the fix. 220 tests pass.
+- Mutation spec `FIX-008.json`: 1 of 1 killed. FIX-007 and TASK-017 to TASK-020 were re-anchored and are all still killed. TASK-019's lookup mutation stays on the late lookup.
+- Files modified: `backend/app/chunks.py`, `backend/tests/test_api_chunks.py`, `mutations/FIX-008.json` (new), re-anchored specs, `mutations/README.md`.
+
+## [2026-12-15 20:30] FIX-009: running generations finish before shutdown
+- Root cause (REVIEW-003, P2): the lifespan closed the ElevenLabs client while generations could still be streaming, for example one left running by a disconnected client. They failed and weren't cached, although ElevenLabs had already charged for them.
+- What changed:
+  - `ChunkService.aclose(grace_seconds=SHUTDOWN_GRACE_SECONDS)` waits for the service's generation tasks with `asyncio.wait`. It cancels any still running after the grace period and gathers them.
+  - `SHUTDOWN_GRACE_SECONDS = 8.0`, because Cloud Run allows 10 s between SIGTERM and SIGKILL.
+  - The lifespan calls `chunks.aclose()` before `eleven.aclose()`. `create_app` now builds the `ChunkService` before the lifespan and exposes it as `app.state.chunks`.
+  - The parameter is `grace_seconds`, not `timeout`. ruff's ASYNC109 flags async functions that take a `timeout`, and this value is a grace period that cancels whatever is left rather than raising.
+  - `FakeElevenLabs` now raises `UpstreamError("client closed")` when it is asked for a piece after `aclose`, like a closed httpx client. That makes the shutdown order observable in tests.
+- Tests, in `tests/test_api_shutdown.py`:
+  - A generation still streaming when the lifespan ends is stored, and the client is closed afterwards.
+  - With a 50 ms grace period, a slow generation is cancelled: nothing is stored, `fake.active` drops to 0, and `aclose` returns in under a second.
+  - RED failed on assertions, after the first test was changed to check `audio_size` before reading.
+- Mutation spec `FIX-009.json`: 4 of 4 killed. The mutations: no wait, no cancel, the service not closed, and the client closed before the service. Twelve older specs were re-anchored and are all still killed. TASK-019's lookup mutation stays on the late lookup.
+- Files modified: `backend/app/chunks.py`, `backend/app/main.py`, `backend/app/eleven.py`, `backend/tests/test_api_shutdown.py` (new), `mutations/FIX-009.json` (new), re-anchored specs, `mutations/README.md`.
+
+## [2026-12-15 21:10] REFACTOR-001: one app-and-client factory for the API tests
+- What changed:
+  - `tests/conftest.py` has a `build_app` fixture. It returns a `build(eleven=None, store=None, **settings)` function that gives back `(api, client)`, and it closes every client it built when the test ends, through an `AsyncExitStack`.
+  - The `api` and `client` fixtures are now built from it.
+  - `slow_app`, `failing_client`, `local_client` and three inline copies are gone, along with their `async with client:` blocks.
+  - `test_api_basics.py` still calls `create_app` directly on purpose, because it tests the factory's own defaults.
+- A side benefit: the factory defaults `elevenlabs_key=None` and `elevenlabs_fake=True`. Several of the old copies built `Settings(store_dir=...)` only, so a developer's `backend/.env` with `ELEVENLABS_KEY` would have leaked into them, and the 401 tests could have passed or failed depending on the machine.
+- Tests import the `BuildApp` type from `conftest`. ruff's isort sorts it among the third-party imports; that's left as it is.
+- Checks: 222 passed, ruff clean. Every API mutation spec (TASK-015 to TASK-020, FIX-007 to FIX-009) has the same results as before the refactor.
+- Files modified: `backend/tests/conftest.py`, `test_api_concurrency.py`, `test_api_misses.py`, `test_api_documents.py`, `test_api_disconnect.py`, `test_api_shutdown.py`. 128 lines added, 143 removed.

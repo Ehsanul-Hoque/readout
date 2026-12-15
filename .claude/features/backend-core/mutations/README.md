@@ -28,6 +28,15 @@ python3 -I .claude/scripts/mutate.py .claude/features/backend-core/mutations/TAS
 | FIX-004 non-object error body | `FIX-004.json` | 1 | From REVIEW-002 (fix written by the reviewer). |
 | FIX-005 voice id in the path | `FIX-005.json` | 3 | From REVIEW-002. |
 | FIX-006 numeric settings | `FIX-006.json` | 2 | From REVIEW-002. |
+| TASK-015 app factory | `TASK-015.json` | 8 | `verify` is `host-test` only, but the wiring is cheap to mutate, so it has a spec anyway. |
+| TASK-016 documents | `TASK-016.json` | 18 | One mutation deliberately adds an ElevenLabs call to the route, to prove the "spends nothing" test can fail. |
+| TASK-017 chunk hits | `TASK-017.json` | 18 | Includes the kanban's planned "miss served without a key" mutation. |
+| TASK-018 chunk misses | `TASK-018.json` | 12 | Rewritten in TASK-019 when the miss path moved into `_generate`/`_listen`; "empty stream accepted" now lives in TASK-019.json. |
+| TASK-019 dedupe and cap | `TASK-019.json` | 10 | Two verdicts are HUNG, which counts as caught: "slot never released" (the slot test alone fails with a TimeoutError; tests making 3 or more misses wait forever) and "generation never finishes" (every reader waits forever). |
+| TASK-020 disconnect | `TASK-020.json` | 1 | A three-edit mutation: it ties the generation task to the response, so closing the response cancels it. |
+| FIX-007 finishing generation | `FIX-007.json` | 1 | From REVIEW-003. `running = self._in_flight.get(key)` now occurs twice in `chunks.py`; TASK-019's "in-flight lookup removed" targets the second (late) one, so check it after any `--update`. |
+| FIX-008 overlong range | `FIX-008.json` | 1 | From REVIEW-003. |
+| FIX-009 shutdown | `FIX-009.json` | 4 | From REVIEW-003. "Client closed before the service" is a two-line anchor that swaps the lifespan's order. |
 
 Last full run: 2026-12-14, all 64 killed, against the code after REVIEW-001's fixes.
 

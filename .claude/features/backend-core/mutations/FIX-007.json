@@ -1,0 +1,14 @@
+{
+  "tests": [
+    "tests/test_api_concurrency.py"
+  ],
+  "mutations": [
+    {
+      "name": "early in-flight lookup removed",
+      "file": "backend/app/chunks.py",
+      "line": 142,
+      "old": "running = self._in_flight.get(key)\n        if running is not None and api_key is not None:\n            return await self._listen(running, credits=0)\n",
+      "new": "pass\n"
+    }
+  ]
+}
