@@ -284,3 +284,33 @@
 - Notes for next developer:
   - TASK-019 (dedupe plus a semaphore of 2) and TASK-020 (finish after a disconnect) will move generation out of the response's body iterator into a task the service owns, which late joiners can read from the start. `_tee` is the piece that changes.
   - Today a client disconnecting mid-miss cancels the generation, and nothing is cached. TASK-020 fixes that.
+
+## [2026-12-15 17:15] TASK-019: concurrent misses share one generation; at most 2 upstream streams
+- What changed, in `app/chunks.py`:
+  - A miss now starts a `_Generation`: an object holding the pieces so far, plus `done` and `error`, with an `asyncio.Event` that is replaced on every change.
+  - `_Generation.read()` yields every piece from the first one and then waits for more. Readers that join late get the same bytes.
+  - `ChunkService._start` registers the generation in `_in_flight[hash]` and runs `_generate` as a background task that the service holds in `_tasks`.
+  - `_generate`, under `asyncio.Semaphore(MAX_UPSTREAM = 2)`:
+    - It streams from ElevenLabs into the generation. An empty stream becomes `UpstreamError`.
+    - It writes the full audio to the store, then marks the generation done.
+    - Any exception is recorded on the generation. A cancellation is recorded as `UpstreamError`, then re-raised.
+    - It always removes the generation from `_in_flight`.
+  - `serve` checks `_in_flight` once, after the store reads and the key check, with no await before `_start`. Two requests for the same chunk therefore can't both start a generation.
+    - A request that joins gets `X-Readout-Credits: 0`, since it spends nothing new; the one that started the generation reports the chunk's chars.
+    - A joiner still needs a key, like any miss.
+  - `_listen` waits for the generation's first piece, so pre-stream failures still become JSON errors, then streams the rest.
+- `FakeElevenLabs` gained `active` and `peak`, which count concurrent streams. They're tested directly in `test_eleven.py`.
+- Checked against the docs: the free plan runs 2 concurrent `eleven_multilingual_v2` requests (4 for Flash and Turbo) and queues the rest (ElevenLabs help center, "How many Text to Speech requests can I make"). The code comment says so, and that the cap is global across all callers' keys.
+- Simplified before finishing: a first `_in_flight` lookup before the store reads was redundant, because the later lookup dedupes anyway. Removing it left one lookup. The remaining gap: a generation that starts and finishes entirely during another request's spec read would be generated twice. That takes seconds against milliseconds, so it's accepted.
+- Side effect, ahead of TASK-020: generation no longer runs inside the response body, so a client disconnecting no longer cancels it. TASK-020 adds the test that proves it.
+- Files modified: `backend/app/chunks.py`, `backend/app/eleven.py`, `backend/tests/test_api_concurrency.py` (new), `backend/tests/test_eleven.py`, `mutations/TASK-019.json` (new), `mutations/TASK-018.json` (rewritten for the new code), `mutations/README.md`, and seven specs re-anchored.
+- Tests: 5 new, 217 in total.
+  - The slot-release test passed before the semaphore existed. The "slot never released" mutation catches it: with the slot test alone, it fails with a TimeoutError.
+  - The late-join test exists because "late joiner skips earlier pieces" survived the first run: in the dedupe test, both requests joined before any piece arrived. It's timing-based (a join at 20 ms into an 85 ms stream) and asserts `miss` with 0 credits, so if it ever ran too late it would fail loudly rather than pass silently. It passed 5 runs out of 5.
+- Mutation results:
+  - TASK-019: 8 killed and 2 HUNG, which counts as caught (see the mutations README).
+  - TASK-018, rewritten: 12 of 12 killed.
+  - Re-anchored specs: all still killed.
+- Checked by hand under uvicorn: two simultaneous curls for one uncached chunk. One reported 12 credits and the other 0, both got the same bytes, the next GET was a hit, and the log had no errors.
+- Notes for next developer:
+  - Shutdown doesn't cancel running generations. The lifespan only closes the ElevenLabs client, so any running generation fails on the closed client. Acceptable for now; REVIEW-003 may want `ChunkService.aclose()`.

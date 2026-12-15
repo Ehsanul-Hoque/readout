@@ -6,56 +6,49 @@
     {
       "name": "stored before the stream completes",
       "file": "backend/app/chunks.py",
-      "line": 118,
-      "old": "yield first",
-      "new": "await self.store.write_audio(key, _replay(pieces)); yield first"
+      "line": 178,
+      "old": "generation.add(piece)",
+      "new": "generation.add(piece); await self.store.write_audio(key, _replay(generation.pieces))"
     },
     {
       "name": "pieces after the first not kept",
       "file": "backend/app/chunks.py",
-      "line": 120,
-      "old": "pieces.append(piece)",
-      "new": "pass"
+      "line": 181,
+      "old": "await self.store.write_audio(key, _replay(generation.pieces))",
+      "new": "await self.store.write_audio(key, _replay(generation.pieces[:1]))"
     },
     {
       "name": "miss never stored",
       "file": "backend/app/chunks.py",
-      "line": 122,
-      "old": "await self.store.write_audio(key, _replay(pieces))",
+      "line": 181,
+      "old": "await self.store.write_audio(key, _replay(generation.pieces))",
       "new": "pass"
     },
     {
       "name": "miss reported as a hit",
       "file": "backend/app/chunks.py",
-      "line": 108,
+      "line": 196,
       "old": "\"X-Readout-Cache\": \"miss\"",
       "new": "\"X-Readout-Cache\": \"hit\""
     },
     {
       "name": "miss reported as free",
       "file": "backend/app/chunks.py",
-      "line": 109,
-      "old": "\"X-Readout-Credits\": str(len(spec.spoken_text))",
-      "new": "\"X-Readout-Credits\": \"0\""
-    },
-    {
-      "name": "empty stream accepted",
-      "file": "backend/app/chunks.py",
-      "line": 105,
-      "old": "if not first:",
-      "new": "if False:"
+      "line": 146,
+      "old": "credits=len(spec.spoken_text))",
+      "new": "credits=0)"
     },
     {
       "name": "neighbours dropped before generating",
       "file": "backend/app/chunks.py",
-      "line": 101,
+      "line": 177,
       "old": "self.eleven.stream_speech(spec, api_key)",
       "new": "self.eleven.stream_speech(spec.model_copy(update={'previous_text': None}), api_key)"
     },
     {
       "name": "caller's key not used",
       "file": "backend/app/chunks.py",
-      "line": 101,
+      "line": 177,
       "old": "self.eleven.stream_speech(spec, api_key)",
       "new": "self.eleven.stream_speech(spec, 'sk_server')"
     },

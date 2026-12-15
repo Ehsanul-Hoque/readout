@@ -791,12 +791,12 @@
             "Mutation-checked: 13 of 13 killed, including the planned store-before-complete mutation; fixed a spec line that pointed at the other 'if not first:'; re-anchored seven older specs",
             "Served with uvicorn and the fake: chunked miss, then a hit with the same bytes"
         ],
-        "commit": null,
+        "commit": "46eef60",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-13"
     },
     {
@@ -812,13 +812,22 @@
             "Mutation-check: remove the in-flight lookup and confirm the dedupe test fails",
             "Commit the change with a scoped feat(chunks): dedupe concurrent misses and cap upstream calls message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Added active and peak counters to FakeElevenLabs, with a test",
+            "Wrote tests: two concurrent misses share one generation (one paid, one at 0 credits); three misses never exceed 2 upstream streams; failed generations release their slot. Dedupe and cap failed on assertions; slot release passed (no semaphore yet)",
+            "Implemented _Generation (pieces plus an Event, readable from the start by any number of readers), _in_flight, background _generate tasks held by the service, and Semaphore(MAX_UPSTREAM=2); _listen awaits the first piece so pre-stream errors stay JSON",
+            "Checked the ElevenLabs docs: the free plan runs 2 concurrent multilingual_v2 requests and queues the rest",
+            "Simplified serve to a single in-flight lookup after the store reads",
+            "Added: a late-join test after the 'late joiner skips earlier pieces' mutation survived; wait_for timeouts in the slot test",
+            "Mutation-checked: 8 killed and 2 HUNG (counted as caught); rewrote TASK-018.json for the new miss path (12 of 12); re-anchored seven specs",
+            "Served with uvicorn: two simultaneous misses gave one generation (12 and 0 credits), then a hit"
+        ],
         "commit": null,
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-13"
     },
     {

@@ -1,9 +1,13 @@
 """Serving one chunk's audio: from the store when it is cached, from ElevenLabs when it is not.
 
-A miss streams ElevenLabs' audio to the caller as it arrives and keeps a copy in memory; the copy
-goes to the store only once the stream completes, so a failed generation never becomes a hit.
+A miss starts a generation: a background task that streams ElevenLabs' audio into memory and
+writes it to the store only once the stream completes, so a failed generation never becomes a
+hit. Callers read the generation as it grows. A second request for the same chunk joins the one
+already running instead of paying again, and at most MAX_UPSTREAM generations talk to ElevenLabs
+at once.
 """
 
+import asyncio
 import re
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
@@ -61,10 +65,62 @@ def requested_span(range_header: str | None, size: int) -> tuple[int, int] | Non
     return start, size if not last else min(int(last) + 1, size)
 
 
+# The free ElevenLabs plan runs two eleven_multilingual_v2 requests at once and queues the rest;
+# capping here too keeps a small server's memory and connections bounded. The cap is global,
+# across all callers' keys.
+MAX_UPSTREAM = 2
+
+
+class _Generation:
+    """One chunk's audio as ElevenLabs produces it.
+
+    Any number of readers can follow it, each from the first piece, so a request that joins late
+    gets exactly the bytes the first one got.
+    """
+
+    def __init__(self) -> None:
+        self.pieces: list[bytes] = []
+        self.error: BaseException | None = None
+        self.done = False
+        self._changed = asyncio.Event()
+
+    def add(self, piece: bytes) -> None:
+        self.pieces.append(piece)
+        self._wake()
+
+    def finish(self) -> None:
+        self.done = True
+        self._wake()
+
+    def fail(self, error: BaseException) -> None:
+        self.error = error
+        self._wake()
+
+    def _wake(self) -> None:
+        self._changed.set()
+        self._changed = asyncio.Event()
+
+    async def read(self) -> AsyncIterator[bytes]:
+        sent = 0
+        while True:
+            changed = self._changed  # taken first, so a piece added while we yield isn't missed
+            while sent < len(self.pieces):
+                yield self.pieces[sent]
+                sent += 1
+            if self.error is not None:
+                raise self.error
+            if self.done:
+                return
+            await changed.wait()
+
+
 class ChunkService:
     def __init__(self, store: AudioStore, eleven: ElevenLabsClient) -> None:
         self.store = store
         self.eleven = eleven
+        self._in_flight: dict[str, _Generation] = {}
+        self._upstream_slots = asyncio.Semaphore(MAX_UPSTREAM)
+        self._tasks: set[asyncio.Task[None]] = set()  # held so running tasks aren't collected
 
     async def serve(self, key: str, api_key: str | None, range_header: str | None) -> ChunkAudio:
         """The audio for one chunk hash. A hit needs no key and honours Range; a miss doesn't.
@@ -82,7 +138,12 @@ class ChunkService:
             raise ChunkNotFound(key)
         if api_key is None:
             raise KeyRequired(key)
-        return await self._miss(key, spec, api_key)
+        # Checked after the awaits above, with no await before _start, so two requests for the
+        # same chunk can't both start a generation.
+        running = self._in_flight.get(key)
+        if running is not None:
+            return await self._listen(running, credits=0)
+        return await self._listen(self._start(key, spec, api_key), credits=len(spec.spoken_text))
 
     def _hit(self, key: str, size: int, range_header: str | None) -> ChunkAudio:
         span = requested_span(range_header, size)
@@ -97,32 +158,49 @@ class ChunkService:
             headers["Content-Range"] = f"bytes {start}-{end - 1}/{size}"
         return ChunkAudio(206 if span else 200, self._read(key, start, end), headers)
 
-    async def _miss(self, key: str, spec: ChunkSpec, api_key: str) -> ChunkAudio:
-        upstream = aiter(self.eleven.stream_speech(spec, api_key))
-        # Waiting for the first piece means an upstream refusal (bad key, no credits, rate
-        # limit) still becomes a proper error response: nothing has been sent to the caller yet.
-        first = await anext(upstream, None)
-        if not first:
-            raise UpstreamError("ElevenLabs sent no audio")
-        headers = {
-            "X-Readout-Cache": "miss",
-            "X-Readout-Credits": str(len(spec.spoken_text)),
-        }
-        return ChunkAudio(200, self._tee(key, first, upstream), headers)
-
-    async def _tee(
-        self, key: str, first: bytes, upstream: AsyncIterator[bytes]
-    ) -> AsyncIterator[bytes]:
-        """Yield each piece to the caller, then store them all once the stream has completed."""
-        pieces = [first]
-        yield first
-        async for piece in upstream:
-            pieces.append(piece)
-            yield piece
-        await self.store.write_audio(key, _replay(pieces))
-
     async def _read(self, key: str, start: int, end: int) -> AsyncIterator[bytes]:
         yield await self.store.read_audio(key, start, end)
+
+    def _start(self, key: str, spec: ChunkSpec, api_key: str) -> _Generation:
+        generation = _Generation()
+        self._in_flight[key] = generation
+        task = asyncio.create_task(self._generate(key, spec, api_key, generation))
+        self._tasks.add(task)
+        task.add_done_callback(self._tasks.discard)
+        return generation
+
+    async def _generate(
+        self, key: str, spec: ChunkSpec, api_key: str, generation: _Generation
+    ) -> None:
+        try:
+            async with self._upstream_slots:
+                async for piece in self.eleven.stream_speech(spec, api_key):
+                    generation.add(piece)
+            if not generation.pieces:
+                raise UpstreamError("ElevenLabs sent no audio")
+            await self.store.write_audio(key, _replay(generation.pieces))
+            generation.finish()
+        except Exception as error:
+            generation.fail(error)
+        except asyncio.CancelledError:
+            generation.fail(UpstreamError("generation cancelled"))
+            raise
+        finally:
+            del self._in_flight[key]
+
+    async def _listen(self, generation: _Generation, credits: int) -> ChunkAudio:
+        reader = generation.read()
+        # Waiting for the first piece means an upstream refusal (bad key, no credits, rate
+        # limit) still becomes a proper error response: nothing has been sent to the caller yet.
+        first = await anext(reader)
+        headers = {"X-Readout-Cache": "miss", "X-Readout-Credits": str(credits)}
+        return ChunkAudio(200, _prepend(first, reader), headers)
+
+
+async def _prepend(first: bytes, rest: AsyncIterator[bytes]) -> AsyncIterator[bytes]:
+    yield first
+    async for piece in rest:
+        yield piece
 
 
 async def _replay(pieces: list[bytes]) -> AsyncIterator[bytes]:

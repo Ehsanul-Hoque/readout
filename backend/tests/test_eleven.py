@@ -1,3 +1,5 @@
+import asyncio
+
 import pytest
 
 from app.eleven import (
@@ -80,3 +82,13 @@ async def test_fake_subscription_reports_fixed_credits() -> None:
     assert subscription.valid is True
     assert subscription.remaining_credits == 10_000
     assert subscription.resets_at is not None
+
+
+async def test_fake_records_how_many_generations_overlapped() -> None:
+    fake = FakeElevenLabs(delay=0.001)
+
+    await asyncio.gather(collect(fake), collect(fake), collect(fake))
+    await collect(fake)
+
+    assert fake.peak == 3
+    assert fake.active == 0
