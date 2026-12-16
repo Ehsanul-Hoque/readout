@@ -51,6 +51,7 @@ python3 -I .claude/scripts/mutate.py .claude/features/backend-core/mutations/TAS
 | FIX-014 cost header digits | `FIX-014.json` | 1 | From REVIEW-004 (the reviewer's fix). |
 | FIX-015 keyless budget test | `FIX-015.json` | 1 | From REVIEW-004 (the reviewer's test). A two-edit mutation that checks the budget before the key. |
 | FIX-016 joiner test | `FIX-016.json` | 1 | From REVIEW-004 (the reviewer's test). A two-edit mutation that moves the limit above the late lookup. |
+| FIX-017 sweep once per window | `FIX-017.json` | 2 | From REVIEW-004. |
 
 Last full run: 2026-12-14, all 64 killed, against the code after REVIEW-001's fixes.
 

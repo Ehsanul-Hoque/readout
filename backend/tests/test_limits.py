@@ -64,3 +64,23 @@ def test_idle_names_are_forgotten_once_there_are_many(monkeypatch) -> None:
     limiter.take("d")
 
     assert set(limiter._times) == {"c", "d"}
+
+
+def test_many_names_are_swept_at_most_once_per_window(monkeypatch) -> None:
+    # Above the threshold, sweeping on every request would scan the whole map each time
+    # (made-up keys cost nothing), so the sweep runs at most once per window.
+    monkeypatch.setattr("app.limits._SWEEP_ABOVE", 2)
+    clock = Clock()
+    limiter = SlidingWindow(limit=1, window=60, clock=clock)
+    sweeps = []
+    real_sweep = limiter._sweep
+    monkeypatch.setattr(limiter, "_sweep", lambda now: (sweeps.append(now), real_sweep(now)))
+
+    for n in range(100):
+        limiter.take(f"name-{n}")
+    clock.now += 59
+    limiter.take("one more")
+    clock.now += 1
+    limiter.take("and another")
+
+    assert sweeps == [1000.0, 1060.0]

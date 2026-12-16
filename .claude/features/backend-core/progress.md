@@ -577,3 +577,9 @@
 - The reviewer's test (REVIEW-004), re-applied on its own. With a miss budget of 1 and a slow fake, two simultaneous requests for one chunk with the same key both get 200, and ElevenLabs is called once.
 - It guards TASK-022's choice to apply the miss limit only after the late in-flight lookup. TASK-022's "hits limited too" mutation covered hits but not joiners.
 - Mutation spec `FIX-016.json`: one two-edit mutation (the limiter block moved above the late lookup) is killed. The test passed 3 runs out of 3; the reviewer reported 5 out of 5 failures under the mutation, and so did my own check. Test-only change.
+
+## [2026-12-16 21:20] FIX-017: the limiter sweeps idle names at most once per window
+- Root cause (REVIEW-004, P3): above 10,000 names, every allowed request ran `_sweep`, a scan of the whole map. The reviewer measured about 1.66 ms per request, against 0.8 µs normally. Made-up keys are free, so one client could create the names.
+- Fix: `SlidingWindow` remembers `_last_sweep` (starting at −∞), and sweeps only when it's above the threshold and a whole window has passed since the last sweep. Memory is still bounded: an idle name lasts at most two windows.
+- Test: `test_many_names_are_swept_at_most_once_per_window` wraps `_sweep` to count calls. That looks inside the limiter, as the existing sweep test does, because the sweep's only effects are memory and time. With 100 names it now sweeps once, again 60 s later, and not at 59 s. RED first: one sweep per request. 265 tests pass.
+- Mutation spec `FIX-017.json`: 2 of 2 killed (sweep on every request; sweep only once ever). TASK-022's spec is still killed.

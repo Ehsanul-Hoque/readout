@@ -42,35 +42,35 @@
     {
       "name": "refused requests counted",
       "file": "backend/app/limits.py",
-      "line": 33,
+      "line": 36,
       "old": "return times[0] + self.window - now",
       "new": "times.append(now); return times[0] + self.window - now"
     },
     {
       "name": "window edge kept",
       "file": "backend/app/limits.py",
-      "line": 30,
+      "line": 33,
       "old": "while times and times[0] <= now - self.window:",
       "new": "while times and times[0] < now - self.window:"
     },
     {
       "name": "one request too many allowed",
       "file": "backend/app/limits.py",
-      "line": 32,
+      "line": 35,
       "old": "if len(times) >= self.limit:",
       "new": "if len(times) > self.limit:"
     },
     {
       "name": "wait not measured from the oldest request",
       "file": "backend/app/limits.py",
-      "line": 33,
+      "line": 36,
       "old": "return times[0] + self.window - now",
       "new": "return self.window"
     },
     {
       "name": "idle names never forgotten",
       "file": "backend/app/limits.py",
-      "line": 36,
+      "line": 39,
       "old": "self._sweep(now)",
       "new": "pass"
     },

@@ -1384,13 +1384,13 @@
             "Re-applied the reviewer's joiner test on its own (with the asyncio and FakeElevenLabs imports); it passed 3 of 3 runs",
             "Kept its target as a two-edit mutation that moves the miss limit above the late in-flight lookup (mutations/FIX-016.json): killed"
         ],
-        "commit": null,
+        "commit": "f8d89b7",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
         "found_in": "REVIEW-004",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-16"
     },
     {
@@ -1406,14 +1406,18 @@
             "Mutation-check: sweep on every request and confirm the test fails",
             "Commit the change with a scoped fix(api): sweep idle limiter names once per window message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Wrote a test counting sweeps (it wraps _sweep, as the existing sweep test looks inside the limiter): RED, a sweep per request",
+            "Swept only when over the threshold and a window has passed since the last sweep (_last_sweep starts at -inf); 265 passed",
+            "Mutation-checked: 2 of 2 killed (mutations/FIX-017.json); TASK-022's spec still killed"
+        ],
         "commit": null,
         "verify": [
             "host-test",
             "mutation-checked"
         ],
         "found_in": "REVIEW-004",
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-16"
     },
     {
