@@ -84,13 +84,14 @@
             "Dropped DarkChamber's module/task/gate/command modes (one module, no gates here); ported follow-drift and --update from mutate-python.py.",
             "Proved it with mutations/TASK-003.json on the smoke test: base URL change KILLED, unrelated text change SURVIVED (exit 1 by design), type error COMPILE; every file restored byte for byte.",
             "Proved drift on a copied spec with a wrong line: moved 20 -> 26 and --update wrote it back.",
-            "Added mutations/README.md for android-app."
+            "Added mutations/README.md for android-app.",
+            "Committed chore(tooling): add Kotlin mutation script."
         ],
-        "commit": null,
+        "commit": "dee13f0",
         "verify": [
             "host-test"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-16"
     },
     {
@@ -106,12 +107,17 @@
             "Proven when the cycle's draft PR runs it green",
             "Commit the change with a scoped ci(android): run tests, lint and build on pull requests message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Checked real tags: actions/checkout v7.0.1, actions/setup-java v6.3.0, gradle/actions v6.5.0; the v7 and v6 major tags exist.",
+            "Wrote .github/workflows/android.yml, mirroring backend.yml: pull requests and pushes to main touching android/** or the workflow; read-only permissions; per-ref concurrency; steps for unit tests, lint, Spotless check and assembleDebug from android/.",
+            "Amended: JDK 25 (Temurin), not 17, because the committed gradle-daemon-jvm.properties asks for 25; installing it avoids a download per run.",
+            "Pending: proven when the cycle's draft PR runs it green."
+        ],
         "commit": null,
         "verify": [
             "host-test"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-16"
     },
     {

@@ -17,3 +17,10 @@
 - Proof (`mutations/TASK-003.json`, run against the smoke test): changing the debug base URL was KILLED by `debugBuildTalksToTheLocalBackend`; an unrelated text change SURVIVED, so a pass is reported; `Text(42, ...)` was COMPILE. Every file was restored byte for byte. A copy of the spec with a wrong line moved 20 -> 26 and `--update` wrote 26 back.
 - Files modified: `.claude/scripts/mutate-android.py` (new), `.claude/features/android-app/mutations/TASK-003.json`, `.claude/features/android-app/mutations/README.md`.
 - Notes for next developer: TASK-003.json exits 1 by design (its second mutation is meant to survive). A warm run is a few seconds per mutation.
+
+## [2026-12-17 01:25] TASK-004: Android CI workflow
+- What changed: `.github/workflows/android.yml`, the same shape as `backend.yml`: runs on pull requests and on pushes to main that touch `android/**` or the workflow, with read-only permissions and one run per ref. Steps: checkout, Temurin JDK 25, `gradle/actions/setup-gradle` (Gradle caching), then `testDebugUnitTest`, `lintDebug`, `spotlessCheck` and `assembleDebug` from `android/`, each its own step so a failure names the check.
+- Action versions checked against their releases on 2026-12-17: checkout v7.0.1, setup-java v6.3.0, gradle/actions v6.5.0 (major tags v7 and v6 exist).
+- JDK 25 instead of the planned 17: Android Studio wrote `gradle/gradle-daemon-jvm.properties` with `toolchainVersion=25` (committed in TASK-002), so the daemon wants 25; providing it saves Gradle a download on every run. compileSdk 37.2 is fetched by AGP from the runner's preinstalled SDK manager.
+- Files modified: `.github/workflows/android.yml` (new).
+- Notes for next developer: not run yet; the cycle's draft PR proves it. If the runner's SDK can't fetch platform 37.2, add an sdkmanager step.
