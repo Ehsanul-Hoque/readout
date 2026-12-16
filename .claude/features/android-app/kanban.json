@@ -482,14 +482,15 @@
         "actual_steps": [
             "Settings.apiKey: flowOn(Dispatchers.IO) before stateIn, so decryption and the Keystore key's creation on first use never run on the caller's (possibly main) dispatcher; saveApiKey already runs inside DataStore's edit, on DataStore's IO scope.",
             "No test (threading of a one-line operator); all checks pass. Exercised on a device when Home saves a key (TASK-012).",
-            "Amended: saveApiKey also encrypts in withContext(Dispatchers.IO) before the DataStore edit, rather than relying on where DataStore runs its transform."
+            "Amended: saveApiKey also encrypts in withContext(Dispatchers.IO) before the DataStore edit, rather than relying on where DataStore runs its transform.",
+            "Committed fix(android): keep Keystore work off the main thread."
         ],
-        "commit": null,
+        "commit": "e64a61c",
         "verify": [
             "host-test"
         ],
         "found_in": "REVIEW-001",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-17"
     },
     {
@@ -522,12 +523,19 @@
             "Close with the kanban commit; maintainer runs gh pr ready, then gh pr merge --merge --delete-branch, and checks every recorded SHA is reachable from main",
             "No commit from this item beyond the review-close docs commit: suggest a scoped docs(android-app): ... message for the maintainer"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Ran the full Android checks; the maintainer pushed main and the branch and opened draft PR 5; CI (android and backend jobs) passed before the review.",
+            "Dispatched readout-code-reviewer (base bf9c5d0; no .env, no real API): review-report-foundation.md, BLOCKED, 0 P0, 2 P1, 1 P2, 6 P3.",
+            "Verified the claims myself: the original interceptor throws with the key in the message; repost kept stale statuses; #B45309 measures 4.05-4.42 on M3 containers.",
+            "Maintainer accepted all recommendations (2026-12-17); FIX-002 to FIX-007, each its own commit (3914357, 09767b1, 948038c, 245b602, 51aaced, e64a61c); BuildConfigTest kept with a comment.",
+            "Brought the report to its final state (fix status per finding with SHAs, a Resolution section).",
+            "Closed with the review-close docs commit (report, kanban, progress); no commit of its own. PR description updated with the review results; the maintainer marks PR 5 ready and merges with --merge."
+        ],
         "commit": null,
         "verify": [
             "review"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-16"
     },
     {

@@ -109,3 +109,11 @@
 ## [2026-12-17 05:15] FIX-007: decrypt the key off the main thread
 - REVIEW-001 P3 #9: `Settings.apiKey` mapped the stored ciphertext to the key on whatever dispatcher the injected scope used; the Keystore calls block (binder calls, and the key's creation on first use), so a Main-bound scope would run them on the UI thread. Added `flowOn(Dispatchers.IO)` before `stateIn`. `saveApiKey` now encrypts in `withContext(Dispatchers.IO)` before the DataStore edit, for the same reason.
 - Files modified: `data/Settings.kt`.
+
+## [2026-12-17 05:30] REVIEW-001 closed: foundation cycle
+- Every finding is resolved: FIX-002 to FIX-007, one commit each; finding 7 is won't-fix by decision. `review-report-foundation.md` has its final fix status per finding and a Resolution section. All mutation specs re-run after the fixes: fully KILLED (TASK-003's proof spec behaves as designed).
+- Hand-off to the screens cycle:
+  - The Home key field must trim the key and check its shape on save (backend: `[A-Za-z0-9_-]{16,128}`), so a bad key says "That doesn't look like an ElevenLabs key" instead of being silently not sent and then reading as "ElevenLabs rejected this key".
+  - The backend answers 401 for a missing, malformed or rejected key alike: the UI should check whether a key is stored before showing "rejected" (PRD stories 16 and 40).
+  - `Settings.apiKey` is null until DataStore's first read; anything that calls the API at cold start should wait for the first value.
+  - FIX-004's darker amber gets its visual check in TASK-015.
