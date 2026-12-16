@@ -6,42 +6,42 @@
     {
       "name": "settings ignored when picking the client",
       "file": "backend/app/main.py",
-      "line": 57,
+      "line": 73,
       "old": "FakeElevenLabs() if settings.elevenlabs_fake else HttpElevenLabs()",
       "new": "FakeElevenLabs()"
     },
     {
       "name": "injected client replaced by the default",
       "file": "backend/app/main.py",
-      "line": 57,
+      "line": 73,
       "old": "eleven = eleven or (",
       "new": "eleven = ("
     },
     {
       "name": "default store in the wrong folder",
       "file": "backend/app/main.py",
-      "line": 56,
+      "line": 72,
       "old": "DiskStore(settings.store_dir)",
       "new": "DiskStore(settings.store_dir / 'x')"
     },
     {
       "name": "client not closed on shutdown",
       "file": "backend/app/main.py",
-      "line": 65,
+      "line": 88,
       "old": "await eleven.aclose()",
       "new": "pass"
     },
     {
       "name": "health reports something else",
       "file": "backend/app/main.py",
-      "line": 75,
+      "line": 98,
       "old": "{\"status\": \"ok\"}",
       "new": "{\"status\": \"up\"}"
     },
     {
       "name": "a voice missing from the list",
       "file": "backend/app/main.py",
-      "line": 79,
+      "line": 102,
       "old": "return VOICES",
       "new": "return VOICES[:3]"
     },

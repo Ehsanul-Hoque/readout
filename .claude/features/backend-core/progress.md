@@ -392,3 +392,23 @@
 - Mutation results: TASK-021 4 of 4 killed. TASK-018's "upstream message passed on" anchor moved into the helper and was re-pointed. Every other spec was re-anchored and is still fully killed.
 - Checked by hand under uvicorn: with a key, `/v1/me` returns the fake's 10,000 credits; without one, 401.
 - Notes for next developer: TASK-022's rate limits apply to `POST /v1/documents` (per IP) and to misses (per key hash). `/me` is not rate-limited by the plan; the reviewer may want it.
+
+## [2026-12-16 11:30] TASK-022: in-memory rate limits on documents (per IP) and misses (per key)
+- What changed:
+  - `app/limits.py`: `SlidingWindow(limit, window=60, clock=time.monotonic)`. `take(name)` returns None when the request is allowed and counts it; otherwise it returns the seconds until the oldest request leaves the window, and the refused request isn't counted.
+  - Once there are more than 10,000 names, names with nothing in the window are swept, so one-off IPs can't grow memory without bound.
+  - Documents: the `documents_budget` dependency depends on `required_key`, so a keyless request gets its 401 without using up anyone's budget. It then calls `take(request.client.host)` with `DOCUMENTS_PER_MINUTE` (default 20).
+  - Misses: `ChunkService(store, eleven, misses)` calls `take(sha256(key)[:16])` only just before `_start`, with `MISSES_PER_MINUTE` (default 30). Hits and requests joining a running generation are never limited, and the limiter never holds a raw key.
+  - A refusal is a 429 with "Too many requests; try again shortly." and `Retry-After` (the wait rounded up). It comes from `_too_many` in `main.py`.
+- Tests:
+  - `tests/test_limits.py` (5, with a fake clock): the limit and the wait; the window sliding; refused requests not counted (refusals spaced 10 s apart, so a version that counted them would fail); separate names; and the sweep, which looks inside the limiter because memory is its only observable effect.
+  - `tests/test_api_limits.py` (5): the per-IP document limit, which a second key doesn't reset; `Retry-After`; the per-key miss limit; separate key budgets; unlimited hits.
+  - Three passed against the stub (refused not counted, separate key budgets, unlimited hits). A mutation kills each one.
+- Mutation results: TASK-022 11 of 11 killed, including the planned "not keyed by key" mutation and a "hits limited too" mutation.
+- Re-anchoring after this change:
+  - TASK-016's "key not required" had to be retargeted at `documents_budget`'s `required_key`.
+  - TASK-021's "/me error mapping" and TASK-019's late lookup had drifted onto duplicate lines and were re-pointed.
+  - The mutations README now warns about duplicate lines.
+  - All specs are killed.
+- Checked by hand under uvicorn with `DOCUMENTS_PER_MINUTE=1`: the first POST gave 200; the second gave 429 with `Retry-After: 60`.
+- For the hosting feature: behind Cloud Run's proxy, `request.client.host` is the proxy, so every user would share one budget. Run uvicorn with `--proxy-headers --forwarded-allow-ips='*'` so the client IP comes from `X-Forwarded-For`. Note it in `docs/deploy.md`.

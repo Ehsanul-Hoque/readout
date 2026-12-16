@@ -1024,12 +1024,12 @@
             "Mutation-checked: 4 of 4 killed (mutations/TASK-021.json); re-pointed TASK-018's message mutation at the helper; re-anchored the other specs",
             "Served with uvicorn: a key shows 10,000 credits, a missing key gives 401"
         ],
-        "commit": null,
+        "commit": "3dd018a",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-13"
     },
     {
@@ -1045,13 +1045,21 @@
             "Mutation-check: key the miss limiter by IP instead of key hash and confirm a test fails",
             "Commit the change with a scoped feat(api): rate limit documents and fresh chunks message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Stubbed SlidingWindow.take (always allows); wrote limiter unit tests with a fake clock (RED on assertions), then implemented the deque-per-name window with a Retry-After wait and an idle-name sweep",
+            "Wrote API tests with low limits from settings (per-IP documents, Retry-After, per-key misses, separate key budgets, unlimited hits); 3 RED, 2 passing against the stub (noted)",
+            "Wired the limits: documents_budget runs after required_key and limits by client IP; ChunkService limits by a sha256 prefix of the key, only when a request starts a generation",
+            "Amended: the planned 'key the miss limiter by IP' mutation became 'one budget shared by every key', because the service never sees the IP",
+            "Strengthened the refused-not-counted test (spaced refusals) after spotting that simultaneous refusals would expire together",
+            "Mutation-checked: 11 of 11 killed; retargeted TASK-016 and re-pointed TASK-019 and TASK-021 mutations that drifted onto duplicate lines; all specs killed",
+            "Served with uvicorn (DOCUMENTS_PER_MINUTE=1): 200, then 429 with Retry-After 60"
+        ],
         "commit": null,
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-13"
     },
     {

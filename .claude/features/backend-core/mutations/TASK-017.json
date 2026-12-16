@@ -6,126 +6,126 @@
     {
       "name": "miss served without a key",
       "file": "backend/app/chunks.py",
-      "line": 151,
+      "line": 165,
       "old": "if api_key is None:",
       "new": "if False:"
     },
     {
       "name": "unknown spec not refused",
       "file": "backend/app/chunks.py",
-      "line": 149,
+      "line": 163,
       "old": "if spec is None:",
       "new": "if False:"
     },
     {
       "name": "malformed hash reaches the store",
       "file": "backend/app/chunks.py",
-      "line": 137,
+      "line": 151,
       "old": "if not _HASH.fullmatch(key):",
       "new": "if False:"
     },
     {
       "name": "hits treated as misses",
       "file": "backend/app/chunks.py",
-      "line": 146,
+      "line": 160,
       "old": "if size is not None:",
       "new": "if False:"
     },
     {
       "name": "hit reported as a miss",
       "file": "backend/app/chunks.py",
-      "line": 176,
+      "line": 196,
       "old": "\"X-Readout-Cache\": \"hit\"",
       "new": "\"X-Readout-Cache\": \"miss\""
     },
     {
       "name": "hit charged credits",
       "file": "backend/app/chunks.py",
-      "line": 177,
+      "line": 197,
       "old": "\"X-Readout-Credits\": \"0\"",
       "new": "\"X-Readout-Credits\": \"1\""
     },
     {
       "name": "ranges not advertised",
       "file": "backend/app/chunks.py",
-      "line": 175,
+      "line": 195,
       "old": "\"Accept-Ranges\": \"bytes\"",
       "new": "\"Accept-Ranges\": \"none\""
     },
     {
       "name": "partial content sent as 200",
       "file": "backend/app/chunks.py",
-      "line": 181,
+      "line": 201,
       "old": "206 if span else 200",
       "new": "200"
     },
     {
       "name": "content-range end off by one",
       "file": "backend/app/chunks.py",
-      "line": 180,
+      "line": 200,
       "old": "{start}-{end - 1}/{size}",
       "new": "{start}-{end}/{size}"
     },
     {
       "name": "content-length is the full size",
       "file": "backend/app/chunks.py",
-      "line": 174,
+      "line": 194,
       "old": "\"Content-Length\": str(end - start)",
       "new": "\"Content-Length\": str(end)"
     },
     {
       "name": "malformed range not ignored",
       "file": "backend/app/chunks.py",
-      "line": 54,
+      "line": 64,
       "old": "if not match or match.group(1) == match.group(2) == \"\":",
       "new": "if not match:"
     },
     {
       "name": "empty suffix accepted",
       "file": "backend/app/chunks.py",
-      "line": 58,
+      "line": 68,
       "old": "if int(last) == 0:",
       "new": "if False:"
     },
     {
       "name": "suffix not clamped",
       "file": "backend/app/chunks.py",
-      "line": 60,
+      "line": 70,
       "old": "return max(0, size - int(last)), size",
       "new": "return size - int(last), size"
     },
     {
       "name": "inverted range not ignored",
       "file": "backend/app/chunks.py",
-      "line": 62,
+      "line": 72,
       "old": "if last and int(last) < start:",
       "new": "if False:"
     },
     {
       "name": "start past the end served",
       "file": "backend/app/chunks.py",
-      "line": 64,
+      "line": 74,
       "old": "if start >= size:",
       "new": "if start > size:"
     },
     {
       "name": "end not clamped to the audio",
       "file": "backend/app/chunks.py",
-      "line": 66,
+      "line": 76,
       "old": "min(int(last) + 1, size)",
       "new": "int(last) + 1"
     },
     {
       "name": "last byte excluded",
       "file": "backend/app/chunks.py",
-      "line": 66,
+      "line": 76,
       "old": "min(int(last) + 1, size)",
       "new": "min(int(last), size)"
     },
     {
       "name": "416 without content-range",
       "file": "backend/app/main.py",
-      "line": 110,
+      "line": 135,
       "old": "headers={\"Content-Range\": f\"bytes */{error.size}\"}",
       "new": "headers={}"
     }

@@ -38,6 +38,7 @@ python3 -I .claude/scripts/mutate.py .claude/features/backend-core/mutations/TAS
 | FIX-008 overlong range | `FIX-008.json` | 1 | From REVIEW-003. |
 | FIX-009 shutdown | `FIX-009.json` | 4 | From REVIEW-003. "Client closed before the service" is a two-line anchor that swaps the lifespan's order. |
 | TASK-021 /v1/me | `TASK-021.json` | 4 | TASK-018's "upstream message passed on" was re-pointed at the shared `_upstream_error` helper. |
+| TASK-022 rate limits | `TASK-022.json` | 11 | Includes the planned "miss budget not per key" mutation, written as one budget shared by every key, since the service never sees the IP. |
 
 Last full run: 2026-12-14, all 64 killed, against the code after REVIEW-001's fixes.
 
@@ -46,3 +47,9 @@ longer on its stated line, the edit moves to the anchor's only occurrence, or to
 nearest the stated line, and the result says `[moved: ...]`. Check moved mutations with `--dry-run`,
 then run with `--update` to write the new lines into the spec. If an item *changes* the anchored code
 itself, the mutation is NOT-APPLIED: update its `old` text by hand.
+
+**Duplicate lines.** When an anchor's text occurs more than once in a file, `--update` moves a drifted
+mutation to the *nearest* occurrence, which may be the wrong one. This has happened three times:
+TASK-018's `if not first:`, TASK-019's `running = self._in_flight.get(key)`, and TASK-021's
+`except ElevenLabsError as error:`. After every `--update`, run `--dry-run` on specs that touch
+`chunks.py` or `main.py` and check those lines by eye.

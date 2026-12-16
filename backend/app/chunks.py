@@ -8,11 +8,13 @@ at once.
 """
 
 import asyncio
+import hashlib
 import re
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 
 from app.eleven import ElevenLabsClient, UpstreamError
+from app.limits import SlidingWindow
 from app.store import AudioStore, ChunkSpec
 
 
@@ -22,6 +24,14 @@ class ChunkNotFound(Exception):
 
 class KeyRequired(Exception):
     """The audio isn't cached, and generating it needs the caller's ElevenLabs key."""
+
+
+class TooManyMisses(Exception):
+    """This key has started too many generations recently."""
+
+    def __init__(self, retry_after: float) -> None:
+        super().__init__(f"retry in {retry_after:.0f} s")
+        self.retry_after = retry_after
 
 
 class RangeNotSatisfiable(Exception):
@@ -118,9 +128,12 @@ class _Generation:
 
 
 class ChunkService:
-    def __init__(self, store: AudioStore, eleven: ElevenLabsClient) -> None:
+    def __init__(
+        self, store: AudioStore, eleven: ElevenLabsClient, misses: SlidingWindow | None = None
+    ) -> None:
         self.store = store
         self.eleven = eleven
+        self.misses = misses  # per key: how many generations a key may start
         self._in_flight: dict[str, _Generation] = {}
         self._upstream_slots = asyncio.Semaphore(MAX_UPSTREAM)
         self._tasks: set[asyncio.Task[None]] = set()  # held so running tasks aren't collected
@@ -128,7 +141,8 @@ class ChunkService:
     async def serve(self, key: str, api_key: str | None, range_header: str | None) -> ChunkAudio:
         """The audio for one chunk hash. A hit needs no key and honours Range; a miss doesn't.
 
-        Raises ChunkNotFound, KeyRequired or RangeNotSatisfiable, or an ElevenLabsError when a
+        Raises ChunkNotFound, KeyRequired, RangeNotSatisfiable or TooManyMisses, or an
+        ElevenLabsError when a
         miss fails before its first byte. A failure after that ends the body stream instead.
         A request that joins a running generation shares its outcome: if the starter's key is
         refused (401, 402), the joiner gets that error too, and a retry starts afresh with its
@@ -155,6 +169,12 @@ class ChunkService:
         running = self._in_flight.get(key)
         if running is not None:
             return await self._listen(running, credits=0)
+        # Only a generation this request starts is limited: hits and joiners spend nothing.
+        # The limiter sees a hash of the key, never the key itself.
+        if self.misses is not None:
+            wait = self.misses.take(hashlib.sha256(api_key.encode()).hexdigest()[:16])
+            if wait is not None:
+                raise TooManyMisses(wait)
         return await self._listen(self._start(key, spec, api_key), credits=len(spec.spoken_text))
 
     async def aclose(self, grace_seconds: float = SHUTDOWN_GRACE_SECONDS) -> None:

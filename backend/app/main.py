@@ -5,14 +5,21 @@ a temporary folder; anything left out is built from the settings. `app` is the i
 serves (`uvicorn app.main:app`).
 """
 
+import math
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import StreamingResponse
 
-from app.chunks import ChunkNotFound, ChunkService, KeyRequired, RangeNotSatisfiable
+from app.chunks import (
+    ChunkNotFound,
+    ChunkService,
+    KeyRequired,
+    RangeNotSatisfiable,
+    TooManyMisses,
+)
 from app.config import Settings
 from app.documents import DocumentRequest, Manifest, build_manifest
 from app.eleven import (
@@ -26,6 +33,7 @@ from app.eleven import (
     Subscription,
 )
 from app.keys import caller_key, required_key
+from app.limits import SlidingWindow
 from app.store import AudioStore, DiskStore
 from app.textprep import DocumentError, DocumentTooLong
 from app.voices import VOICES, Voice
@@ -47,6 +55,14 @@ def _upstream_error(error: ElevenLabsError) -> HTTPException:
     return HTTPException(status, message)
 
 
+def _too_many(retry_after: float) -> HTTPException:
+    return HTTPException(
+        429,
+        "Too many requests; try again shortly.",
+        headers={"Retry-After": str(math.ceil(retry_after))},
+    )
+
+
 def create_app(
     settings: Settings | None = None,
     store: AudioStore | None = None,
@@ -56,7 +72,14 @@ def create_app(
     store = store or DiskStore(settings.store_dir)
     eleven = eleven or (FakeElevenLabs() if settings.elevenlabs_fake else HttpElevenLabs())
 
-    chunks = ChunkService(store, eleven)
+    chunks = ChunkService(store, eleven, SlidingWindow(settings.misses_per_minute))
+    documents_per_ip = SlidingWindow(settings.documents_per_minute)
+
+    def documents_budget(request: Request, _key: Annotated[str, Depends(required_key)]) -> None:
+        # After the key check, so requests without a key don't use up anyone's budget.
+        wait = documents_per_ip.take(request.client.host if request.client else "unknown")
+        if wait is not None:
+            raise _too_many(wait)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -78,7 +101,7 @@ def create_app(
     async def voices() -> tuple[Voice, ...]:
         return VOICES
 
-    @api.post("/v1/documents", dependencies=[Depends(required_key)])
+    @api.post("/v1/documents", dependencies=[Depends(documents_budget)])
     async def create_document(body: DocumentRequest) -> Manifest:
         # The key isn't used yet: no credits are spent here. Requiring one keeps this public
         # endpoint from being free storage for anyone without an ElevenLabs account.
@@ -105,6 +128,8 @@ def create_app(
             ) from error
         except ElevenLabsError as error:
             raise _upstream_error(error) from error
+        except TooManyMisses as error:
+            raise _too_many(error.retry_after) from error
         except RangeNotSatisfiable as error:
             raise HTTPException(
                 416, str(error), headers={"Content-Range": f"bytes */{error.size}"}

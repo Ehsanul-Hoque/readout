@@ -8,19 +8,19 @@
       "edits": [
         {
           "file": "backend/app/chunks.py",
-          "line": 190,
+          "line": 210,
           "old": "self._tasks.add(task)",
           "new": "self._tasks.add(task); generation.task = task"
         },
         {
           "file": "backend/app/chunks.py",
-          "line": 219,
+          "line": 239,
           "old": "return ChunkAudio(200, _prepend(first, reader), headers)",
           "new": "return ChunkAudio(200, _owning(generation.task, _prepend(first, reader)), headers)"
         },
         {
           "file": "backend/app/chunks.py",
-          "line": 228,
+          "line": 248,
           "old": "async def _replay(",
           "new": "async def _owning(task, body):\n    try:\n        async for piece in body:\n            yield piece\n    finally:\n        task.cancel()\n\n\nasync def _replay("
         }
