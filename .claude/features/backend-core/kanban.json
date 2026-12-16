@@ -1463,12 +1463,12 @@
             "Added config.py and experiments.py to the README code map; narrowed the error-responses doc's restricted-key bullet to /v1/me",
             "Applied the reviewer's serve docstring reflow; 265 passed; re-anchored the eleven.py and chunks.py specs and checked the duplicate-line targets"
         ],
-        "commit": null,
+        "commit": "6ea5de5",
         "verify": [
             "docs-only"
         ],
         "found_in": "REVIEW-004",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-16"
     },
     {
@@ -1500,12 +1500,20 @@
             "Maintainer pushes branch backend-core/hardening, opens a PR to main, waits for the backend CI check, and merges",
             "No commit from this item unless the reviewer's working-tree fixes need one: suggest a scoped fix(backend): ... commit message for the maintainer"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Ran the full backend checks; the maintainer opened draft PR 4 first, and CI passed",
+            "Dispatched the readout-code-reviewer agent with base dd38bf8 (it was not to read .env or call the real API); review-report-hardening.md: PASS-WITH-FIXES, 0 P0, 0 P1, 1 P2, 11 P3; every PRD Implementation Decision covered",
+            "Verified the claims myself: '²'.isdigit() with int() refusing it; uvicorn 0.56 trusting '*' takes the leftmost X-Forwarded-For entry; both new limiter tests fail under their mutations",
+            "Split the reviewer's working-tree changes into their own items; the maintainer approved FIX-014 to FIX-019, each committed separately (1839d94, e914a07, f8d89b7, 3547531, d3ed447, 6ea5de5)",
+            "Corrected the hosting proxy note in progress.md and added the hosting and Android hand-off; updated the gitignored design doc's POST body to install_id (no commit)",
+            "Brought review-report-hardening.md to its final state (status per finding, SHAs, Resolution); wrote qa.md (Phase 4) now that every item is done",
+            "Ran validate_kanban.py --repo . to prove every commit SHA exists; no commit from this item beyond the review-close docs commit"
+        ],
         "commit": null,
         "verify": [
             "review"
         ],
-        "status": "in-progress",
+        "status": "done",
         "created": "2026-12-13"
     }
 ]

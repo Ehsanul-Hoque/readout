@@ -411,7 +411,7 @@
   - The mutations README now warns about duplicate lines.
   - All specs are killed.
 - Checked by hand under uvicorn with `DOCUMENTS_PER_MINUTE=1`: the first POST gave 200; the second gave 429 with `Retry-After: 60`.
-- For the hosting feature: behind Cloud Run's proxy, `request.client.host` is the proxy, so every user would share one budget. Run uvicorn with `--proxy-headers --forwarded-allow-ips='*'` so the client IP comes from `X-Forwarded-For`. Note it in `docs/deploy.md`.
+- For the hosting feature: behind Cloud Run's proxy, `request.client.host` is the proxy, so every user would share one budget. **Corrected in REVIEW-004:** do *not* use `--forwarded-allow-ips='*'`. In uvicorn 0.56 that takes the leftmost `X-Forwarded-For` entry, which the client writes, so the per-IP limit could be dodged. Trust only the front end's peer address range, so uvicorn reads from the right; see the REVIEW-004 hand-off entry below.
 
 ## [2026-12-16 13:00] TASK-023: log time to first byte per generation; no raw key in any log
 - What changed:
@@ -597,3 +597,16 @@
   - `docs/elevenlabs-error-responses.md`: the restricted-key bullet now says it means "valid, credits unknown" only on the subscription endpoint (`/v1/me`). Elsewhere the same refusal is a rejected key (401), which is what `_error_for` does.
   - `app/chunks.py`: the reviewer's reflow of the `serve` docstring, which broke mid-sentence.
 - No behaviour change: 265 tests pass. All `eleven.py` and `chunks.py` specs were re-anchored and are killed, and the duplicate-line targets were checked (TASK-019 on 175, 177 and 235; FIX-007 on 162).
+
+## [2026-12-16 22:15] REVIEW-004 closed: hand-off for the hosting and Android features
+- The cycle and the feature are complete: every item is done, and the review report is in its final state (`review-report-hardening.md`).
+- **Hosting (Cloud Run):**
+  - **Client IP for the per-IP document limit.** Run uvicorn with `--proxy-headers`, trusting only Cloud Run's front-end peer address range. Find it by logging `request.client.host` and `X-Forwarded-For` once on the deployed service; it is often in `169.254.0.0/16`. uvicorn then reads `X-Forwarded-For` from the right, where Cloud Run appends the real client IP. `'*'` is wrong: it takes the leftmost entry, which the client controls (uvicorn 0.56, `proxy_headers.py` lines 176–187).
+  - **CPU allocation** (REVIEW-003): a generation that keeps running after its client disconnects runs outside any request. Use instance-based CPU allocation (CPU always allocated), or accept that it is throttled.
+  - **Shutdown:** `ChunkService.aclose` waits up to 8 s for running generations, inside Cloud Run's 10 s SIGTERM grace period.
+  - **Storage:** the R2 store needs the same write-then-rename guarantee as `DiskStore` (store on completion only), streaming ranged reads for hits, and the 90-day lifecycle rule the README's privacy note promises.
+  - **Never set `ELEVENLABS_KEY`** on the hosted service.
+- **Android:**
+  - Send `install_id` on **every** `POST /v1/documents`, including re-posts after a 404. Without it the server uses `rules`, which would split an `api` install's cache and its experiment group.
+  - `X-Readout-Credits` on a miss is what ElevenLabs actually charged; the manifest's `estimated_credits` is an upper bound.
+  - Error statuses: 401 for a rejected key, 402 for no credits for this key, 429 with `Retry-After`. A restricted key is valid on `/v1/me` with `remaining_credits: null`.
