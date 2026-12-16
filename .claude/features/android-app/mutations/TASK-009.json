@@ -55,10 +55,10 @@
     },
     {
       "name": "miss recorded as cached",
-      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Repository.kt",
-      "line": 55,
-      "old": "ChunkStatus.FRESH",
-      "new": "ChunkStatus.CACHED"
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Db.kt",
+      "line": 103,
+      "old": "SET status = 'FRESH'",
+      "new": "SET status = 'CACHED'"
     },
     {
       "name": "resume not saved",

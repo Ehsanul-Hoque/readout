@@ -113,6 +113,25 @@ class RepositoryTest {
         }
 
     @Test
+    fun replayingAFreshChunkKeepsWhatItCost() =
+        runTest {
+            val repository = repository()
+            server.enqueue(manifest("aaaa" to false))
+            val id = repository.createDocument("Doc", "voice-1")
+
+            repository.recordChunkResult("aaaa", cache = "miss", credits = "253")
+            repository.recordChunkResult("aaaa", cache = "hit", credits = "0")
+
+            val chunk =
+                db
+                    .library()
+                    .document(id)!!
+                    .sortedChunks
+                    .single()
+            assertEquals(ChunkStatus.FRESH to 253, chunk.status to chunk.credits)
+        }
+
+    @Test
     fun repostKeepsUnchangedChunksAndMovesTheResumePointInside() =
         runTest {
             val repository = repository()

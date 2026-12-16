@@ -73,3 +73,9 @@
 - Found here: FIX-001. The mutation "spent includes cached chunks" survived because a cached chunk always holds 0 credits, which made me check how a chunk becomes cached: `recordChunkResult("hit")` sets any chunk to `CACHED, 0`, including a `FRESH` one. So replaying a chunk you paid for (the server now serves it from cache) would wipe its cost from the document's "spent". The equivalent mutation is dropped from the spec with a note; the bug gets its own item and commit.
 - Files modified: `data/Credits.kt`, `CreditsTest.kt` (new), `mutations/TASK-010.json`; kanban gains FIX-001.
 - Notes for next developer: Robolectric prints a JDK "restricted method" warning under the JDK 25 daemon; harmless.
+
+## [2026-12-17 03:20] FIX-001: a replayed fresh chunk keeps its credits
+- Root cause (found in TASK-010): `recordChunkResult("hit")` set any chunk with that hash to `CACHED, 0`. After you pay for a chunk, the server keeps it, so replaying it is a hit, and the chunk lost both its "fresh" status and its cost; the document's "spent" total dropped.
+- Fix: the DAO now has `recordFresh(hash, credits)` and `recordCached(hash)`; the cached update has `AND status != 'FRESH'` in its WHERE clause, so a paid chunk stays fresh with its cost while chunks in other documents with the same hash (never paid on this device) still become cached. A second miss for a fresh chunk (the server cache expired and ElevenLabs charged again) records the new charge.
+- Test: `replayingAFreshChunkKeepsWhatItCost`, RED as `(CACHED, 0)`, then GREEN. Mutation: removing the guard is KILLED (`mutations/FIX-001.json`). TASK-009's "miss recorded as cached" mutation now targets the `recordFresh` query; its spec is still 16/16 KILLED.
+- Files modified: `data/Db.kt`, `data/Repository.kt`, `RepositoryTest.kt`, `mutations/FIX-001.json` (new), `mutations/TASK-009.json`.

@@ -51,8 +51,8 @@ class Repository(
         credits: String?,
     ) {
         when (cache) {
-            "hit" -> dao.recordChunk(hash, ChunkStatus.CACHED, 0)
-            "miss" -> dao.recordChunk(hash, ChunkStatus.FRESH, credits?.toIntOrNull() ?: 0)
+            "hit" -> dao.recordCached(hash)
+            "miss" -> dao.recordFresh(hash, credits?.toIntOrNull() ?: 0)
         }
     }
 
