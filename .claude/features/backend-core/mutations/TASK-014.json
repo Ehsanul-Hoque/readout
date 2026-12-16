@@ -13,21 +13,21 @@
     {
       "name": "402 not mapped to out-of-credits",
       "file": "backend/app/eleven.py",
-      "line": 255,
+      "line": 259,
       "old": "status == 402 or ",
       "new": ""
     },
     {
       "name": "quota_exceeded precaution not recognised",
       "file": "backend/app/eleven.py",
-      "line": 255,
+      "line": 259,
       "old": "{\"insufficient_credits\", \"quota_exceeded\"}",
       "new": "{\"insufficient_credits\"}"
     },
     {
       "name": "429 not mapped to rate-limited",
       "file": "backend/app/eleven.py",
-      "line": 260,
+      "line": 264,
       "old": "if status == 429:",
       "new": "if False:"
     },
@@ -56,7 +56,7 @@
       "name": "restricted key treated as invalid",
       "file": "backend/app/eleven.py",
       "line": 222,
-      "old": "if _error_code(response) in _RESTRICTED_KEY_CODES:",
+      "old": "if _RESTRICTED_KEY_CODES & set(_error_codes(response)):",
       "new": "if False:"
     },
     {

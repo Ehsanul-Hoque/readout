@@ -489,3 +489,19 @@
 - Fix: `_error_for` also maps code `invalid_api_key` to `InvalidKey`, whatever the status. The `HttpElevenLabs` docstring now says where the live API differs from the docs.
 - Tests: the real response is kept as the `REAL_INVALID_KEY` fixture in `test_eleven_http.py`. It's used in a new mapping-table row, `400-invalid-key-real`, for speech, and in a new subscription test. Both raised `UpstreamError` before the fix. 251 tests pass.
 - Mutation spec `FIX-011.json`: 1 of 1 killed. The `eleven.py` specs were re-anchored and are all killed.
+
+## [2026-12-16 17:30] FIX-012: a restricted key is recognised from either error field
+- Root cause (from TASK-025): the live API answers a key without `user_read` with `401 {"detail": {"code": "unauthorized", "status": "missing_permissions", ...}}`. `_error_code` returned `code` and fell back to `status` only when `code` was missing, so it saw "unauthorized". `/v1/me` then answered 401 "rejected the API key" for a key that works for speech.
+- Fix: `_error_codes(response)` returns both fields, `code` then `status`, skipping absent ones. The restricted-key check and the out-of-credits check now match either field, `invalid_api_key` (FIX-011) is looked up in both, and the error message still names the first.
+- Tests: the real response is kept as the `REAL_RESTRICTED_KEY` fixture, a new case in the restricted-key test. It raised `InvalidKey` before the fix. 252 tests pass.
+- Mutation spec `FIX-012.json`: 2 of 2 killed (the old "code, else status" reading; checking one field only). Two older anchors were rewritten for the new helper: TASK-014's "restricted key treated as invalid" and FIX-011's check. The client specs were re-anchored and are all killed.
+- Checked live, free (no speech generated, `/v1/me` only, `ELEVENLABS_FAKE=0` for that run):
+  - A made-up key now gets 401 "ElevenLabs rejected the API key" (it was 502 before FIX-011).
+  - The maintainer's key returned credits (65,591, which is 65,639 minus the 48 probe credits), so its User permission was evidently on again. The restricted path couldn't be repeated live and rests on the recorded response.
+  - Re-checked after the maintainer turned User read off again: `/v1/me` returned `200 {"valid": true, "remaining_credits": null, "resets_at": null}`, and the raw reply was the same 401 `unauthorized` / `missing_permissions` body. The fix is confirmed live.
+- Out-of-credits check, at the maintainer's request (the key's per-period limit was set to 10 after 215 credits had been spent):
+  - The raw ElevenLabs reply was `401 {"detail": {"type": "invalid_request", "code": "quota_exceeded", "status": "quota_exceeded", "message": "This request exceeds your API key (...) quota of 10. You have 0 credits remaining, while 24 credits are required ..."}}`. There was no `character-cost` header, so nothing was charged.
+  - That differs from the docs, which say 402 `insufficient_credits`. It is the `quota_exceeded` precaution added in TASK-014: without it, the 401 would have been reported as a rejected key.
+  - Through Readout: the chunk request answered 402 "The ElevenLabs account is out of credits." and logged `generation failed ... error=OutOfCredits`.
+  - The real response is now the `REAL_KEY_QUOTA_EXCEEDED` fixture, as a `401-key-quota-real` row in the mapping table (253 tests pass). TASK-014's "quota_exceeded precaution not recognised" mutation is killed by it too.
+- Summary of live error responses: all three differ from the docs. Wrong key: 400, not 401. Restricted key: 401 `unauthorized`/`missing_permissions`, not 403 `insufficient_permissions`. Key quota: 401 `quota_exceeded`, not 402 `insufficient_credits`. Each carries both `code` and `status`. Rate limits (429) weren't triggered (it would take more than 10 paid concurrent generations); they are mapped by status.

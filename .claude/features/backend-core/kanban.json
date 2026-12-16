@@ -1195,13 +1195,13 @@
             "Mapped code invalid_api_key to InvalidKey whatever the status, and updated the HttpElevenLabs docstring; 251 passed",
             "Mutation-checked: dropping the code check is killed (mutations/FIX-011.json); re-anchored the eleven.py specs"
         ],
-        "commit": null,
+        "commit": "ec0a947",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
         "found_in": "TASK-025",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-16"
     },
     {
@@ -1217,14 +1217,21 @@
             "Mutation-check: read code only and confirm the case fails",
             "Commit the change with a scoped fix(eleven): read both error fields for restricted keys message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Kept the real 401 restricted-key response (code unauthorized, status missing_permissions) as a test fixture: RED (InvalidKey)",
+            "Replaced _error_code with _error_codes (code, then status); the restricted, out-of-credits and invalid_api_key checks now match either field; 252 passed",
+            "Mutation-checked: 2 of 2 killed (mutations/FIX-012.json); rewrote TASK-014's and FIX-011's anchors for the new helper; re-anchored the client specs",
+            "Checked live and free: a made-up key gets 401 on /v1/me; the maintainer's key had User read again, so the restricted case rests on the recorded response",
+            "Re-checked live after the maintainer turned User read off: /v1/me returns valid true with credits null",
+            "Added: at the maintainer's request, a live out-of-credits check with the key's limit at 10; the real reply is 401 quota_exceeded (not the documented 402), Readout answered 402, nothing was charged; the response is kept as a fixture (253 passed)"
+        ],
         "commit": null,
         "verify": [
             "host-test",
             "mutation-checked"
         ],
         "found_in": "TASK-025",
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-16"
     },
     {

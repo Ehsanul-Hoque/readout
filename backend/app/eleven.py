@@ -219,7 +219,7 @@ class HttpElevenLabs:
             raise UpstreamError(f"ElevenLabs request failed: {type(error).__name__}") from None
         if response.is_error:
             # A restricted key may generate speech without being allowed to read the account.
-            if _error_code(response) in _RESTRICTED_KEY_CODES:
+            if _RESTRICTED_KEY_CODES & set(_error_codes(response)):
                 return Subscription(valid=True, remaining_credits=None, resets_at=None)
             raise _error_for(response)
         data = response.json()
@@ -234,28 +234,32 @@ class HttpElevenLabs:
         await self.client.aclose()
 
 
-def _error_code(response: httpx.Response) -> str | None:
+def _error_codes(response: httpx.Response) -> list[str]:
+    """The error's "code" and "status" fields, in that order, skipping absent ones.
+
+    The docs call "status" a legacy field, but the live API still uses it, sometimes for the more
+    specific reason: a restricted key is code "unauthorized" with status "missing_permissions".
+    """
     try:
         body = response.json()
     except ValueError:
-        return None
+        return []
     # A proxy in between may answer with any JSON at all, not only ElevenLabs' {"detail": ...}.
     detail = body.get("detail") if isinstance(body, dict) else None
-    if isinstance(detail, dict):
-        # The docs call "status" a legacy field: read it only when "code" is missing.
-        return detail.get("code") or detail.get("status")
-    return None
+    if not isinstance(detail, dict):
+        return []
+    return [value for value in (detail.get("code"), detail.get("status")) if isinstance(value, str)]
 
 
 def _error_for(response: httpx.Response) -> ElevenLabsError:
     """Map an error response to a typed error. Messages never include the API key."""
-    code = _error_code(response)
-    message = f"ElevenLabs returned {response.status_code} ({code or 'no code'})"
+    codes = _error_codes(response)
+    message = f"ElevenLabs returned {response.status_code} ({codes[0] if codes else 'no code'})"
     status = response.status_code
-    if status == 402 or code in {"insufficient_credits", "quota_exceeded"}:
+    if status == 402 or {"insufficient_credits", "quota_exceeded"} & set(codes):
         return OutOfCredits(message)
     # A wrong key comes back as 400 invalid_api_key from the live API, not the documented 401.
-    if status in (401, 403) or code == "invalid_api_key":
+    if status in (401, 403) or "invalid_api_key" in codes:
         return InvalidKey(message)
     if status == 429:
         return RateLimited(message)
