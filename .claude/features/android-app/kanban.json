@@ -347,15 +347,16 @@
         "actual_steps": [
             "Kept the reviewer's interceptor change (key trimmed; not sent unless every character is printable ASCII) and its RepositoryTest case; set aside its unrelated wording edits for FIX-005.",
             "Verified the bug myself: with the original interceptor the new test fails with 'IllegalArgumentException: Unexpected char 0x0a at 23 in X-ElevenLabs-Key value: <the key>'.",
-            "Mutation spec mutations/FIX-002.json: no trim and no character check both KILLED; TASK-009's spec re-anchored with --update (interceptor moved one line), still 16/16."
+            "Mutation spec mutations/FIX-002.json: no trim and no character check both KILLED; TASK-009's spec re-anchored with --update (interceptor moved one line), still 16/16.",
+            "Committed fix(android): send only a valid, trimmed key header."
         ],
-        "commit": null,
+        "commit": "3914357",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
         "found_in": "REVIEW-001",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-17"
     },
     {
@@ -374,14 +375,18 @@
             "Mutation-check",
             "Commit the change with a scoped fix(android): trust the server's cache flag after a re-post message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Tests first: the repost test now expects a known chunk the server no longer has to be NOT_FETCHED with its 100 credits kept (renamed repostTakesStatusFromTheServerKeepsCreditsAndMovesTheResumePointInside); CreditsTest's spent case adds a not-fetched chunk carrying 50 credits (spent 152). Both RED.",
+            "repost copies only the credits from the known chunk; spentCredits sums credits over all chunks. GREEN. PRD Repository sentence amended with the reason; Repository KDoc updated.",
+            "Mutation spec mutations/FIX-003.json: 3/3 KILLED (old status kept, credits dropped, spent fresh-only). TASK-009's repost mutation re-pointed at the new line; TASK-009 16/16, TASK-010 6/6, FIX-001 1/1 still KILLED."
+        ],
         "commit": null,
         "verify": [
             "host-test",
             "mutation-checked"
         ],
         "found_in": "REVIEW-001",
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-17"
     },
     {

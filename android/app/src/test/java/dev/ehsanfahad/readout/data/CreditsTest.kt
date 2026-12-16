@@ -23,7 +23,7 @@ class CreditsTest {
             chunk(0, 465, ChunkStatus.CACHED),
             chunk(1, 253, ChunkStatus.FRESH, credits = 102),
             chunk(2, 437, ChunkStatus.NOT_FETCHED),
-            chunk(3, 300, ChunkStatus.NOT_FETCHED),
+            chunk(3, 300, ChunkStatus.NOT_FETCHED, credits = 50),
         )
 
     @Test
@@ -38,8 +38,8 @@ class CreditsTest {
     }
 
     @Test
-    fun spentIsWhatElevenLabsChargedForFreshChunks() {
-        assertEquals(102, mixed.spentCredits)
+    fun spentIsEverythingElevenLabsChargedEvenForChunksTheServerHasSinceForgotten() {
+        assertEquals(152, mixed.spentCredits)
     }
 
     @Test

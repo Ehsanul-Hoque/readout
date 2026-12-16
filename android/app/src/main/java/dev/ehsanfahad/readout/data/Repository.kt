@@ -66,7 +66,8 @@ class Repository(
 
     /**
      * Posts a document again after the server forgot its chunks (a 404), and replaces its chunk list
-     * with the new manifest. A chunk whose hash is unchanged keeps its status and credits; the resume
+     * with the new manifest. Each chunk's status comes from the server (what it still has cached decides what
+     * Play all asks consent for); a chunk whose hash is unchanged keeps the credits it already cost. The resume
      * point is moved back inside the document if it now has fewer chunks.
      */
     suspend fun repost(documentId: Long) {
@@ -77,7 +78,7 @@ class Repository(
         val chunks =
             manifest.chunks.map { fresh ->
                 val chunk = fresh.toChunk(documentId)
-                known[chunk.hash]?.let { chunk.copy(status = it.status, credits = it.credits) } ?: chunk
+                known[chunk.hash]?.let { chunk.copy(credits = it.credits) } ?: chunk
             }
         val inside = doc.resumeIndex < chunks.size
         dao.replace(

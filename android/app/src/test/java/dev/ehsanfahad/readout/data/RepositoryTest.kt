@@ -148,7 +148,7 @@ class RepositoryTest {
         }
 
     @Test
-    fun repostKeepsUnchangedChunksAndMovesTheResumePointInside() =
+    fun repostTakesStatusFromTheServerKeepsCreditsAndMovesTheResumePointInside() =
         runTest {
             val repository = repository()
             server.enqueue(manifest("aaaa" to false, "bbbb" to false, "cccc" to false))
@@ -169,7 +169,7 @@ class RepositoryTest {
             )
             val stored = db.library().document(id)!!
             assertEquals(
-                listOf(Triple("aaaa", ChunkStatus.FRESH, 100), Triple("dddd", ChunkStatus.CACHED, 0)),
+                listOf(Triple("aaaa", ChunkStatus.NOT_FETCHED, 100), Triple("dddd", ChunkStatus.CACHED, 0)),
                 stored.sortedChunks.map { Triple(it.hash, it.status, it.credits) },
             )
             assertEquals(1 to 0L, stored.document.resumeIndex to stored.document.resumePositionMs)

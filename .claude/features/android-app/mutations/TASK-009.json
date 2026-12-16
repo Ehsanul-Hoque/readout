@@ -14,7 +14,7 @@
     {
       "name": "install id not sent on repost",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Repository.kt",
-      "line": 75,
+      "line": 76,
       "old": "doc.voiceId, installId())",
       "new": "doc.voiceId, \"\")"
     },
@@ -35,7 +35,7 @@
     {
       "name": "manifest cached flag ignored",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Repository.kt",
-      "line": 104,
+      "line": 105,
       "old": "if (cached) ChunkStatus.CACHED",
       "new": "if (false) ChunkStatus.CACHED"
     },
@@ -75,30 +75,30 @@
       "new": "= Unit"
     },
     {
-      "name": "repost forgets known chunks",
+      "name": "repost forgets known chunks (credits)",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Repository.kt",
-      "line": 80,
-      "old": "known[chunk.hash]?.let { chunk.copy(status = it.status, credits = it.credits) } ?: chunk",
+      "line": 81,
+      "old": "known[chunk.hash]?.let { chunk.copy(credits = it.credits) } ?: chunk",
       "new": "chunk"
     },
     {
       "name": "resume never clamped",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Repository.kt",
-      "line": 82,
+      "line": 83,
       "old": "doc.resumeIndex < chunks.size",
       "new": "true"
     },
     {
       "name": "clamp keeps the old position",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Repository.kt",
-      "line": 90,
+      "line": 91,
       "old": "doc.resumePositionMs else 0",
       "new": "doc.resumePositionMs else doc.resumePositionMs"
     },
     {
       "name": "clamp goes to the start",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Repository.kt",
-      "line": 89,
+      "line": 90,
       "old": "(chunks.size - 1).coerceAtLeast(0)",
       "new": "0"
     },

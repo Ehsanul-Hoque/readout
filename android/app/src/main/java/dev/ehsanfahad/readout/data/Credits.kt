@@ -11,9 +11,9 @@ fun estimateCredits(text: String): Int = text.trim().length
 val DocumentWithChunks.uncachedCredits: Int
     get() = chunks.filter { it.status == ChunkStatus.NOT_FETCHED }.sumOf { it.chars }
 
-/** What ElevenLabs actually charged for this document's chunks. */
+/** What ElevenLabs actually charged for this document's chunks, including ones the server has since forgotten. */
 val DocumentWithChunks.spentCredits: Int
-    get() = chunks.filter { it.status == ChunkStatus.FRESH }.sumOf { it.credits }
+    get() = chunks.sumOf { it.credits }
 
 /** What Play all asks the user to confirm: [chunks] not yet generated, about [credits] credits. */
 data class Consent(
