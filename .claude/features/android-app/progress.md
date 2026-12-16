@@ -39,3 +39,11 @@
 - Tests: `ApiErrorTest`, 5 tests (status table, Retry-After present and unusable, Retrofit failure with its header, IOException). RED against stubs on assertions, then GREEN. Mutations: 10/10 KILLED (`mutations/TASK-006.json`).
 - Files modified: `data/Api.kt` (new), `ApiErrorTest.kt` (new), `app/build.gradle.kts` (Retrofit, converter, OkHttp, serialization JSON).
 - Notes for next developer: the key interceptor needs a synchronous `() -> String?`; the key vault (TASK-007) should keep the decrypted key in memory for it. The request shape (path, body with `install_id`, the key header) is tested through the repository in TASK-009.
+
+## [2026-12-17 02:05] TASK-007: settings and the encrypted key vault
+- What changed: `data/KeyVault.kt` encrypts the API key with AES-256-GCM. The AES key is created once in the Android Keystore (alias `readout-api-key`, not exportable); only `Base64(IV + ciphertext + tag)` is written to disk. `encrypt`/`decrypt` take the `SecretKey` as a parameter so the JVM tests use a software key. `decrypt` returns null for altered, malformed or foreign ciphertext (GCM's tag check), which the app treats as "no key stored".
+- `data/Settings.kt` holds the app's DataStore: the sealed key (decrypted into `apiKey: StateFlow<String?>` so `createApi`'s interceptor can read it synchronously), voice id, speed (default 1.0) and the install id (a random UUID created inside one DataStore edit, so two first calls can't make two ids).
+- Tests: `KeyVaultTest`, 5 tests: round trip, stored form doesn't contain the key, a fresh IV each time, altered ciphertext reads as no key, another key or garbage reads as no key. RED on 4 against the stub; "stored form doesn't contain the key" passed against the empty-string stub, and the plain-Base64 mutation breaks it. Mutations: 5/5 KILLED (`mutations/TASK-007.json`).
+- Not tested here, by the PRD's rule: the DataStore settings (thin) and the Keystore key creation (needs a device; first used in TASK-012).
+- Amended: the TTFA readings will be added to Settings in TASK-021, where they are measured.
+- Files modified: `data/KeyVault.kt`, `data/Settings.kt`, `KeyVaultTest.kt` (all new), `app/build.gradle.kts` (DataStore).

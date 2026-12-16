@@ -170,14 +170,15 @@
             "ApiError sealed class carries the message the app shows; apiError(status, retryAfter) maps 400/422 invalid, 401, 402, 404, 413, 429 with whole-second Retry-After, 502, else Unexpected; Throwable.toApiError() maps HttpException and IOException and rethrows anything else (cancellation, parse bugs).",
             "Test-first: stubbed both mappers, 5 ApiErrorTest tests failed on assertions, then implemented; all pass.",
             "Mutation spec mutations/TASK-006.json: 10 mutations, all KILLED.",
-            "Interceptor and request shape left to the repository tests in TASK-009, as planned."
+            "Interceptor and request shape left to the repository tests in TASK-009, as planned.",
+            "Committed feat(android): add API client and error mapping."
         ],
-        "commit": null,
+        "commit": "b992a5a",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-16"
     },
     {
@@ -194,13 +195,20 @@
             "Mutation spec in mutations/TASK-007.json; every mutation killed",
             "Commit the change with a scoped feat(android): store settings and the encrypted API key message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "data/KeyVault.kt: AES-256-GCM under a non-exportable AndroidKeyStore key (alias readout-api-key, created on first use); encrypt/decrypt take the SecretKey, stored form is Base64(IV + ciphertext + tag); decrypt returns null when altered, malformed or sealed with another key.",
+            "Test-first: 5 KeyVaultTest tests with a software AES key, 4 RED against the stub (storedFormDoesNotContainTheKey passed against the empty-string stub; the plain-Base64 mutation breaks it); GREEN after implementing.",
+            "data/Settings.kt: DataStore preferences for the sealed key (decrypted into a StateFlow for the HTTP client), voice id, speed (default 1.0) and the install id, created once inside one atomic edit.",
+            "Amended: the last TTFA readings are not stored yet; they move to TASK-021, which measures them (no unused settings).",
+            "Mutation spec mutations/TASK-007.json: 5 mutations (plain Base64, fixed IV, IV dropped, IV offset, tampering rethrown), all KILLED.",
+            "The Keystore path runs only on a device; it is first exercised when Home saves a key (TASK-012)."
+        ],
         "commit": null,
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-16"
     },
     {
