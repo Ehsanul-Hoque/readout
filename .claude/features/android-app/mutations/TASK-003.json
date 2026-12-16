@@ -13,14 +13,14 @@
     {
       "name": "unrelated screen text changed (must SURVIVE: proves a pass is reported)",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/MainActivity.kt",
-      "line": 23,
+      "line": 24,
       "old": "Text(\"Readout\"",
       "new": "Text(\"Readout!\""
     },
     {
       "name": "type error (must be COMPILE)",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/MainActivity.kt",
-      "line": 23,
+      "line": 24,
       "old": "Text(\"Readout\"",
       "new": "Text(42"
     }

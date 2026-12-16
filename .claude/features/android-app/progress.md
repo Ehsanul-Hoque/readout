@@ -95,3 +95,8 @@
 - Root cause (REVIEW-001 P2): TASK-005's contrast check covered the background, white cards and `surfaceContainerHigh` but not `surfaceContainer` or `surfaceContainerHighest`, which Material 3 dialogs and filled cards use. `#B45309` text reached only 4.42 and 4.05 there.
 - Fix: the light primary (and the dark scheme's `inversePrimary`) is `#A34A07`: 5.55 on cream, 5.93 on white, 4.78 on the darkest container; white text on it 5.93. Visually a shade deeper. The theme comment now names the tightest pair.
 - Files modified: `ui/Theme.kt`. Visual check in TASK-015.
+
+## [2026-12-17 04:55] FIX-005: wording from the foundation review
+- REVIEW-001 P3s #5, #6, #8 and the decision on #7. `ApiError.RateLimited` builds its message in one line (ktlint had folded the old `if` over nine lines); the text is unchanged. The `Credits.kt` comment no longer says the typed-text estimate is an upper bound: it counts typed characters, while the manifest counts spoken ones, which text preparation can lengthen. The delete test is renamed to what it checks. `BuildConfigTest` stays, with a comment saying it is the mutation script's proof fixture.
+- Mutation specs re-anchored after the line moves (`--update`, then `--dry-run` to check each target): TASK-006 10/10, TASK-010 6/6, FIX-003 3/3 KILLED. `--update` also rewrote TASK-003.json's layout (no content change).
+- Files modified: `data/Api.kt`, `data/Credits.kt`, `RepositoryTest.kt`, `BuildConfigTest.kt`, mutation specs.

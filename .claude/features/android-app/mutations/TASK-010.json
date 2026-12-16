@@ -6,42 +6,42 @@
     {
       "name": "typed estimate counts outer space",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Credits.kt",
-      "line": 8,
+      "line": 11,
       "old": "text.trim().length",
       "new": "text.length"
     },
     {
       "name": "uncached estimate includes fresh chunks",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Credits.kt",
-      "line": 12,
+      "line": 15,
       "old": "it.status == ChunkStatus.NOT_FETCHED",
       "new": "it.status != ChunkStatus.CACHED"
     },
     {
       "name": "spent counts estimates instead of charges",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Credits.kt",
-      "line": 16,
+      "line": 19,
       "old": ".sumOf { it.credits }",
       "new": ".sumOf { it.chars }"
     },
     {
       "name": "consent never asked",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Credits.kt",
-      "line": 27,
+      "line": 30,
       "old": "if (unpaid == 0) null",
       "new": "if (true) null"
     },
     {
       "name": "consent asked even when everything is free",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Credits.kt",
-      "line": 27,
+      "line": 30,
       "old": "if (unpaid == 0) null",
       "new": "if (false) null"
     },
     {
       "name": "consent counts every chunk",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Credits.kt",
-      "line": 26,
+      "line": 29,
       "old": "chunks.count { it.status == ChunkStatus.NOT_FETCHED }",
       "new": "chunks.size"
     }

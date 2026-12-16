@@ -403,14 +403,15 @@
         ],
         "actual_steps": [
             "Paper primary and Warm night inversePrimary changed from #B45309 to #A34A07; contrast now 4.78 to 5.93 on every light surface and container (was 4.05 on surfaceContainerHighest), white on it 5.93; comment updated with the tightest pair.",
-            "Amended: the visual check moves to the screens device run (TASK-015); the placeholder screen shows no primary colour."
+            "Amended: the visual check moves to the screens device run (TASK-015); the placeholder screen shows no primary colour.",
+            "Committed fix(android): darken amber for contrast on containers."
         ],
-        "commit": null,
+        "commit": "948038c",
         "verify": [
             "device"
         ],
         "found_in": "REVIEW-001",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-17"
     },
     {
@@ -428,13 +429,17 @@
             "Rename the delete test; comment BuildConfigTest as the mutation script's proof fixture",
             "Commit the change with a scoped style(android): tidy wording from the foundation review message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Re-applied the reviewer's wording edits set aside in FIX-002: RateLimited's message on one line (same text both ways); the Credits comment no longer calls the typed estimate an upper bound and says why it can differ from the manifest.",
+            "Renamed deletingADocumentRemovesItAndItsChunks to deletingADocumentRemovesItFromTheLibrary (the reviewer's name; what it checks). BuildConfigTest gains a comment: it stays as the mutation script's proof fixture.",
+            "Re-anchored the specs whose lines moved (TASK-006, TASK-010, FIX-003) with --update and checked placement with --dry-run; all specs still KILLED (TASK-003 as designed: KILLED, SURVIVED, COMPILE)."
+        ],
         "commit": null,
         "verify": [
             "host-test"
         ],
         "found_in": "REVIEW-001",
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-17"
     },
     {

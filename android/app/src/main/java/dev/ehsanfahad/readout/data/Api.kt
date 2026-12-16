@@ -127,15 +127,7 @@ sealed class ApiError(
 
     data class RateLimited(
         val retryAfterSeconds: Int?,
-    ) : ApiError(
-            if (retryAfterSeconds ==
-                null
-            ) {
-                "Too many requests; try again shortly."
-            } else {
-                "Too many requests; try again in $retryAfterSeconds s."
-            },
-        )
+    ) : ApiError("Too many requests; try again ${retryAfterSeconds?.let { "in $it s" } ?: "shortly"}.")
 
     data object UpstreamFailed : ApiError("ElevenLabs couldn't complete the request; try again.")
 

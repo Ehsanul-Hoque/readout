@@ -1,10 +1,13 @@
 package dev.ehsanfahad.readout.data
 
-// Credit arithmetic for the screens. Estimates are upper bounds at one credit per character (the
-// listed rate for eleven_multilingual_v2); what a chunk really cost comes from the server's
-// X-Readout-Credits header and is stored on the chunk.
+// Credit arithmetic for the screens. Estimates are one credit per character (the listed rate for
+// eleven_multilingual_v2); what a chunk really cost comes from the server's X-Readout-Credits header
+// and is stored on the chunk.
 
-/** The live estimate shown under the text field while typing. */
+/**
+ * The live estimate shown under the text field while typing. It counts the typed text; the manifest
+ * counts the spoken text, which text preparation can make longer (numbers read out as words).
+ */
 fun estimateCredits(text: String): Int = text.trim().length
 
 /** What playing the whole document could still cost: the chunks not yet generated. */

@@ -176,7 +176,7 @@ class RepositoryTest {
         }
 
     @Test
-    fun deletingADocumentRemovesItAndItsChunks() =
+    fun deletingADocumentRemovesItFromTheLibrary() =
         runTest {
             val repository = repository()
             server.enqueue(manifest("aaaa" to false))
