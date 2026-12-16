@@ -1168,13 +1168,13 @@
             "Documented estimated_credits as an upper bound in documents.py and the README; the README's miss section and real-API section updated",
             "Mutation-checked: 8 of 8 killed (mutations/FIX-010.json); rewrote four older mutations whose code changed and checked every duplicate-line target by eye"
         ],
-        "commit": null,
+        "commit": "cdc582e",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
         "found_in": "TASK-025",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-16"
     },
     {
@@ -1190,14 +1190,18 @@
             "Mutation-check: drop the code check and confirm the case fails",
             "Commit the change with a scoped fix(eleven): treat a 400 invalid_api_key as an invalid key message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Kept the real 400 invalid_api_key response from TASK-025 as a test fixture; added it to the speech mapping table and a subscription test: both RED (UpstreamError instead of InvalidKey)",
+            "Mapped code invalid_api_key to InvalidKey whatever the status, and updated the HttpElevenLabs docstring; 251 passed",
+            "Mutation-checked: dropping the code check is killed (mutations/FIX-011.json); re-anchored the eleven.py specs"
+        ],
         "commit": null,
         "verify": [
             "host-test",
             "mutation-checked"
         ],
         "found_in": "TASK-025",
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-16"
     },
     {

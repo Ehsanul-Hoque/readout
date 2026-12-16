@@ -6,14 +6,14 @@
     {
       "name": "voice id not checked",
       "file": "backend/app/eleven.py",
-      "line": 180,
+      "line": 181,
       "old": "if not _VOICE_ID.fullmatch(spec.voice_id):",
       "new": "if False:"
     },
     {
       "name": "check is a search, not a full match",
       "file": "backend/app/eleven.py",
-      "line": 180,
+      "line": 181,
       "old": "_VOICE_ID.fullmatch(",
       "new": "_VOICE_ID.search("
     },

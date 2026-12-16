@@ -1,0 +1,14 @@
+{
+  "tests": [
+    "tests/test_eleven_http.py"
+  ],
+  "mutations": [
+    {
+      "name": "invalid_api_key mapped by status only",
+      "file": "backend/app/eleven.py",
+      "line": 258,
+      "old": "if status in (401, 403) or code == \"invalid_api_key\":",
+      "new": "if status in (401, 403):"
+    }
+  ]
+}

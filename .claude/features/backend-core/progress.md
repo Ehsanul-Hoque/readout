@@ -483,3 +483,9 @@
   - Four older mutations whose code changed were rewritten: FIX-007's early lookup, TASK-018's "miss reported as free" (now targets the `credits =` line), TASK-019's "joiner charged credits", and TASK-023's stored-log anchor.
   - Every spec was re-anchored and is killed. The duplicate-line targets were checked by eye: TASK-019's lookup on 175, its joiner on 177, its empty stream on 235; TASK-021's `/me` except on 160; FIX-007's lookup on 162.
 - Files modified: `backend/app/eleven.py`, `backend/app/chunks.py`, `backend/app/documents.py`, `backend/README.md`, `backend/tests/test_eleven.py`, `backend/tests/test_eleven_http.py`, `backend/tests/test_api_misses.py`, `mutations/FIX-010.json` (new), the rewritten and re-anchored specs, `mutations/README.md`, and `progress.md` (the TASK-025 entry is included in this commit).
+
+## [2026-12-16 17:00] FIX-011: a wrong key is an invalid key, not a 502
+- Root cause (from TASK-025): the live API answers a made-up key with **400** `{"detail": {"code": "invalid_api_key", "status": "invalid_api_key", ...}}`, on both speech and subscription. `_error_for` mapped `InvalidKey` from status 401 or 403 only. So a reviewer's mistyped key became `UpstreamError`, and Readout's 502 "couldn't complete the request", instead of 401 "ElevenLabs rejected the API key".
+- Fix: `_error_for` also maps code `invalid_api_key` to `InvalidKey`, whatever the status. The `HttpElevenLabs` docstring now says where the live API differs from the docs.
+- Tests: the real response is kept as the `REAL_INVALID_KEY` fixture in `test_eleven_http.py`. It's used in a new mapping-table row, `400-invalid-key-real`, for speech, and in a new subscription test. Both raised `UpstreamError` before the fix. 251 tests pass.
+- Mutation spec `FIX-011.json`: 1 of 1 killed. The `eleven.py` specs were re-anchored and are all killed.

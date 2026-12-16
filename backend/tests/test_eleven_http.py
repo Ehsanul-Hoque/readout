@@ -42,6 +42,19 @@ def error_body(code: str, field: str = "code") -> dict:
     return {"detail": {"type": "x", field: code, "message": "m", "request_id": "r"}}
 
 
+# Real responses, recorded against the live API on 2026-12-16 (TASK-025); request ids shortened.
+REAL_INVALID_KEY = {
+    "detail": {
+        "type": "authentication_error",
+        "code": "invalid_api_key",
+        "message": "API key is invalid.",
+        "status": "invalid_api_key",
+        "request_id": "cbf3b1d5",
+        "param": "api_key",
+    }
+}  # sent with status 400, not 401
+
+
 @pytest.fixture
 async def eleven() -> AsyncIterator[HttpElevenLabs]:
     client = HttpElevenLabs(base_url=BASE_URL)
@@ -98,6 +111,7 @@ async def test_audio_is_yielded_as_it_streams_in(eleven: HttpElevenLabs) -> None
     ("status", "body", "error"),
     [
         pytest.param(401, error_body("invalid_api_key"), InvalidKey, id="401-invalid-key"),
+        pytest.param(400, REAL_INVALID_KEY, InvalidKey, id="400-invalid-key-real"),
         pytest.param(402, error_body("insufficient_credits"), OutOfCredits, id="402-no-credits"),
         pytest.param(402, {"detail": "Payment required"}, OutOfCredits, id="402-without-code"),
         pytest.param(
@@ -228,3 +242,11 @@ async def test_speech_carries_the_credits_elevenlabs_charged(
     await anext(speech)  # the cost is known by the first piece
 
     assert speech.cost == cost
+
+
+@respx.mock
+async def test_subscription_with_the_real_invalid_key_reply_raises(eleven: HttpElevenLabs) -> None:
+    respx.get(SUBSCRIPTION_URL).mock(return_value=httpx.Response(400, json=REAL_INVALID_KEY))
+
+    with pytest.raises(InvalidKey):
+        await eleven.subscription(KEY)
