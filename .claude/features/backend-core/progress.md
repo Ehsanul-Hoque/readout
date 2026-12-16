@@ -511,3 +511,22 @@
 - What changed: `OutOfCredits` now maps to 402 "Not enough ElevenLabs credits left for this key.", which is true for both the key's limit and the account's balance.
 - Test: `test_out_of_credits_says_so_for_the_key` in `test_api_misses.py`. It was RED on the old wording. 254 tests pass.
 - Mutation spec `FIX-013.json`: 1 of 1 killed (the old wording restored).
+
+## [2026-12-16 18:40] TASK-027: docs/elevenlabs-error-responses.md
+- Why: the maintainer may report the live-versus-documented error mismatches to ElevenLabs, by email or through this public repository.
+- Sources checked (fetched 2026-12-16): the API reference's [Errors](https://elevenlabs.io/docs/eleven-api/resources/errors) page and the help-centre article [API - Error Code 400 or 401](https://elevenlabs.io/docs/help-center/technical/api-error-code-400-or-401). Key facts from them:
+  - `invalid_api_key` is `authentication_error`, 401.
+  - `insufficient_permissions` is `authorization_error`, 403.
+  - `unauthorized` is documented as "Authentication is required".
+  - `insufficient_credits` is `payment_required`, 402.
+  - `quota_exceeded` isn't in the Errors page, only in help-centre prose without a status.
+  - `missing_permissions` isn't documented at all.
+  - `status` is "a legacy field that is no longer used", although the page's own example still includes it.
+- Content:
+  - a summary table, then one section per case: documented, sent (the recorded bodies with full request ids), why it matters, suggested fix;
+  - smaller observations: the legacy `status` field, the account's 0.4 rate against `character_cost_multiplier` 1.0, the `character-cost` / `x-character-count` naming in the docs, and neighbour text not being billed;
+  - curl reproduction commands with placeholders;
+  - how Readout handles each case.
+  - Linked from `backend/README.md`.
+- What it leaves out: no key, no email address, no account details beyond the key's display name, which appears in the API's own quota message.
+- Checked: reproduction command 1 run as written gave 400 `invalid_api_key`. Cases 2 and 3 need a configured restricted key and were recorded during TASK-025 and FIX-012.

@@ -1252,13 +1252,13 @@
             "Reworded to 'Not enough ElevenLabs credits left for this key.'; 254 passed",
             "Mutation-checked: restoring the old wording is killed (mutations/FIX-013.json)"
         ],
-        "commit": null,
+        "commit": "89b4dcc",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
         "found_in": "maintainer",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-16"
     },
     {
@@ -1274,12 +1274,16 @@
             "Link it from the backend README",
             "Commit the change with a scoped docs: record ElevenLabs error responses that differ from the docs message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Fetched the current Errors reference and the 400/401 help-centre article and compared them with the three recorded live responses",
+            "Wrote docs/elevenlabs-error-responses.md for ElevenLabs readers: summary table, the three cases with documented versus sent bodies and request ids, why each matters, suggested fixes, smaller observations, reproduction commands, how Readout handles them",
+            "Linked it from backend/README.md; ran reproduction command 1 as written (400 invalid_api_key)"
+        ],
         "commit": null,
         "verify": [
             "docs-only"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-16"
     },
     {
