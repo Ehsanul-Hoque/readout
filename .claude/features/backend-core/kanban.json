@@ -1279,11 +1279,11 @@
             "Wrote docs/elevenlabs-error-responses.md for ElevenLabs readers: summary table, the three cases with documented versus sent bodies and request ids, why each matters, suggested fixes, smaller observations, reproduction commands, how Readout handles them",
             "Linked it from backend/README.md; ran reproduction command 1 as written (400 invalid_api_key)"
         ],
-        "commit": null,
+        "commit": "a93364e",
         "verify": [
             "docs-only"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-16"
     },
     {
@@ -1303,13 +1303,19 @@
             "Mutation-check: leave the variant out of prep_version and confirm the two-hashes test fails",
             "Commit the change with a scoped feat(api): add server-driven text prep A/B flag message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Stubbed assign_variant (always rules), /v1/config and an ignored install_id on the request; wrote 7 tests: 4 RED on assertions, 3 passing against the stub (noted); made the per-variant install lookup lazy after it crashed collection against the stub",
+            "Implemented assign_variant (sha256 salted with the experiment name, then parity), /v1/config (no key, install_id 1 to 128 characters) and install_id on documents (absent means rules)",
+            "Added: the README API table and an experiment paragraph (variants, separate caching, the listen-through metric)",
+            "Mutation-checked: 8 of 8 killed, including the planned variant-out-of-prep_version mutation; re-anchored the other specs",
+            "Served with uvicorn: the config split installs; an api install's document kept the numbers as written (api-1)"
+        ],
         "commit": null,
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-13"
     },
     {

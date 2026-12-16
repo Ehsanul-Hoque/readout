@@ -530,3 +530,21 @@
   - Linked from `backend/README.md`.
 - What it leaves out: no key, no email address, no account details beyond the key's display name, which appears in the API's own quota message.
 - Checked: reproduction command 1 run as written gave 400 `invalid_api_key`. Cases 2 and 3 need a configured restricted key and were recorded during TASK-025 and FIX-012.
+
+## [2026-12-16 19:20] TASK-026: server-driven text-prep A/B flag
+- What changed:
+  - `app/experiments.py`: `assign_variant(install_id)` takes `sha256("text_prep:" + install_id)` and returns `api` when the first byte is odd, else `rules`. Salting with the experiment name keeps a future experiment's split independent of this one.
+  - `GET /v1/config?install_id=…` returns `{"text_prep_variant": ...}`. It needs no key, since it costs nothing. `install_id` is required and 1 to 128 characters; otherwise 422.
+  - `POST /v1/documents` takes an optional `install_id`, with the same length limits. With one, the install's variant is used; without one, `rules`. The client can't choose a variant directly, so the split stays the server's.
+  - The variant was already part of `prep_version` (`rules-1` or `api-1`), so it is already in the cache key. The `api` variant's specs set `upstream_normalization`, which becomes `apply_text_normalization=on`.
+  - The README API table gained `/v1/config` and `install_id`, plus a paragraph on the experiment and its metric (chunk listen-through rate, measured in the app).
+- Tests, `tests/test_experiments.py` (7):
+  - the assignment is stable, and splits 45–55% over 1,000 fixed install ids (deterministic, so CI can't flake);
+  - `/v1/config` returns each install's variant, and needs an install id;
+  - documents follow the install's variant (`prep_version`, spoken text, `upstream_normalization` on the stored spec);
+  - no install id means `rules`;
+  - the same plain text gets different hashes per variant.
+  - Three passed against the stub, which always returned `rules`: stable, needs an id, no id means rules. A mutation kills each one.
+  - The module-level lookup of an install per variant crashed collection against the stub, so it became a lazy `install_for(variant)` helper.
+- Mutation results: TASK-026 8 of 8 killed, including the planned "variant left out of prep_version". Every other spec was re-anchored and is killed; TASK-021's `/me` except is still on the right duplicate line.
+- Checked by hand under uvicorn: install-0, 2 and 3 got `api`, install-1 `rules`. An `api` install's document kept "Version 2.1 shipped in 2024." as written, with `prep_version` `api-1`.

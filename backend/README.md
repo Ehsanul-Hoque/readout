@@ -79,7 +79,8 @@ All paths are under `/v1`, except the health check. Error bodies are JSON:
 | `GET /healthz` | Liveness check | no | 200 |
 | `GET /v1/voices` | The four narrator voices: id, name, description | no | 200 |
 | `GET /v1/me` | Checks the key; remaining credits and reset date. A restricted key is valid with credits `null` | yes | 200, 401, 402, 429, 502 |
-| `POST /v1/documents` | Body `{"text", "voice_id"}`. Prepares and chunks the text, returns the manifest. **Spends no credits** | yes | 200, 400 empty, 413 over 10,000 characters, 422 unknown voice, 401, 429 |
+| `GET /v1/config?install_id=…` | The install's text-preparation variant: `{"text_prep_variant": "rules"\|"api"}` | no | 200, 422 |
+| `POST /v1/documents` | Body `{"text", "voice_id", "install_id"?}`. Prepares and chunks the text, returns the manifest. **Spends no credits** | yes | 200, 400 empty, 413 over 10,000 characters, 422 unknown voice, 401, 429 |
 | `GET /v1/chunks/{hash}.mp3` | One chunk's audio | for a miss | 200, 206, 401, 404, 416, 429, 402, 502 |
 
 **The manifest** lists the chunks with `index`, `hash`, `source_text`, `spoken_text`, `chars`,
@@ -103,6 +104,15 @@ bound, one credit per spoken character of the chunks not cached yet. That is the
 ElevenLabs' live error responses differ from its documentation in three cases (a wrong key, a
 restricted key, a key over its credit limit). Readout handles both forms; the details are in
 [`docs/elevenlabs-error-responses.md`](../docs/elevenlabs-error-responses.md).
+
+**The text-preparation experiment.** Each app install is assigned one of two variants, 50/50,
+from a hash of its install id, and keeps it:
+- `rules`: Readout's own speech rules (code, URLs, numbers, math), ElevenLabs normalisation off.
+- `api`: only Markdown and code are cleaned up; ElevenLabs' own text normalisation does the rest.
+
+A document posted with an `install_id` uses that install's variant; without one, `rules`. The
+variant is part of `prep_version`, so each variant's audio is cached separately. The metric to
+compare them on is the chunk listen-through rate, measured in the app.
 
 **Rate limits** (per server process): 20 document posts per minute per client IP, and 30 new
 generations per minute per key. Over the limit: 429 with `Retry-After`. Cache hits are never

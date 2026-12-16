@@ -41,7 +41,7 @@
     {
       "name": "app logs never reach stderr",
       "file": "backend/app/main.py",
-      "line": 83,
+      "line": 84,
       "old": "    _log_to_stderr()",
       "new": "    pass"
     },

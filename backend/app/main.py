@@ -11,7 +11,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 
 from app.chunks import (
@@ -33,6 +33,7 @@ from app.eleven import (
     RateLimited,
     Subscription,
 )
+from app.experiments import assign_variant
 from app.keys import caller_key, required_key
 from app.limits import SlidingWindow
 from app.store import AudioStore, DiskStore
@@ -150,6 +151,13 @@ def create_app(
         return StreamingResponse(
             audio.body, status_code=audio.status, headers=audio.headers, media_type="audio/mpeg"
         )
+
+    @api.get("/v1/config")
+    async def config(
+        install_id: Annotated[str, Query(min_length=1, max_length=128)],
+    ) -> dict[str, str]:
+        """The install's text-preparation variant, so the app can show it. Free: no key."""
+        return {"text_prep_variant": assign_variant(install_id)}
 
     @api.get("/v1/me")
     async def me(key: Annotated[str, Depends(required_key)]) -> Subscription:
