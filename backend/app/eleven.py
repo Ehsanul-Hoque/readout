@@ -152,7 +152,8 @@ class FakeElevenLabs:
 
 # Generous read timeout: a long chunk can take a while between pieces; connecting should be quick.
 _TIMEOUT = httpx.Timeout(connect=5.0, read=60.0, write=10.0, pool=5.0)
-# insufficient_permissions is documented; missing_permissions is accepted as a precaution.
+# insufficient_permissions is documented; missing_permissions is what the live API sends, in
+# the "status" field (see docs/elevenlabs-error-responses.md).
 _RESTRICTED_KEY_CODES = {"insufficient_permissions", "missing_permissions"}
 # ElevenLabs voice ids are letters and digits (e.g. nPczCjzI2devNBz1zQrb). The id goes into the URL
 # path, so anything else is refused: quoting alone would let ".." through and change the endpoint.
@@ -163,9 +164,10 @@ class HttpElevenLabs:
     """The real client: ElevenLabs' REST API over one shared async HTTP connection pool.
 
     Error responses look like {"detail": {"type", "code", "message", "request_id"}} and are
-    mapped by HTTP status, except where the live API differs from the docs: a wrong key is a 400
-    with code invalid_api_key. As a precaution, two codes that are not in the current docs are
-    also accepted: quota_exceeded (out of credits) and missing_permissions (restricted key).
+    mapped by HTTP status, except where the live API differs from the docs. It sends a wrong key
+    as 400 invalid_api_key, a key over its credit limit as 401 quota_exceeded, and a restricted
+    key as 401 with missing_permissions in "status"; each is recognised by its code, whatever the
+    status. See docs/elevenlabs-error-responses.md.
     """
 
     def __init__(

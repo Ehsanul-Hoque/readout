@@ -175,8 +175,10 @@ curl -s -w '\nHTTP %{http_code}\n' -o - \
 Readout reads both `code` and `status`, and maps the documented and the observed reasons alike. In
 `backend/app/eleven.py`:
 - `invalid_api_key` means an invalid key, whatever the HTTP status, so 401.
-- `insufficient_permissions` or `missing_permissions` means a restricted key: valid, credit balance
-  unknown.
+- On `GET /v1/user/subscription` (Readout's `/v1/me`), `insufficient_permissions` or
+  `missing_permissions` means a restricted key: valid for speech, credit balance unknown.
+  Elsewhere a refusal like that is reported as a rejected key (401), since the request can't
+  proceed.
 - `insufficient_credits` or `quota_exceeded` means out of credits, so 402.
 - Anything else is mapped by HTTP status.
 

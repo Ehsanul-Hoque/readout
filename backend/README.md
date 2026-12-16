@@ -146,6 +146,7 @@ Read from environment variables, or `backend/.env` locally.
 | File | Responsibility |
 |---|---|
 | `app/main.py` | App factory, routes, error mapping, logging setup |
+| `app/config.py` | Settings, from environment variables or `.env` |
 | `app/textprep.py` | Speech rules (Markdown, code, URLs, emails, math, numbers) and chunking |
 | `app/documents.py` | `POST /v1/documents`: manifest building |
 | `app/chunks.py` | Chunk serving: hits, ranges, shared generations, the upstream cap, shutdown |
@@ -153,4 +154,5 @@ Read from environment variables, or `backend/.env` locally.
 | `app/eleven.py` | ElevenLabs HTTP client, typed errors, and the fake used in development and tests |
 | `app/keys.py` | Which key pays for a request, and the key fingerprint for logs |
 | `app/limits.py` | The sliding-window rate limiter |
+| `app/experiments.py` | The text-preparation A/B assignment by install id |
 | `app/voices.py` | Voice shortlist, model and voice settings |

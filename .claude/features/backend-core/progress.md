@@ -589,3 +589,11 @@
 - Fix: `async def documents_budget`, so every limiter call runs on the event loop and needs no lock. The comment says why.
 - Tests: no new test, because which thread runs the dependency isn't observable through the API. The existing limit tests (TASK-022, FIX-015) all pass, 265 in total.
 - Re-anchoring: FIX-015's two-edit mutation now anchors on the signature's second line. TASK-016's "key not required" still targets line 93, and TASK-021's `/me` except is on 171. All the `main.py` specs are killed.
+
+## [2026-12-16 21:55] FIX-019: comments and docs match the code
+- Four P3 wording findings from REVIEW-004:
+  - `app/eleven.py`: the comment and the `HttpElevenLabs` docstring no longer call `missing_permissions` and `quota_exceeded` "a precaution". They name what the live API sends (400 `invalid_api_key`, 401 `quota_exceeded`, 401 with `missing_permissions` in `status`) and point to `docs/elevenlabs-error-responses.md`.
+  - `backend/README.md`: the code map gained `app/config.py` and `app/experiments.py`.
+  - `docs/elevenlabs-error-responses.md`: the restricted-key bullet now says it means "valid, credits unknown" only on the subscription endpoint (`/v1/me`). Elsewhere the same refusal is a rejected key (401), which is what `_error_for` does.
+  - `app/chunks.py`: the reviewer's reflow of the `serve` docstring, which broke mid-sentence.
+- No behaviour change: 265 tests pass. All `eleven.py` and `chunks.py` specs were re-anchored and are killed, and the duplicate-line targets were checked (TASK-019 on 175, 177 and 235; FIX-007 on 162).

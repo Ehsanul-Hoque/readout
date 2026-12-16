@@ -6,7 +6,7 @@
     {
       "name": "non-ASCII digits accepted",
       "file": "backend/app/eleven.py",
-      "line": 208,
+      "line": 210,
       "old": "cost.isascii() and cost.isdigit()",
       "new": "cost.isdigit()"
     }

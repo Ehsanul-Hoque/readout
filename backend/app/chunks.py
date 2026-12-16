@@ -148,8 +148,8 @@ class ChunkService:
         """The audio for one chunk hash. A hit needs no key and honours Range; a miss doesn't.
 
         Raises ChunkNotFound, KeyRequired, RangeNotSatisfiable or TooManyMisses, or an
-        ElevenLabsError when a
-        miss fails before its first byte. A failure after that ends the body stream instead.
+        ElevenLabsError when a miss fails before its first byte. A failure after that ends the
+        body stream instead.
         A request that joins a running generation shares its outcome: if the starter's key is
         refused (401, 402), the joiner gets that error too, and a retry starts afresh with its
         own key.

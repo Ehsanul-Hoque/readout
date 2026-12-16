@@ -1436,12 +1436,12 @@
             "Dropped: a new test (the thread a dependency runs on is not observable through the API); the existing limit tests pass (265)",
             "Re-anchored FIX-015's mutation to the new signature line, and checked TASK-016's and TASK-021's targets; all main.py specs killed"
         ],
-        "commit": null,
+        "commit": "d3ed447",
         "verify": [
             "host-test"
         ],
         "found_in": "REVIEW-004",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-16"
     },
     {
@@ -1458,13 +1458,17 @@
             "Reflow the serve docstring",
             "Commit the change with a scoped docs: match comments and docs to the code message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Reworded the eleven.py comment and docstring: the live API sends missing_permissions and quota_exceeded, so they are no longer a 'precaution'",
+            "Added config.py and experiments.py to the README code map; narrowed the error-responses doc's restricted-key bullet to /v1/me",
+            "Applied the reviewer's serve docstring reflow; 265 passed; re-anchored the eleven.py and chunks.py specs and checked the duplicate-line targets"
+        ],
         "commit": null,
         "verify": [
             "docs-only"
         ],
         "found_in": "REVIEW-004",
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-16"
     },
     {
