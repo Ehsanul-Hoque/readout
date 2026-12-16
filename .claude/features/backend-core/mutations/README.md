@@ -3,8 +3,8 @@
 One spec per kanban item whose `verify` includes `mutation-checked`. Run any of them from the repo root:
 
 ```
-python3 -I .claude/scripts/mutate.py .claude/features/backend-core/mutations/TASK-00N.json --dry-run
-python3 -I .claude/scripts/mutate.py .claude/features/backend-core/mutations/TASK-00N.json
+python3 -I .claude/scripts/mutate-python.py .claude/features/backend-core/mutations/TASK-00N.json --dry-run
+python3 -I .claude/scripts/mutate-python.py .claude/features/backend-core/mutations/TASK-00N.json
 ```
 
 | Item | Spec | Mutations | Notes |
@@ -55,7 +55,7 @@ python3 -I .claude/scripts/mutate.py .claude/features/backend-core/mutations/TAS
 
 Last full run: 2026-12-14, all 64 killed, against the code after REVIEW-001's fixes.
 
-Line numbers drift as later items add code. `mutate.py` follows the drift: when an anchor is no
+Line numbers drift as later items add code. `mutate-python.py` follows the drift: when an anchor is no
 longer on its stated line, the edit moves to the anchor's only occurrence, or to the occurrence
 nearest the stated line, and the result says `[moved: ...]`. Check moved mutations with `--dry-run`,
 then run with `--update` to write the new lines into the spec. If an item *changes* the anchored code

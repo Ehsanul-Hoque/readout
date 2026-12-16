@@ -53,7 +53,7 @@ The same three checks run in CI on every pull request. Each work item also has a
 fails. From the repository root, for example:
 
 ```sh
-python3 -I .claude/scripts/mutate.py .claude/features/backend-core/mutations/TASK-019.json
+python3 -I .claude/scripts/mutate-python.py .claude/features/backend-core/mutations/TASK-019.json
 ```
 
 ## Use the real ElevenLabs API

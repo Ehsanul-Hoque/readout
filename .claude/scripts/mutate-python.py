@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Mutation check: apply each mutation alone, run the named tests, restore, prove the restore.
 
-Usage: python3 -I .claude/scripts/mutate.py <mutations.json> [--dry-run] [--update]
+Usage: python3 -I .claude/scripts/mutate-python.py <mutations.json> [--dry-run] [--update]
 
 mutations.json:
 {

@@ -124,19 +124,21 @@ After all tests pass, look for [refactor candidates](refactoring.md):
 ## Mutation Check
 
 After GREEN, prove the tests discriminate: break the code on purpose and confirm a test fails. Don't do it
-with ad-hoc edits; write a spec and run `.claude/scripts/mutate.py`, which places each mutation by line
-and anchor, runs pytest, restores every file and proves the restore byte for byte:
+with ad-hoc edits; write a spec and run the mutation script for the code's side of the repo:
+`.claude/scripts/mutate-python.py` for `backend/` (runs pytest) and `.claude/scripts/mutate-android.py`
+for `android/` (runs the `:app` JVM unit tests). Each places each mutation by line and anchor, runs the
+tests, restores every file and proves the restore byte for byte:
 
 ```
-python3 -I .claude/scripts/mutate.py .claude/features/<feature>/mutations/<ITEM-ID>.json --dry-run
-python3 -I .claude/scripts/mutate.py .claude/features/<feature>/mutations/<ITEM-ID>.json
+python3 -I .claude/scripts/mutate-python.py .claude/features/<feature>/mutations/<ITEM-ID>.json --dry-run
+python3 -I .claude/scripts/mutate-python.py .claude/features/<feature>/mutations/<ITEM-ID>.json
 ```
 
 Keep the spec in the feature's `mutations/` folder, named after the kanban item, so the evidence stays
 with the work. A mutation that SURVIVES is either a missing test (add the case, run again) or a change
 that genuinely can't matter (say why in progress.md and in the code comment, if one claims otherwise).
 Every case that passed against the stub must be broken by at least one mutation. Line numbers drift as later
-items add code; `mutate.py` follows an anchor that moved (its only occurrence, or the one nearest the
+items add code; the script follows an anchor that moved (its only occurrence, or the one nearest the
 old line) and says so — check with `--dry-run`, then `--update` writes the new lines back. If an item
 changes the anchored code itself, update the mutation's `old` text by hand. A mutant that crashes
 every test (e.g. an invalid regex group) proves nothing about the tests: replace it with one that changes
