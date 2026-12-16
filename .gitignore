@@ -15,6 +15,7 @@ backend/.audio-cache/
 # Android
 build/
 .gradle/
+.kotlin/
 local.properties
 .idea/
 .DS_Store

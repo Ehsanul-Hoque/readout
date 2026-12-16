@@ -1,0 +1,28 @@
+{
+  "tests": [
+    "*BuildConfigTest"
+  ],
+  "mutations": [
+    {
+      "name": "debug base URL changed (must be KILLED)",
+      "file": "android/app/build.gradle.kts",
+      "line": 26,
+      "old": "localhost:8000",
+      "new": "10.0.2.2:8000"
+    },
+    {
+      "name": "unrelated screen text changed (must SURVIVE: proves a pass is reported)",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/MainActivity.kt",
+      "line": 24,
+      "old": "Text(\"Readout\"",
+      "new": "Text(\"Readout!\""
+    },
+    {
+      "name": "type error (must be COMPILE)",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/MainActivity.kt",
+      "line": 24,
+      "old": "Text(\"Readout\"",
+      "new": "Text(42"
+    }
+  ]
+}

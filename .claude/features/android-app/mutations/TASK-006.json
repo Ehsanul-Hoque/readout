@@ -1,0 +1,77 @@
+{
+  "tests": [
+    "*ApiErrorTest"
+  ],
+  "mutations": [
+    {
+      "name": "422 not treated as invalid",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Api.kt",
+      "line": 147,
+      "old": "400, 422 ->",
+      "new": "400 ->"
+    },
+    {
+      "name": "401 read as out of credits",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Api.kt",
+      "line": 149,
+      "old": "401 -> ApiError.KeyRejected",
+      "new": "401 -> ApiError.OutOfCredits"
+    },
+    {
+      "name": "402 read as key rejected",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Api.kt",
+      "line": 151,
+      "old": "402 -> ApiError.OutOfCredits",
+      "new": "402 -> ApiError.KeyRejected"
+    },
+    {
+      "name": "404 not recognised",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Api.kt",
+      "line": 153,
+      "old": "404 ->",
+      "new": "405 ->"
+    },
+    {
+      "name": "413 not recognised",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Api.kt",
+      "line": 155,
+      "old": "413 ->",
+      "new": "414 ->"
+    },
+    {
+      "name": "Retry-After ignored",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Api.kt",
+      "line": 158,
+      "old": "ApiError.RateLimited(retryAfter?.toIntOrNull())",
+      "new": "ApiError.RateLimited(null)"
+    },
+    {
+      "name": "Retry-After parsed loosely (date read as 0)",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Api.kt",
+      "line": 158,
+      "old": "retryAfter?.toIntOrNull()",
+      "new": "(retryAfter?.toIntOrNull() ?: retryAfter?.let { 0 })"
+    },
+    {
+      "name": "502 not recognised",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Api.kt",
+      "line": 160,
+      "old": "502 ->",
+      "new": "503 ->"
+    },
+    {
+      "name": "Retrofit failure loses its Retry-After",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Api.kt",
+      "line": 171,
+      "old": "response()?.headers()?.get(\"Retry-After\")",
+      "new": "null"
+    },
+    {
+      "name": "network failure not read as unreachable",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Api.kt",
+      "line": 172,
+      "old": "is IOException -> ApiError.Unreachable",
+      "new": "is IOException -> ApiError.UpstreamFailed"
+    }
+  ]
+}

@@ -1,727 +1,1001 @@
 [
-  {
-    "id": "TASK-001",
-    "category": "task",
-    "priority": 1,
-    "cycle": "foundation",
-    "depends_on": null,
-    "description": "Rename the backend mutation script to mutate-python.py and update its live references.",
-    "steps": [
-      "Create branch android-app/foundation from main",
-      "git mv .claude/scripts/mutate.py .claude/scripts/mutate-python.py",
-      "Update live references: .claude/commands/feature.md, the tdd skill, backend/README.md, .claude/features/backend-core/mutations/README.md; leave backend-core history (kanban, progress, review reports) unchanged",
-      "Prove it still works: run one backend-core mutation spec with --dry-run",
-      "Commit the change with a scoped chore(tooling): rename backend mutation script to mutate-python.py message"
-    ],
-    "actual_steps": [],
-    "commit": null,
-    "verify": [
-      "host-test"
-    ],
-    "status": "todo",
-    "created": "2026-12-16"
-  },
-  {
-    "id": "TASK-002",
-    "category": "task",
-    "priority": 2,
-    "cycle": "foundation",
-    "depends_on": "TASK-001",
-    "description": "Scaffold the android/ Gradle project: single :app module, version catalog, build types with base URLs, debug-only cleartext for localhost, Spotless with ktlint, and a smoke test.",
-    "steps": [
-      "Check the newest stable versions on Maven for the libraries not in the DarkChamber catalog (Room, KSP, DataStore, Navigation Compose, Retrofit, kotlinx-serialization converter, OkHttp + MockWebServer, Compose BOM, Media3 session and datasource-okhttp); reuse the cached DarkChamber versions for the rest (AGP 9.3.3, Kotlin 2.4.21, Gradle 9.7.1, Media3 1.11.1, ...)",
-      "Create the Gradle wrapper, settings, root and :app build files, and gradle/libs.versions.toml; applicationId dev.ehsanfahad.readout, compileSdk 37, targetSdk 36, minSdk 26; use AGP 9 built-in Kotlin if it works with KSP and Room, otherwise record what was used",
-      "BuildConfig BASE_URL: debug http://localhost:8000 (adb reverse), release from a Gradle property with an https placeholder; debug-only network security config allowing cleartext for localhost",
-      "Minimal Application, MainActivity showing a placeholder Compose screen, launcher label Readout",
-      "Spotless with ktlint (versions from DarkChamber) and a .editorconfig",
-      "One smoke JVM test so testDebugUnitTest runs",
-      "Run ./gradlew testDebugUnitTest lintDebug spotlessCheck assembleDebug and install the debug build on the emulator or a phone once",
-      "Ask the maintainer to download Lora (600) and Work Sans (400, 500, 600) from Google Fonts for TASK-005",
-      "Commit the change with a scoped build(android): scaffold the Readout app project message"
-    ],
-    "actual_steps": [],
-    "commit": null,
-    "verify": [
-      "host-test",
-      "device"
-    ],
-    "status": "todo",
-    "created": "2026-12-16"
-  },
-  {
-    "id": "TASK-003",
-    "category": "task",
-    "priority": 3,
-    "cycle": "foundation",
-    "depends_on": "TASK-002",
-    "description": "Add mutate-android.py, adapted from the DarkChamber script for the single :app module, with --update re-anchoring.",
-    "steps": [
-      "Copy /Users/ehsanulfahad/StudioKmpProjects/DarkChamber/.claude/scripts/mutate.py to .claude/scripts/mutate-android.py",
-      "Adapt it: run from android/, module :app, task testDebugUnitTest, results under app/build/test-results; drop the gate and command modes if unused",
-      "Port --update (move drifted line numbers back into the spec) from mutate-python.py, with the same nearest-occurrence warning",
-      "Prove it on the smoke test: one mutation KILLED, one deliberately unrelated mutation SURVIVED, --dry-run and --update behave",
-      "Add a short README for android-app mutations, matching the backend one",
-      "Commit the change with a scoped chore(tooling): add Kotlin mutation script message"
-    ],
-    "actual_steps": [],
-    "commit": null,
-    "verify": [
-      "host-test"
-    ],
-    "status": "todo",
-    "created": "2026-12-16"
-  },
-  {
-    "id": "TASK-004",
-    "category": "task",
-    "priority": 4,
-    "cycle": "foundation",
-    "depends_on": "TASK-002",
-    "description": "Add the Android CI workflow: unit tests, lint, Spotless check and assembleDebug on pull requests touching android/.",
-    "steps": [
-      "Check the real current tags of actions/checkout, actions/setup-java and gradle/actions/setup-gradle",
-      "Write .github/workflows/android.yml: paths android/** and the workflow itself; JDK 17; Gradle cache; ./gradlew testDebugUnitTest lintDebug spotlessCheck assembleDebug from android/",
-      "Proven when the cycle's draft PR runs it green",
-      "Commit the change with a scoped ci(android): run tests, lint and build on pull requests message"
-    ],
-    "actual_steps": [],
-    "commit": null,
-    "verify": [
-      "host-test"
-    ],
-    "status": "todo",
-    "created": "2026-12-16"
-  },
-  {
-    "id": "TASK-005",
-    "category": "task",
-    "priority": 5,
-    "cycle": "foundation",
-    "depends_on": "TASK-002",
-    "description": "Add the Paper (light) and Warm night (dark) Material 3 theme with bundled Lora and Work Sans fonts.",
-    "steps": [
-      "Put the maintainer's font files in res/font; map Lora 600 to titles and Work Sans 400/500/600 to the rest of the Material 3 type scale",
-      "Light and dark colour schemes from the PRD palette; dynamic colour off; follow the system setting",
-      "Check every text/background pair for 4.5:1 contrast (ui-ux-pro-max guidance) and adjust if any fails",
-      "Show the placeholder screen in both themes on a device",
-      "Commit the change with a scoped feat(android): add Paper and Warm night theme message"
-    ],
-    "actual_steps": [],
-    "commit": null,
-    "verify": [
-      "device"
-    ],
-    "status": "todo",
-    "created": "2026-12-16"
-  },
-  {
-    "id": "TASK-006",
-    "category": "task",
-    "priority": 6,
-    "cycle": "foundation",
-    "depends_on": "TASK-003",
-    "description": "Add the API client (Retrofit + kotlinx.serialization DTOs, key header interceptor) and the error mapper used by the UI and playback.",
-    "steps": [
-      "Retrofit interface for /v1/voices, /v1/me, /v1/config and POST /v1/documents; DTOs matching backend/README.md",
-      "OkHttp interceptor adding X-ElevenLabs-Key when a key is stored (takes a key provider function)",
-      "Error mapper: 401 key rejected, 402 out of credits, 404 not found, 413 too long, 422 invalid, 429 rate limited with Retry-After seconds, 502 upstream failed, IOException unreachable",
-      "Tests for the error mapper only (statuses and Retry-After); the request shape is tested through the repository in TASK-009",
-      "Mutation spec in mutations/TASK-006.json; every mutation killed",
-      "Commit the change with a scoped feat(android): add API client and error mapping message"
-    ],
-    "actual_steps": [],
-    "commit": null,
-    "verify": [
-      "host-test",
-      "mutation-checked"
-    ],
-    "status": "todo",
-    "created": "2026-12-16"
-  },
-  {
-    "id": "TASK-007",
-    "category": "task",
-    "priority": 7,
-    "cycle": "foundation",
-    "depends_on": "TASK-003",
-    "description": "Add settings (install id, voice, speed, TTFA readings in DataStore) and the Keystore-encrypted key vault.",
-    "steps": [
-      "Settings in DataStore preferences: install id created once (random UUID), voice id, speed, last cold and hit TTFA",
-      "Key vault: AES-GCM with a non-exportable Android Keystore key; ciphertext and IV in DataStore; encrypt/decrypt take the secret key as a parameter; never log the key",
-      "Tests: round trip with a software AES key; tampered ciphertext reads as no key",
-      "Mutation spec in mutations/TASK-007.json; every mutation killed",
-      "Commit the change with a scoped feat(android): store settings and the encrypted API key message"
-    ],
-    "actual_steps": [],
-    "commit": null,
-    "verify": [
-      "host-test",
-      "mutation-checked"
-    ],
-    "status": "todo",
-    "created": "2026-12-16"
-  },
-  {
-    "id": "TASK-008",
-    "category": "task",
-    "priority": 8,
-    "cycle": "foundation",
-    "depends_on": "TASK-002",
-    "description": "Add the Room database: Document and Chunk entities, the DAO, and the database class.",
-    "steps": [
-      "Document: id, title, text, voice id, variant, prep version, model id, estimated credits, created time, resume chunk index and position",
-      "Chunk: document id, index, hash, source text, spoken text, chars, status (not fetched, cached, fresh), credits; cascade delete with the document",
-      "DAO: Library flow (documents with chunks, newest first), inserts, chunk result update, resume update, delete",
-      "No tests of its own: the DAO is exercised by the repository tests in TASK-009",
-      "Commit the change with a scoped feat(android): add Room database for documents and chunks message"
-    ],
-    "actual_steps": [],
-    "commit": null,
-    "verify": [
-      "host-test"
-    ],
-    "status": "todo",
-    "created": "2026-12-16"
-  },
-  {
-    "id": "TASK-009",
-    "category": "task",
-    "priority": 9,
-    "cycle": "foundation",
-    "depends_on": [
-      "TASK-006",
-      "TASK-007",
-      "TASK-008"
-    ],
-    "description": "Add the repository: create a document from the backend manifest, observe the Library, record chunk results, save resume points, delete, and re-post after a 404.",
-    "steps": [
-      "createDocument(text, voiceId): POST with install_id, store the manifest (title = first non-blank line), return the id",
-      "recordChunkResult(hash, cache, credits); saveResume(docId, index, positionMs); delete(docId); observeLibrary()",
-      "repost(docId): POST again with install_id; replace the chunk list; chunks whose hash is unchanged keep status and credits; clamp the resume point",
-      "Tests with in-memory Room (Robolectric) and MockWebServer: create sends install_id and the key header and stores the manifest; a chunk result updates status and spent; repost keeps unchanged hashes and clamps resume",
-      "Mutation spec in mutations/TASK-009.json; every mutation killed",
-      "Commit the change with a scoped feat(android): add documents repository message"
-    ],
-    "actual_steps": [],
-    "commit": null,
-    "verify": [
-      "host-test",
-      "mutation-checked"
-    ],
-    "status": "todo",
-    "created": "2026-12-16"
-  },
-  {
-    "id": "TASK-010",
-    "category": "task",
-    "priority": 10,
-    "cycle": "foundation",
-    "depends_on": "TASK-008",
-    "description": "Add the credits and consent logic: estimate of uncached chunks, spent credits, whether Play all needs confirmation, and chunk status lines.",
-    "steps": [
-      "Pure functions over the Room models: uncached estimate, spent (sum of fresh chunks' credits), needsConsent(document) with chunk count and credits, status line text",
-      "Tests for estimate, spent and needsConsent",
-      "Mutation spec in mutations/TASK-010.json; every mutation killed",
-      "Commit the change with a scoped feat(android): add credit estimate and consent rules message"
-    ],
-    "actual_steps": [],
-    "commit": null,
-    "verify": [
-      "host-test",
-      "mutation-checked"
-    ],
-    "status": "todo",
-    "created": "2026-12-16"
-  },
-  {
-    "id": "REVIEW-001",
-    "category": "review",
-    "priority": 11,
-    "cycle": "foundation",
-    "depends_on": [
-      "TASK-004",
-      "TASK-005",
-      "TASK-009",
-      "TASK-010"
-    ],
-    "description": "Review cycle foundation with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
-    "steps": [
-      "Run the full Android checks from android/: ./gradlew testDebugUnitTest lintDebug spotlessCheck assembleDebug",
-      "Maintainer pushes branch android-app/foundation and opens a draft PR with a real description, so CI runs before the review",
-      "Dispatch the readout-code-reviewer subagent with the folder .claude/features/android-app/, base ref = the commit before this cycle's first commit, and tell it to write review-report-foundation.md; it must not read backend/.env or call the real API",
-      "Verify every reviewer claim before reporting it; present open findings with a recommendation each and let the maintainer decide",
-      "Add one FIX item (found_in this review id) per accepted finding, each with its own commit; a BLOCKED verdict means the cycle is not done until they are",
-      "Bring review-report-foundation.md to its final state: fix status per finding with SHAs, and a Resolution section",
-      "Run validate_kanban.py with --repo . to prove every commit SHA in this cycle exists",
-      "Close with the kanban commit; maintainer runs gh pr ready, then gh pr merge --merge --delete-branch, and checks every recorded SHA is reachable from main",
-      "No commit from this item beyond the review-close docs commit: suggest a scoped docs(android-app): ... message for the maintainer"
-    ],
-    "actual_steps": [],
-    "commit": null,
-    "verify": [
-      "review"
-    ],
-    "status": "todo",
-    "created": "2026-12-16"
-  },
-  {
-    "id": "TASK-011",
-    "category": "task",
-    "priority": 12,
-    "cycle": "screens",
-    "depends_on": "REVIEW-001",
-    "description": "Wire the app: AppContainer, the shared ReadoutViewModel, and Navigation Compose with Home and Library destinations.",
-    "steps": [
-      "Create branch android-app/screens from main",
-      "Ask the maintainer for the Material Symbols Rounded icons the screens need (exact names), and give them the prompt for the Library empty-state illustration",
-      "AppContainer in the Application: API client, database, repository, key vault, settings",
-      "ReadoutViewModel with StateFlows for Home and Library; created from the container",
-      "Navigation: Home and Library; Library takes an optional document id to expand",
-      "Check on a device: both screens reachable, back works",
-      "Commit the change with a scoped feat(android): wire container, view model and navigation message"
-    ],
-    "actual_steps": [],
-    "commit": null,
-    "verify": [
-      "device"
-    ],
-    "status": "todo",
-    "created": "2026-12-16"
-  },
-  {
-    "id": "TASK-012",
-    "category": "task",
-    "priority": 13,
-    "cycle": "screens",
-    "depends_on": "TASK-011",
-    "description": "Build the Home key section: key field with show/hide and clear, the /v1/me check, the trust copy and the collapsible key-permissions list.",
-    "steps": [
-      "Key field hidden by default, show/hide toggle, save and clear",
-      "On save, check via /v1/me: '✓ N credits left', '✓ Key works · credits hidden' (credits null), or the mapped error",
-      "Trust copy under the field exactly as in the PRD; collapsible permissions list (Text to Speech required, User read optional, nothing else, suggest a credit limit)",
-      "Check on a device with the local backend: valid fake key, malformed key, cleared key",
-      "Commit the change with a scoped feat(android): add the API key section to Home message"
-    ],
-    "actual_steps": [],
-    "commit": null,
-    "verify": [
-      "device"
-    ],
-    "status": "todo",
-    "created": "2026-12-16"
-  },
-  {
-    "id": "TASK-013",
-    "category": "task",
-    "priority": 14,
-    "cycle": "screens",
-    "depends_on": [
-      "TASK-012",
-      "TASK-010"
-    ],
-    "description": "Build the rest of Home: voice dropdown, speed, text field with count and estimate, the sensitive-text warning, and Generate.",
-    "steps": [
-      "Voice dropdown from /v1/voices with descriptions; speed choices 0.75, 1, 1.25, 1.5, 2; both persisted",
-      "Text field with live character count and credit estimate; warning copy under it as in the PRD",
-      "Generate disabled for blank text, over 10,000 characters (reason shown) and without a key; on success opens the Library with the new document expanded; errors shown with the mapped message",
-      "Check on a device against the local backend",
-      "Commit the change with a scoped feat(android): add text entry and Generate to Home message"
-    ],
-    "actual_steps": [],
-    "commit": null,
-    "verify": [
-      "device"
-    ],
-    "status": "todo",
-    "created": "2026-12-16"
-  },
-  {
-    "id": "TASK-014",
-    "category": "task",
-    "priority": 15,
-    "cycle": "screens",
-    "depends_on": [
-      "TASK-011",
-      "TASK-010"
-    ],
-    "description": "Build the Library: document cards, chunk rows with status lines, spoken text on tap, delete, and the empty state.",
-    "steps": [
-      "Document cards newest first: title, chunk count, estimated vs spent credits, variant chip, Play all button (wired in the playback cycle), delete",
-      "Chunk rows: number, first words, chars, status line, play button (wired later); tap shows spoken text",
-      "Empty state with the maintainer's illustration and a short line",
-      "Touch targets at least 48 dp, content descriptions on icon buttons",
-      "Check on a device",
-      "Commit the change with a scoped feat(android): add the Library screen message"
-    ],
-    "actual_steps": [],
-    "commit": null,
-    "verify": [
-      "device"
-    ],
-    "status": "todo",
-    "created": "2026-12-16"
-  },
-  {
-    "id": "TASK-015",
-    "category": "task",
-    "priority": 16,
-    "cycle": "screens",
-    "depends_on": [
-      "TASK-013",
-      "TASK-014"
-    ],
-    "description": "Device run for the screens cycle on the emulator and the Pixel 7 Pro against the local backend with the fake ElevenLabs client.",
-    "steps": [
-      "Start the backend locally with ELEVENLABS_FAKE=1; adb reverse tcp:8000 tcp:8000",
-      "Run through: key states, permissions list, voice and speed persist across restarts, Generate limits and errors, Library cards, spoken text, delete, empty state, light and dark theme",
-      "Record results and screenshots notes in progress.md; add FIX items for anything broken",
-      "No commit unless fixes are needed"
-    ],
-    "actual_steps": [],
-    "commit": null,
-    "verify": [
-      "device"
-    ],
-    "status": "todo",
-    "created": "2026-12-16"
-  },
-  {
-    "id": "REVIEW-002",
-    "category": "review",
-    "priority": 17,
-    "cycle": "screens",
-    "depends_on": [
-      "TASK-015"
-    ],
-    "description": "Review cycle screens with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
-    "steps": [
-      "Run the full Android checks from android/: ./gradlew testDebugUnitTest lintDebug spotlessCheck assembleDebug",
-      "Maintainer pushes branch android-app/screens and opens a draft PR with a real description, so CI runs before the review",
-      "Dispatch the readout-code-reviewer subagent with the folder .claude/features/android-app/, base ref = the commit before this cycle's first commit, and tell it to write review-report-screens.md; it must not read backend/.env or call the real API",
-      "Verify every reviewer claim before reporting it; present open findings with a recommendation each and let the maintainer decide",
-      "Add one FIX item (found_in this review id) per accepted finding, each with its own commit; a BLOCKED verdict means the cycle is not done until they are",
-      "Bring review-report-screens.md to its final state: fix status per finding with SHAs, and a Resolution section",
-      "Run validate_kanban.py with --repo . to prove every commit SHA in this cycle exists",
-      "Close with the kanban commit; maintainer runs gh pr ready, then gh pr merge --merge --delete-branch, and checks every recorded SHA is reachable from main",
-      "No commit from this item beyond the review-close docs commit: suggest a scoped docs(android-app): ... message for the maintainer"
-    ],
-    "actual_steps": [],
-    "commit": null,
-    "verify": [
-      "review"
-    ],
-    "status": "todo",
-    "created": "2026-12-16"
-  },
-  {
-    "id": "TASK-016",
-    "category": "task",
-    "priority": 18,
-    "cycle": "playback",
-    "depends_on": "REVIEW-002",
-    "description": "Add PlaybackService (MediaSessionService with ExoPlayer) and the MediaController connection, playing one chunk from its URL.",
-    "steps": [
-      "Create branch android-app/playback from main",
-      "PlaybackService: ExoPlayer with audio focus and becoming-noisy handling; media session; foreground service type mediaPlayback and its permissions in the manifest; default Media3 notification",
-      "Player connection in the UI layer: connect a MediaController, play a chunk URL, expose now-playing and play state as flows",
-      "Check on a device: a cached chunk plays, the notification appears, pause from the notification",
-      "Commit the change with a scoped feat(android): add playback service message"
-    ],
-    "actual_steps": [],
-    "commit": null,
-    "verify": [
-      "device"
-    ],
-    "status": "todo",
-    "created": "2026-12-16"
-  },
-  {
-    "id": "TASK-017",
-    "category": "task",
-    "priority": 19,
-    "cycle": "playback",
-    "depends_on": [
-      "TASK-016",
-      "TASK-009"
-    ],
-    "description": "Add the chunk data source: send the key, capture X-Readout-Cache and X-Readout-Credits into Room, and stop with the mapped message on errors.",
-    "steps": [
-      "Wrap Media3's OkHttp data source: add X-ElevenLabs-Key; on open read the two headers and call repository.recordChunkResult",
-      "Map playback HTTP errors with the shared mapper: 401, 402, 429 (wait), 502, and a miss with no key stored ('Add your ElevenLabs key to generate this chunk')",
-      "No unit tests (PRD): check on a device that a miss shows fresh with credits, a replay shows cache, and each error message appears",
-      "Commit the change with a scoped feat(android): capture chunk cache and credits from playback message"
-    ],
-    "actual_steps": [],
-    "commit": null,
-    "verify": [
-      "device"
-    ],
-    "status": "todo",
-    "created": "2026-12-16"
-  },
-  {
-    "id": "TASK-018",
-    "category": "task",
-    "priority": 20,
-    "cycle": "playback",
-    "depends_on": "TASK-017",
-    "description": "Add the queue and resume: play all from the saved point or one chunk, now-playing in the Library, resume saved on pause, transition and every 5 s, and speed.",
-    "steps": [
-      "Pure queue builder: chunks + resume point -> media items (mediaId = hash, chunk URL) + start index and position; play-one variant",
-      "Save the resume point on pause, on onMediaItemTransition and every ~5 s; setPlaybackSpeed from settings",
-      "Wire Library play buttons and the now-playing indicator; a mini player bar at the bottom of the Library",
-      "Tests for the queue builder (play all from a resume point, play one)",
-      "Mutation spec in mutations/TASK-018.json; every mutation killed",
-      "Check on a device: resume after killing the app",
-      "Commit the change with a scoped feat(android): play documents with resume message"
-    ],
-    "actual_steps": [],
-    "commit": null,
-    "verify": [
-      "host-test",
-      "mutation-checked",
-      "device"
-    ],
-    "status": "todo",
-    "created": "2026-12-16"
-  },
-  {
-    "id": "TASK-019",
-    "category": "task",
-    "priority": 21,
-    "cycle": "playback",
-    "depends_on": [
-      "TASK-018",
-      "TASK-010"
-    ],
-    "description": "Add the Play all consent sheet for documents with uncached chunks.",
-    "steps": [
-      "Before Play all, if needsConsent: bottom sheet 'N chunks not cached · ~X credits' with Play and Cancel; confirming plays the whole document",
-      "Single-chunk play needs no sheet (its row shows the estimate); a fully cached document plays at once",
-      "Check on a device",
-      "Commit the change with a scoped feat(android): ask before spending credits on Play all message"
-    ],
-    "actual_steps": [],
-    "commit": null,
-    "verify": [
-      "device"
-    ],
-    "status": "todo",
-    "created": "2026-12-16"
-  },
-  {
-    "id": "TASK-020",
-    "category": "task",
-    "priority": 22,
-    "cycle": "playback",
-    "depends_on": "TASK-018",
-    "description": "Handle an expired chunk: on a 404, re-post the document with install_id once and continue; stop with an error if it fails again.",
-    "steps": [
-      "On a chunk 404 from the data source, call repository.repost, rebuild the queue at the same chunk and position, retry once",
-      "A second failure stops playback with the mapped message (no loop)",
-      "Deleting the playing document stops playback first",
-      "Check on a device by deleting the chunk spec from the backend's local store",
-      "Commit the change with a scoped feat(android): re-create expired chunks during playback message"
-    ],
-    "actual_steps": [],
-    "commit": null,
-    "verify": [
-      "device"
-    ],
-    "status": "todo",
-    "created": "2026-12-16"
-  },
-  {
-    "id": "TASK-021",
-    "category": "task",
-    "priority": 23,
-    "cycle": "playback",
-    "depends_on": "TASK-018",
-    "description": "Measure time-to-first-audio and log listen-through events.",
-    "steps": [
-      "TTFA: from the Play tap to the first onAudioPositionAdvancing, tagged with the first chunk's hit or miss; save last cold and hit in settings; Log.i(\"TTFA\", ...); show in the Home debug line with the variant",
-      "Listen-through: log chunks played to 90% without a skip and replays, with the variant, as Log.i(\"Experiment\", ...)",
-      "Tests for the TTFA measurement only",
-      "Mutation spec in mutations/TASK-021.json; every mutation killed",
-      "Commit the change with a scoped feat(android): measure time to first audio message"
-    ],
-    "actual_steps": [],
-    "commit": null,
-    "verify": [
-      "host-test",
-      "mutation-checked",
-      "device"
-    ],
-    "status": "todo",
-    "created": "2026-12-16"
-  },
-  {
-    "id": "TASK-022",
-    "category": "task",
-    "priority": 24,
-    "cycle": "playback",
-    "depends_on": [
-      "TASK-019",
-      "TASK-020",
-      "TASK-021"
-    ],
-    "description": "Device run for the playback cycle on the Pixel 7 Pro and the Poco X3 against the local backend with the fake ElevenLabs client.",
-    "steps": [
-      "Start the backend with ELEVENLABS_FAKE=1; adb reverse on each phone",
-      "Run through: play all and one chunk, consent sheet, background with screen off, notification and Bluetooth controls, headphones unplugged pauses, speed, resume after killing the app, no-key miss, expired chunk re-post, TTFA readings",
-      "On the Poco X3 check that MIUI battery saving doesn't stop background playback; note any setting needed",
-      "Record results and TTFA numbers in progress.md; add FIX items for anything broken",
-      "No commit unless fixes are needed"
-    ],
-    "actual_steps": [],
-    "commit": null,
-    "verify": [
-      "device"
-    ],
-    "status": "todo",
-    "created": "2026-12-16"
-  },
-  {
-    "id": "REVIEW-003",
-    "category": "review",
-    "priority": 25,
-    "cycle": "playback",
-    "depends_on": [
-      "TASK-022"
-    ],
-    "description": "Review cycle playback with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
-    "steps": [
-      "Run the full Android checks from android/: ./gradlew testDebugUnitTest lintDebug spotlessCheck assembleDebug",
-      "Maintainer pushes branch android-app/playback and opens a draft PR with a real description, so CI runs before the review",
-      "Dispatch the readout-code-reviewer subagent with the folder .claude/features/android-app/, base ref = the commit before this cycle's first commit, and tell it to write review-report-playback.md; it must not read backend/.env or call the real API",
-      "Verify every reviewer claim before reporting it; present open findings with a recommendation each and let the maintainer decide",
-      "Add one FIX item (found_in this review id) per accepted finding, each with its own commit; a BLOCKED verdict means the cycle is not done until they are",
-      "Bring review-report-playback.md to its final state: fix status per finding with SHAs, and a Resolution section",
-      "Run validate_kanban.py with --repo . to prove every commit SHA in this cycle exists",
-      "Close with the kanban commit; maintainer runs gh pr ready, then gh pr merge --merge --delete-branch, and checks every recorded SHA is reachable from main",
-      "No commit from this item beyond the review-close docs commit: suggest a scoped docs(android-app): ... message for the maintainer"
-    ],
-    "actual_steps": [],
-    "commit": null,
-    "verify": [
-      "review"
-    ],
-    "status": "todo",
-    "created": "2026-12-16"
-  },
-  {
-    "id": "TASK-023",
-    "category": "task",
-    "priority": 26,
-    "cycle": "polish",
-    "depends_on": "REVIEW-003",
-    "description": "Add the adaptive app icon from the maintainer's generated image.",
-    "steps": [
-      "Create branch android-app/polish from main",
-      "Give the maintainer the icon prompt (adaptive icon: foreground on a plain background, readable when small, fits the Paper palette)",
-      "Add the foreground and background layers and a monochrome layer for themed icons",
-      "Check on a device's home screen in light and dark",
-      "Commit the change with a scoped feat(android): add app icon message"
-    ],
-    "actual_steps": [],
-    "commit": null,
-    "verify": [
-      "device"
-    ],
-    "status": "todo",
-    "created": "2026-12-16"
-  },
-  {
-    "id": "TASK-024",
-    "category": "task",
-    "priority": 27,
-    "cycle": "polish",
-    "depends_on": "TASK-023",
-    "description": "Run the ui-ux-pro-max checklist (Android-relevant parts) over both screens and fix what fails.",
-    "steps": [
-      "Query the skill's Jetpack Compose and UX guidance; check contrast, touch targets, labels, empty and error states, dark mode",
-      "Fix the findings with the smallest change each",
-      "Check on a device",
-      "Commit the change with a scoped style(android): polish screens from the UI checklist message"
-    ],
-    "actual_steps": [],
-    "commit": null,
-    "verify": [
-      "device"
-    ],
-    "status": "todo",
-    "created": "2026-12-16"
-  },
-  {
-    "id": "TASK-025",
-    "category": "task",
-    "priority": 28,
-    "cycle": "polish",
-    "depends_on": "TASK-024",
-    "description": "Check the app once against the real ElevenLabs API on the Pixel 7 Pro, within a credit budget agreed with the maintainer.",
-    "steps": [
-      "Agree the credit budget and a short text with the maintainer first",
-      "Maintainer sets the backend's .env to the real API and enters the key in the app on the device (never in chat)",
-      "Generate, play one chunk (fresh, credits from the header), replay it (cache, 0 credits), check /v1/me credits and the TTFA numbers",
-      "Log the credits used and the measurements in progress.md",
-      "No commit unless fixes are needed"
-    ],
-    "actual_steps": [],
-    "commit": null,
-    "verify": [
-      "device",
-      "real-api"
-    ],
-    "status": "todo",
-    "created": "2026-12-16"
-  },
-  {
-    "id": "TASK-026",
-    "category": "task",
-    "priority": 29,
-    "cycle": "polish",
-    "depends_on": "TASK-025",
-    "description": "Write android/README.md: what the app does, how to run it against the local backend, the key permissions to grant, the architecture in a few lines, and the tests.",
-    "steps": [
-      "Run locally: backend with the fake client, adb reverse, install the debug build",
-      "Key permissions list and the trust copy, matching the app",
-      "File map of the ~13 Kotlin files and what each does; how to run the tests and mutation checks",
-      "Commit the change with a scoped docs(android): add app README message"
-    ],
-    "actual_steps": [],
-    "commit": null,
-    "verify": [
-      "docs-only"
-    ],
-    "status": "todo",
-    "created": "2026-12-16"
-  },
-  {
-    "id": "REVIEW-004",
-    "category": "review",
-    "priority": 30,
-    "cycle": "polish",
-    "depends_on": [
-      "TASK-026"
-    ],
-    "description": "Review cycle polish with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
-    "steps": [
-      "Run the full Android checks from android/: ./gradlew testDebugUnitTest lintDebug spotlessCheck assembleDebug",
-      "Maintainer pushes branch android-app/polish and opens a draft PR with a real description, so CI runs before the review",
-      "Dispatch the readout-code-reviewer subagent with the folder .claude/features/android-app/, base ref = the commit before this cycle's first commit, and tell it to write review-report-polish.md; it must not read backend/.env or call the real API",
-      "Verify every reviewer claim before reporting it; present open findings with a recommendation each and let the maintainer decide",
-      "Add one FIX item (found_in this review id) per accepted finding, each with its own commit; a BLOCKED verdict means the cycle is not done until they are",
-      "Bring review-report-polish.md to its final state: fix status per finding with SHAs, and a Resolution section",
-      "Run validate_kanban.py with --repo . to prove every commit SHA in this cycle exists",
-      "Close with the kanban commit; maintainer runs gh pr ready, then gh pr merge --merge --delete-branch, and checks every recorded SHA is reachable from main",
-      "No commit from this item beyond the review-close docs commit: suggest a scoped docs(android-app): ... message for the maintainer"
-    ],
-    "actual_steps": [],
-    "commit": null,
-    "verify": [
-      "review"
-    ],
-    "status": "todo",
-    "created": "2026-12-16"
-  }
+    {
+        "id": "TASK-001",
+        "category": "task",
+        "priority": 1,
+        "cycle": "foundation",
+        "depends_on": null,
+        "description": "Rename the backend mutation script to mutate-python.py and update its live references.",
+        "steps": [
+            "Create branch android-app/foundation from main",
+            "git mv .claude/scripts/mutate.py .claude/scripts/mutate-python.py",
+            "Update live references: .claude/commands/feature.md, the tdd skill, backend/README.md, .claude/features/backend-core/mutations/README.md; leave backend-core history (kanban, progress, review reports) unchanged",
+            "Prove it still works: run one backend-core mutation spec with --dry-run",
+            "Commit the change with a scoped chore(tooling): rename backend mutation script to mutate-python.py message"
+        ],
+        "actual_steps": [
+            "Created branch android-app/foundation from main (main was 3 commits ahead of origin, not yet pushed).",
+            "Renamed .claude/scripts/mutate.py to mutate-python.py with git mv; updated its usage line.",
+            "Updated live references: feature command, tdd skill (now names both scripts: mutate-python.py for backend/, mutate-android.py for android/), backend/README.md, backend-core mutations README; backend-core history left unchanged.",
+            "Dry-ran the backend-core TASK-019 spec with mutate-python.py: 10 mutations placed, nothing written.",
+            "Committed chore(tooling): rename backend mutation script to mutate-python.py."
+        ],
+        "commit": "682d0fa",
+        "verify": [
+            "host-test"
+        ],
+        "status": "done",
+        "created": "2026-12-16"
+    },
+    {
+        "id": "TASK-002",
+        "category": "task",
+        "priority": 2,
+        "cycle": "foundation",
+        "depends_on": "TASK-001",
+        "description": "Scaffold the android/ Gradle project: single :app module, version catalog, build types with base URLs, debug-only cleartext for localhost, Spotless with ktlint, and a smoke test.",
+        "steps": [
+            "Check the newest stable versions on Maven for the libraries not in the DarkChamber catalog (Room, KSP, DataStore, Navigation Compose, Retrofit, kotlinx-serialization converter, OkHttp + MockWebServer, Compose BOM, Media3 session and datasource-okhttp); reuse the cached DarkChamber versions for the rest (AGP 9.3.3, Kotlin 2.4.21, Gradle 9.7.1, Media3 1.11.1, ...)",
+            "Create the Gradle wrapper, settings, root and :app build files, and gradle/libs.versions.toml; applicationId dev.ehsanfahad.readout, compileSdk 37, targetSdk 36, minSdk 26; use AGP 9 built-in Kotlin if it works with KSP and Room, otherwise record what was used",
+            "BuildConfig BASE_URL: debug http://localhost:8000 (adb reverse), release from a Gradle property with an https placeholder; debug-only network security config allowing cleartext for localhost",
+            "Minimal Application, MainActivity showing a placeholder Compose screen, launcher label Readout",
+            "Spotless with ktlint (versions from DarkChamber) and a .editorconfig",
+            "One smoke JVM test so testDebugUnitTest runs",
+            "Run ./gradlew testDebugUnitTest lintDebug spotlessCheck assembleDebug and install the debug build on the emulator or a phone once",
+            "Ask the maintainer to download Lora (600) and Work Sans (400, 500, 600) from Google Fonts for TASK-005",
+            "Commit the change with a scoped build(android): scaffold the Readout app project message"
+        ],
+        "actual_steps": [
+            "Checked Maven for newest stable versions (2026-12-17): Compose BOM 2026.12.00, Navigation 2.10.2, Room 2.8.5, KSP 2.3.15, DataStore 1.3.0, Retrofit 3.0.0, OkHttp 5.5.1; the rest reuse the cached DarkChamber versions.",
+            "Created android/ with the Gradle 9.7.1 wrapper (copied from DarkChamber), version catalog, settings, root and :app builds; AGP 9 built-in Kotlin works with KSP 2.3.15 (no Kotlin Android plugin).",
+            "Amended: compileSdk is 37.2 (release(37) minorApiLevel 2), not plain 37 - Compose 1.13.1 from the BOM needs the 37.1 platform or later.",
+            "BuildConfig.BASE_URL: debug http://localhost:8000, release from the readout.releaseBaseUrl Gradle property (placeholder https://readout.invalid); debug-only network security config allows cleartext for localhost only.",
+            "Minimal ReadoutApp and MainActivity placeholder screen; Spotless with ktlint 1.8.0 and the Compose ktlint rules 0.6.8; .editorconfig.",
+            "Smoke test: debug BASE_URL is the local backend. testDebugUnitTest lintDebug spotlessCheck assembleDebug pass; lint has 10 warnings, all expected (newer versions than the pinned cached ones, targetSdk 36 by PRD, missing icon until TASK-023).",
+            "Device install pending: no device or emulator attached yet.",
+            "Device check: installed the debug build on the Pixel 7 Pro (Android 17, wireless adb); the Readout placeholder screen opens.",
+            "Committed build(android): scaffold the Readout app project (fonts and licences held back for TASK-005)."
+        ],
+        "commit": "1762cba",
+        "verify": [
+            "host-test",
+            "device"
+        ],
+        "status": "done",
+        "created": "2026-12-16"
+    },
+    {
+        "id": "TASK-003",
+        "category": "task",
+        "priority": 3,
+        "cycle": "foundation",
+        "depends_on": "TASK-002",
+        "description": "Add mutate-android.py, adapted from the DarkChamber script for the single :app module, with --update re-anchoring.",
+        "steps": [
+            "Copy /Users/ehsanulfahad/StudioKmpProjects/DarkChamber/.claude/scripts/mutate.py to .claude/scripts/mutate-android.py",
+            "Adapt it: run from android/, module :app, task testDebugUnitTest, results under app/build/test-results; drop the gate and command modes if unused",
+            "Port --update (move drifted line numbers back into the spec) from mutate-python.py, with the same nearest-occurrence warning",
+            "Prove it on the smoke test: one mutation KILLED, one deliberately unrelated mutation SURVIVED, --dry-run and --update behave",
+            "Add a short README for android-app mutations, matching the backend one",
+            "Commit the change with a scoped chore(tooling): add Kotlin mutation script message"
+        ],
+        "actual_steps": [
+            "Wrote .claude/scripts/mutate-android.py from DarkChamber's script: runs ./gradlew :app:testDebugUnitTest --tests <patterns> from android/, reads android/app/build/test-results/testDebugUnitTest, clears it before each run; on timeout kills the client's process group and the Gradle Test Executor.",
+            "Dropped DarkChamber's module/task/gate/command modes (one module, no gates here); ported follow-drift and --update from mutate-python.py.",
+            "Proved it with mutations/TASK-003.json on the smoke test: base URL change KILLED, unrelated text change SURVIVED (exit 1 by design), type error COMPILE; every file restored byte for byte.",
+            "Proved drift on a copied spec with a wrong line: moved 20 -> 26 and --update wrote it back.",
+            "Added mutations/README.md for android-app.",
+            "Committed chore(tooling): add Kotlin mutation script."
+        ],
+        "commit": "dee13f0",
+        "verify": [
+            "host-test"
+        ],
+        "status": "done",
+        "created": "2026-12-16"
+    },
+    {
+        "id": "TASK-004",
+        "category": "task",
+        "priority": 4,
+        "cycle": "foundation",
+        "depends_on": "TASK-002",
+        "description": "Add the Android CI workflow: unit tests, lint, Spotless check and assembleDebug on pull requests touching android/.",
+        "steps": [
+            "Check the real current tags of actions/checkout, actions/setup-java and gradle/actions/setup-gradle",
+            "Write .github/workflows/android.yml: paths android/** and the workflow itself; JDK 17; Gradle cache; ./gradlew testDebugUnitTest lintDebug spotlessCheck assembleDebug from android/",
+            "Proven when the cycle's draft PR runs it green",
+            "Commit the change with a scoped ci(android): run tests, lint and build on pull requests message"
+        ],
+        "actual_steps": [
+            "Checked real tags: actions/checkout v7.0.1, actions/setup-java v6.3.0, gradle/actions v6.5.0; the v7 and v6 major tags exist.",
+            "Wrote .github/workflows/android.yml, mirroring backend.yml: pull requests and pushes to main touching android/** or the workflow; read-only permissions; per-ref concurrency; steps for unit tests, lint, Spotless check and assembleDebug from android/.",
+            "Amended: JDK 25 (Temurin), not 17, because the committed gradle-daemon-jvm.properties asks for 25; installing it avoids a download per run.",
+            "Pending: proven when the cycle's draft PR runs it green.",
+            "Committed ci(android): run tests, lint and build on pull requests; stays to-be-tested until the draft PR's run.",
+            "Proven on draft PR 5: the android job (test, lint and build) passed in 4m36s; the runner fetched platform 37.2 without an extra step."
+        ],
+        "commit": "f1db1e5",
+        "verify": [
+            "host-test"
+        ],
+        "status": "done",
+        "created": "2026-12-16"
+    },
+    {
+        "id": "TASK-005",
+        "category": "task",
+        "priority": 5,
+        "cycle": "foundation",
+        "depends_on": "TASK-002",
+        "description": "Add the Paper (light) and Warm night (dark) Material 3 theme with bundled Lora and Work Sans fonts.",
+        "steps": [
+            "Put the maintainer's font files in res/font; map Lora 600 to titles and Work Sans 400/500/600 to the rest of the Material 3 type scale",
+            "Light and dark colour schemes from the PRD palette; dynamic colour off; follow the system setting",
+            "Check every text/background pair for 4.5:1 contrast (ui-ux-pro-max guidance) and adjust if any fails",
+            "Show the placeholder screen in both themes on a device",
+            "Commit the change with a scoped feat(android): add Paper and Warm night theme message"
+        ],
+        "actual_steps": [
+            "Kept the maintainer's Lora 600 and Work Sans 400/500/600 in res/font (deleted the other 22 weights); added the two OFL licence texts in android/licenses/.",
+            "ui/Theme.kt: Paper (light) and Warm night (dark) Material 3 colour schemes from the PRD palette, dynamic colour off, follows the system setting; Lora 600 for display, headline and titleLarge, Work Sans for the rest.",
+            "Contrast checked with a WCAG script (scratchpad, not committed): every text/surface pair at least 4.5:1, lowest light primary on cream 4.70; outline and inverse primary at least 3:1.",
+            "Added: window background colours per theme (values and values-night), so there is no white flash before the first frame in dark mode.",
+            "Device check on the Pixel 7 Pro: the placeholder shows Lora on cream in light and on espresso in dark (uimode toggled by adb and restored).",
+            "Committed feat(android): add Paper and Warm night theme."
+        ],
+        "commit": "c50c2c1",
+        "verify": [
+            "device"
+        ],
+        "status": "done",
+        "created": "2026-12-16"
+    },
+    {
+        "id": "TASK-006",
+        "category": "task",
+        "priority": 6,
+        "cycle": "foundation",
+        "depends_on": "TASK-003",
+        "description": "Add the API client (Retrofit + kotlinx.serialization DTOs, key header interceptor) and the error mapper used by the UI and playback.",
+        "steps": [
+            "Retrofit interface for /v1/voices, /v1/me, /v1/config and POST /v1/documents; DTOs matching backend/README.md",
+            "OkHttp interceptor adding X-ElevenLabs-Key when a key is stored (takes a key provider function)",
+            "Error mapper: 401 key rejected, 402 out of credits, 404 not found, 413 too long, 422 invalid, 429 rate limited with Retry-After seconds, 502 upstream failed, IOException unreachable",
+            "Tests for the error mapper only (statuses and Retry-After); the request shape is tested through the repository in TASK-009",
+            "Mutation spec in mutations/TASK-006.json; every mutation killed",
+            "Commit the change with a scoped feat(android): add API client and error mapping message"
+        ],
+        "actual_steps": [
+            "data/Api.kt: Retrofit ReadoutApi (voices, me, config, createDocument) with kotlinx.serialization DTOs matching the backend; createApi(baseUrl, key) adds X-ElevenLabs-Key through an OkHttp interceptor when key() returns one.",
+            "ApiError sealed class carries the message the app shows; apiError(status, retryAfter) maps 400/422 invalid, 401, 402, 404, 413, 429 with whole-second Retry-After, 502, else Unexpected; Throwable.toApiError() maps HttpException and IOException and rethrows anything else (cancellation, parse bugs).",
+            "Test-first: stubbed both mappers, 5 ApiErrorTest tests failed on assertions, then implemented; all pass.",
+            "Mutation spec mutations/TASK-006.json: 10 mutations, all KILLED.",
+            "Interceptor and request shape left to the repository tests in TASK-009, as planned.",
+            "Committed feat(android): add API client and error mapping."
+        ],
+        "commit": "b992a5a",
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "status": "done",
+        "created": "2026-12-16"
+    },
+    {
+        "id": "TASK-007",
+        "category": "task",
+        "priority": 7,
+        "cycle": "foundation",
+        "depends_on": "TASK-003",
+        "description": "Add settings (install id, voice, speed, TTFA readings in DataStore) and the Keystore-encrypted key vault.",
+        "steps": [
+            "Settings in DataStore preferences: install id created once (random UUID), voice id, speed, last cold and hit TTFA",
+            "Key vault: AES-GCM with a non-exportable Android Keystore key; ciphertext and IV in DataStore; encrypt/decrypt take the secret key as a parameter; never log the key",
+            "Tests: round trip with a software AES key; tampered ciphertext reads as no key",
+            "Mutation spec in mutations/TASK-007.json; every mutation killed",
+            "Commit the change with a scoped feat(android): store settings and the encrypted API key message"
+        ],
+        "actual_steps": [
+            "data/KeyVault.kt: AES-256-GCM under a non-exportable AndroidKeyStore key (alias readout-api-key, created on first use); encrypt/decrypt take the SecretKey, stored form is Base64(IV + ciphertext + tag); decrypt returns null when altered, malformed or sealed with another key.",
+            "Test-first: 5 KeyVaultTest tests with a software AES key, 4 RED against the stub (storedFormDoesNotContainTheKey passed against the empty-string stub; the plain-Base64 mutation breaks it); GREEN after implementing.",
+            "data/Settings.kt: DataStore preferences for the sealed key (decrypted into a StateFlow for the HTTP client), voice id, speed (default 1.0) and the install id, created once inside one atomic edit.",
+            "Amended: the last TTFA readings are not stored yet; they move to TASK-021, which measures them (no unused settings).",
+            "Mutation spec mutations/TASK-007.json: 5 mutations (plain Base64, fixed IV, IV dropped, IV offset, tampering rethrown), all KILLED.",
+            "The Keystore path runs only on a device; it is first exercised when Home saves a key (TASK-012).",
+            "Committed feat(android): store settings and the encrypted API key."
+        ],
+        "commit": "f0f3082",
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "status": "done",
+        "created": "2026-12-16"
+    },
+    {
+        "id": "TASK-008",
+        "category": "task",
+        "priority": 8,
+        "cycle": "foundation",
+        "depends_on": "TASK-002",
+        "description": "Add the Room database: Document and Chunk entities, the DAO, and the database class.",
+        "steps": [
+            "Document: id, title, text, voice id, variant, prep version, model id, estimated credits, created time, resume chunk index and position",
+            "Chunk: document id, index, hash, source text, spoken text, chars, status (not fetched, cached, fresh), credits; cascade delete with the document",
+            "DAO: Library flow (documents with chunks, newest first), inserts, chunk result update, resume update, delete",
+            "No tests of its own: the DAO is exercised by the repository tests in TASK-009",
+            "Commit the change with a scoped feat(android): add Room database for documents and chunks message"
+        ],
+        "actual_steps": [
+            "data/Db.kt: Document (with the original text for re-posts, variant, prep version, model, estimate, created time, resume index and position) and Chunk (primary key documentId+index, cascade delete, index on hash, ChunkStatus NOT_FETCHED/CACHED/FRESH stored by name, credits).",
+            "LibraryDao: library() flow newest first with chunks, document(id), inserts, saveResume, recordChunk by hash (updates every document holding that chunk, since the server cache is shared), deleteChunks, delete; ReadoutDb.create(context).",
+            "exportSchema=false: v1 is the only database version, no migrations.",
+            "Room 2.8.5 through KSP 2.3.15 builds with AGP's built-in Kotlin; no Room warnings; all checks pass. No tests of its own, as planned: the repository tests (TASK-009) exercise the DAO.",
+            "Committed feat(android): add Room database for documents and chunks."
+        ],
+        "commit": "4819ef7",
+        "verify": [
+            "host-test"
+        ],
+        "status": "done",
+        "created": "2026-12-16"
+    },
+    {
+        "id": "TASK-009",
+        "category": "task",
+        "priority": 9,
+        "cycle": "foundation",
+        "depends_on": [
+            "TASK-006",
+            "TASK-007",
+            "TASK-008"
+        ],
+        "description": "Add the repository: create a document from the backend manifest, observe the Library, record chunk results, save resume points, delete, and re-post after a 404.",
+        "steps": [
+            "createDocument(text, voiceId): POST with install_id, store the manifest (title = first non-blank line), return the id",
+            "recordChunkResult(hash, cache, credits); saveResume(docId, index, positionMs); delete(docId); observeLibrary()",
+            "repost(docId): POST again with install_id; replace the chunk list; chunks whose hash is unchanged keep status and credits; clamp the resume point",
+            "Tests with in-memory Room (Robolectric) and MockWebServer: create sends install_id and the key header and stores the manifest; a chunk result updates status and spent; repost keeps unchanged hashes and clamps resume",
+            "Mutation spec in mutations/TASK-009.json; every mutation killed",
+            "Commit the change with a scoped feat(android): add documents repository message"
+        ],
+        "actual_steps": [
+            "data/Repository.kt: createDocument (POST with install_id, title = first non-blank line up to 80 chars, manifest stored, chunks CACHED or NOT_FETCHED from the manifest), library(), recordChunkResult(hash, cache, credits) reading the X-Readout-Cache and X-Readout-Credits values, saveResume, delete, repost.",
+            "repost: POST again with install_id; unchanged hashes keep status and credits; the document row takes the new variant, prep version and estimate; a resume point past the end moves to the last chunk at 0 ms. Added LibraryDao.update and a @Transaction replace(document, chunks).",
+            "Test-first: 5 RepositoryTest tests on an in-memory Room database (Robolectric) and MockWebServer; 4 RED against stubs (no request sent), the delete test passed against the stub (empty library) and the 'delete does nothing' mutation breaks it; then GREEN.",
+            "Fixed while building: one command wrote the test under the repository root instead of android/; moved it and removed the stray folder. takeRequest() waits forever when no request comes, so the tests use takeRequest(5 s).",
+            "Mutation spec mutations/TASK-009.json: 16 mutations (14 in the repository, 2 in TASK-006's key interceptor), all KILLED.",
+            "Committed feat(android): add documents repository."
+        ],
+        "commit": "b0f04fa",
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "status": "done",
+        "created": "2026-12-16"
+    },
+    {
+        "id": "TASK-010",
+        "category": "task",
+        "priority": 10,
+        "cycle": "foundation",
+        "depends_on": "TASK-008",
+        "description": "Add the credits and consent logic: estimate of uncached chunks, spent credits, whether Play all needs confirmation, and chunk status lines.",
+        "steps": [
+            "Pure functions over the Room models: uncached estimate, spent (sum of fresh chunks' credits), needsConsent(document) with chunk count and credits, status line text",
+            "Tests for estimate, spent and needsConsent",
+            "Mutation spec in mutations/TASK-010.json; every mutation killed",
+            "Commit the change with a scoped feat(android): add credit estimate and consent rules message"
+        ],
+        "actual_steps": [
+            "data/Credits.kt: estimateCredits(text) = trimmed length; DocumentWithChunks.uncachedCredits (chars of NOT_FETCHED chunks), spentCredits (credits of FRESH chunks), consentForPlayAll() returning Consent(chunks, credits) or null when every chunk is free; Chunk.statusLine text (untested UI copy).",
+            "Test-first: 5 CreditsTest tests, 4 RED against stubs; the 'no confirmation when everything is free' case passed against the null stub, and the 'consent asked even when everything is free' mutation breaks it; then GREEN.",
+            "Mutation spec mutations/TASK-010.json: 6 KILLED. Dropped one equivalent mutation (spent including cached chunks: a cached chunk always has 0 credits), noted in the spec.",
+            "Added FIX-001 (found here): a cache hit on a FRESH chunk reset it to CACHED at 0 credits, so replaying a chunk erased what it cost from 'spent'. Its own item and commit; REVIEW-001 now depends on it.",
+            "Committed feat(android): add credit estimate and consent rules."
+        ],
+        "commit": "b292f06",
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "status": "done",
+        "created": "2026-12-16"
+    },
+    {
+        "id": "FIX-001",
+        "category": "fix",
+        "priority": 10,
+        "cycle": "foundation",
+        "depends_on": "TASK-009",
+        "description": "Keep a fresh chunk's credits when it is replayed: a later cache hit must not reset it to cached at 0 credits.",
+        "steps": [
+            "Add a repository test: a chunk recorded as a miss with credits, then as a hit, stays fresh with its credits",
+            "Make recordChunkResult's hit update only chunks that are not FRESH",
+            "Mutation-check: drop the guard and confirm the new test fails",
+            "Commit the change with a scoped fix(android): keep a fresh chunk's credits on replay message"
+        ],
+        "actual_steps": [
+            "Added RepositoryTest.replayingAFreshChunkKeepsWhatItCost (miss at 253 credits, then a hit): RED with (CACHED, 0).",
+            "Replaced LibraryDao.recordChunk with recordFresh(hash, credits) and recordCached(hash), whose UPDATE skips FRESH chunks; the repository calls one per header value. GREEN, all 22 tests pass.",
+            "Mutation spec mutations/FIX-001.json: dropping the status guard is KILLED. Re-pointed TASK-009's 'miss recorded as cached' mutation at the new recordFresh query; TASK-009's spec still 16/16 KILLED.",
+            "Committed fix(android): keep a fresh chunk's credits on replay."
+        ],
+        "commit": "b45a0de",
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "found_in": "TASK-010",
+        "status": "done",
+        "created": "2026-12-17"
+    },
+    {
+        "id": "FIX-002",
+        "category": "fix",
+        "priority": 10,
+        "cycle": "foundation",
+        "depends_on": "TASK-006",
+        "description": "Send the stored key trimmed, and not at all when it holds characters a header can't carry, so OkHttp can't crash with the key in its message.",
+        "steps": [
+            "Keep the reviewer's interceptor change and its RepositoryTest case",
+            "Mutation-check: the untrimmed key and the unchecked key are each killed",
+            "Commit the change with a scoped fix(android): send only a valid, trimmed key header message"
+        ],
+        "actual_steps": [
+            "Kept the reviewer's interceptor change (key trimmed; not sent unless every character is printable ASCII) and its RepositoryTest case; set aside its unrelated wording edits for FIX-005.",
+            "Verified the bug myself: with the original interceptor the new test fails with 'IllegalArgumentException: Unexpected char 0x0a at 23 in X-ElevenLabs-Key value: <the key>'.",
+            "Mutation spec mutations/FIX-002.json: no trim and no character check both KILLED; TASK-009's spec re-anchored with --update (interceptor moved one line), still 16/16.",
+            "Committed fix(android): send only a valid, trimmed key header."
+        ],
+        "commit": "3914357",
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "found_in": "REVIEW-001",
+        "status": "done",
+        "created": "2026-12-17"
+    },
+    {
+        "id": "FIX-003",
+        "category": "fix",
+        "priority": 10,
+        "cycle": "foundation",
+        "depends_on": [
+            "TASK-009",
+            "TASK-010"
+        ],
+        "description": "After a re-post, take each chunk's status from the new manifest and keep its recorded credits; spent becomes the sum of credits over all chunks.",
+        "steps": [
+            "Update the repost test: a known chunk the server no longer has becomes not fetched but keeps its credits",
+            "Change repost and spentCredits; update the PRD sentence",
+            "Mutation-check",
+            "Commit the change with a scoped fix(android): trust the server's cache flag after a re-post message"
+        ],
+        "actual_steps": [
+            "Tests first: the repost test now expects a known chunk the server no longer has to be NOT_FETCHED with its 100 credits kept (renamed repostTakesStatusFromTheServerKeepsCreditsAndMovesTheResumePointInside); CreditsTest's spent case adds a not-fetched chunk carrying 50 credits (spent 152). Both RED.",
+            "repost copies only the credits from the known chunk; spentCredits sums credits over all chunks. GREEN. PRD Repository sentence amended with the reason; Repository KDoc updated.",
+            "Mutation spec mutations/FIX-003.json: 3/3 KILLED (old status kept, credits dropped, spent fresh-only). TASK-009's repost mutation re-pointed at the new line; TASK-009 16/16, TASK-010 6/6, FIX-001 1/1 still KILLED.",
+            "Committed fix(android): trust the server's cache flag after a re-post."
+        ],
+        "commit": "09767b1",
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "found_in": "REVIEW-001",
+        "status": "done",
+        "created": "2026-12-17"
+    },
+    {
+        "id": "FIX-004",
+        "category": "fix",
+        "priority": 10,
+        "cycle": "foundation",
+        "depends_on": "TASK-005",
+        "description": "Darken the light theme's amber to #A34A07 so it passes 4.5:1 on every Material 3 surface.",
+        "steps": [
+            "Change primary in the Paper scheme and the contrast note",
+            "Commit the change with a scoped fix(android): darken amber for contrast on containers message"
+        ],
+        "actual_steps": [
+            "Paper primary and Warm night inversePrimary changed from #B45309 to #A34A07; contrast now 4.78 to 5.93 on every light surface and container (was 4.05 on surfaceContainerHighest), white on it 5.93; comment updated with the tightest pair.",
+            "Amended: the visual check moves to the screens device run (TASK-015); the placeholder screen shows no primary colour.",
+            "Committed fix(android): darken amber for contrast on containers."
+        ],
+        "commit": "948038c",
+        "verify": [
+            "device"
+        ],
+        "found_in": "REVIEW-001",
+        "status": "done",
+        "created": "2026-12-17"
+    },
+    {
+        "id": "FIX-005",
+        "category": "fix",
+        "priority": 10,
+        "cycle": "foundation",
+        "depends_on": [
+            "TASK-003",
+            "TASK-010"
+        ],
+        "description": "Wording only: one-line RateLimited message, the typed-estimate comment, the delete test's name, and a note on why BuildConfigTest stays.",
+        "steps": [
+            "Keep the reviewer's RateLimited and Credits comment edits",
+            "Rename the delete test; comment BuildConfigTest as the mutation script's proof fixture",
+            "Commit the change with a scoped style(android): tidy wording from the foundation review message"
+        ],
+        "actual_steps": [
+            "Re-applied the reviewer's wording edits set aside in FIX-002: RateLimited's message on one line (same text both ways); the Credits comment no longer calls the typed estimate an upper bound and says why it can differ from the manifest.",
+            "Renamed deletingADocumentRemovesItAndItsChunks to deletingADocumentRemovesItFromTheLibrary (the reviewer's name; what it checks). BuildConfigTest gains a comment: it stays as the mutation script's proof fixture.",
+            "Re-anchored the specs whose lines moved (TASK-006, TASK-010, FIX-003) with --update and checked placement with --dry-run; all specs still KILLED (TASK-003 as designed: KILLED, SURVIVED, COMPILE).",
+            "Committed style(android): tidy wording from the foundation review."
+        ],
+        "commit": "245b602",
+        "verify": [
+            "host-test"
+        ],
+        "found_in": "REVIEW-001",
+        "status": "done",
+        "created": "2026-12-17"
+    },
+    {
+        "id": "FIX-006",
+        "category": "fix",
+        "priority": 10,
+        "cycle": "foundation",
+        "depends_on": "TASK-009",
+        "description": "Insert a new document and its chunks in one transaction, so a failure can't leave a document without chunks.",
+        "steps": [
+            "Add a @Transaction DAO method inserting both",
+            "Use it in createDocument; tests still pass",
+            "Commit the change with a scoped fix(android): insert a document and its chunks together message"
+        ],
+        "actual_steps": [
+            "LibraryDao gains a @Transaction insert(document, chunks) that inserts the document, then its chunks with the new id; createDocument uses it (chunks built with documentId 0, filled in by the DAO).",
+            "No new test: atomicity can't be shown without failing Room mid-insert; the existing create, repost and delete tests pass. Repository specs re-anchored with --update: TASK-009 16/16, FIX-001 1/1, FIX-003 3/3 KILLED.",
+            "Committed fix(android): insert a document and its chunks together."
+        ],
+        "commit": "51aaced",
+        "verify": [
+            "host-test"
+        ],
+        "found_in": "REVIEW-001",
+        "status": "done",
+        "created": "2026-12-17"
+    },
+    {
+        "id": "FIX-007",
+        "category": "fix",
+        "priority": 10,
+        "cycle": "foundation",
+        "depends_on": "TASK-007",
+        "description": "Decrypt the stored key off the main thread (flowOn IO in Settings).",
+        "steps": [
+            "Add flowOn(Dispatchers.IO) before stateIn",
+            "Commit the change with a scoped fix(android): decrypt the key off the main thread message"
+        ],
+        "actual_steps": [
+            "Settings.apiKey: flowOn(Dispatchers.IO) before stateIn, so decryption and the Keystore key's creation on first use never run on the caller's (possibly main) dispatcher; saveApiKey already runs inside DataStore's edit, on DataStore's IO scope.",
+            "No test (threading of a one-line operator); all checks pass. Exercised on a device when Home saves a key (TASK-012).",
+            "Amended: saveApiKey also encrypts in withContext(Dispatchers.IO) before the DataStore edit, rather than relying on where DataStore runs its transform.",
+            "Committed fix(android): keep Keystore work off the main thread."
+        ],
+        "commit": "e64a61c",
+        "verify": [
+            "host-test"
+        ],
+        "found_in": "REVIEW-001",
+        "status": "done",
+        "created": "2026-12-17"
+    },
+    {
+        "id": "REVIEW-001",
+        "category": "review",
+        "priority": 11,
+        "cycle": "foundation",
+        "depends_on": [
+            "TASK-004",
+            "TASK-005",
+            "TASK-009",
+            "TASK-010",
+            "FIX-001",
+            "FIX-002",
+            "FIX-003",
+            "FIX-004",
+            "FIX-005",
+            "FIX-006",
+            "FIX-007"
+        ],
+        "description": "Review cycle foundation with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
+        "steps": [
+            "Run the full Android checks from android/: ./gradlew testDebugUnitTest lintDebug spotlessCheck assembleDebug",
+            "Maintainer pushes branch android-app/foundation and opens a draft PR with a real description, so CI runs before the review",
+            "Dispatch the readout-code-reviewer subagent with the folder .claude/features/android-app/, base ref = the commit before this cycle's first commit, and tell it to write review-report-foundation.md; it must not read backend/.env or call the real API",
+            "Verify every reviewer claim before reporting it; present open findings with a recommendation each and let the maintainer decide",
+            "Add one FIX item (found_in this review id) per accepted finding, each with its own commit; a BLOCKED verdict means the cycle is not done until they are",
+            "Bring review-report-foundation.md to its final state: fix status per finding with SHAs, and a Resolution section",
+            "Run validate_kanban.py with --repo . to prove every commit SHA in this cycle exists",
+            "Close with the kanban commit; maintainer runs gh pr ready, then gh pr merge --merge --delete-branch, and checks every recorded SHA is reachable from main",
+            "No commit from this item beyond the review-close docs commit: suggest a scoped docs(android-app): ... message for the maintainer"
+        ],
+        "actual_steps": [
+            "Ran the full Android checks; the maintainer pushed main and the branch and opened draft PR 5; CI (android and backend jobs) passed before the review.",
+            "Dispatched readout-code-reviewer (base bf9c5d0; no .env, no real API): review-report-foundation.md, BLOCKED, 0 P0, 2 P1, 1 P2, 6 P3.",
+            "Verified the claims myself: the original interceptor throws with the key in the message; repost kept stale statuses; #B45309 measures 4.05-4.42 on M3 containers.",
+            "Maintainer accepted all recommendations (2026-12-17); FIX-002 to FIX-007, each its own commit (3914357, 09767b1, 948038c, 245b602, 51aaced, e64a61c); BuildConfigTest kept with a comment.",
+            "Brought the report to its final state (fix status per finding with SHAs, a Resolution section).",
+            "Closed with the review-close docs commit (report, kanban, progress); no commit of its own. PR description updated with the review results; the maintainer marks PR 5 ready and merges with --merge."
+        ],
+        "commit": null,
+        "verify": [
+            "review"
+        ],
+        "status": "done",
+        "created": "2026-12-16"
+    },
+    {
+        "id": "TASK-011",
+        "category": "task",
+        "priority": 12,
+        "cycle": "screens",
+        "depends_on": "REVIEW-001",
+        "description": "Wire the app: AppContainer, the shared ReadoutViewModel, and Navigation Compose with Home and Library destinations.",
+        "steps": [
+            "Create branch android-app/screens from main",
+            "Ask the maintainer for the Material Symbols Rounded icons the screens need (exact names), and give them the prompt for the Library empty-state illustration",
+            "AppContainer in the Application: API client, database, repository, key vault, settings",
+            "ReadoutViewModel with StateFlows for Home and Library; created from the container",
+            "Navigation: Home and Library; Library takes an optional document id to expand",
+            "Check on a device: both screens reachable, back works",
+            "Commit the change with a scoped feat(android): wire container, view model and navigation message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "device"
+        ],
+        "status": "todo",
+        "created": "2026-12-16"
+    },
+    {
+        "id": "TASK-012",
+        "category": "task",
+        "priority": 13,
+        "cycle": "screens",
+        "depends_on": "TASK-011",
+        "description": "Build the Home key section: key field with show/hide and clear, the /v1/me check, the trust copy and the collapsible key-permissions list.",
+        "steps": [
+            "Key field hidden by default, show/hide toggle, save and clear",
+            "On save, check via /v1/me: '✓ N credits left', '✓ Key works · credits hidden' (credits null), or the mapped error",
+            "Trust copy under the field exactly as in the PRD; collapsible permissions list (Text to Speech required, User read optional, nothing else, suggest a credit limit)",
+            "Check on a device with the local backend: valid fake key, malformed key, cleared key",
+            "Commit the change with a scoped feat(android): add the API key section to Home message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "device"
+        ],
+        "status": "todo",
+        "created": "2026-12-16"
+    },
+    {
+        "id": "TASK-013",
+        "category": "task",
+        "priority": 14,
+        "cycle": "screens",
+        "depends_on": [
+            "TASK-012",
+            "TASK-010"
+        ],
+        "description": "Build the rest of Home: voice dropdown, speed, text field with count and estimate, the sensitive-text warning, and Generate.",
+        "steps": [
+            "Voice dropdown from /v1/voices with descriptions; speed choices 0.75, 1, 1.25, 1.5, 2; both persisted",
+            "Text field with live character count and credit estimate; warning copy under it as in the PRD",
+            "Generate disabled for blank text, over 10,000 characters (reason shown) and without a key; on success opens the Library with the new document expanded; errors shown with the mapped message",
+            "Check on a device against the local backend",
+            "Commit the change with a scoped feat(android): add text entry and Generate to Home message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "device"
+        ],
+        "status": "todo",
+        "created": "2026-12-16"
+    },
+    {
+        "id": "TASK-014",
+        "category": "task",
+        "priority": 15,
+        "cycle": "screens",
+        "depends_on": [
+            "TASK-011",
+            "TASK-010"
+        ],
+        "description": "Build the Library: document cards, chunk rows with status lines, spoken text on tap, delete, and the empty state.",
+        "steps": [
+            "Document cards newest first: title, chunk count, estimated vs spent credits, variant chip, Play all button (wired in the playback cycle), delete",
+            "Chunk rows: number, first words, chars, status line, play button (wired later); tap shows spoken text",
+            "Empty state with the maintainer's illustration and a short line",
+            "Touch targets at least 48 dp, content descriptions on icon buttons",
+            "Check on a device",
+            "Commit the change with a scoped feat(android): add the Library screen message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "device"
+        ],
+        "status": "todo",
+        "created": "2026-12-16"
+    },
+    {
+        "id": "TASK-015",
+        "category": "task",
+        "priority": 16,
+        "cycle": "screens",
+        "depends_on": [
+            "TASK-013",
+            "TASK-014"
+        ],
+        "description": "Device run for the screens cycle on the emulator and the Pixel 7 Pro against the local backend with the fake ElevenLabs client.",
+        "steps": [
+            "Start the backend locally with ELEVENLABS_FAKE=1; adb reverse tcp:8000 tcp:8000",
+            "Run through: key states, permissions list, voice and speed persist across restarts, Generate limits and errors, Library cards, spoken text, delete, empty state, light and dark theme",
+            "Record results and screenshots notes in progress.md; add FIX items for anything broken",
+            "No commit unless fixes are needed"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "device"
+        ],
+        "status": "todo",
+        "created": "2026-12-16"
+    },
+    {
+        "id": "REVIEW-002",
+        "category": "review",
+        "priority": 17,
+        "cycle": "screens",
+        "depends_on": [
+            "TASK-015"
+        ],
+        "description": "Review cycle screens with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
+        "steps": [
+            "Run the full Android checks from android/: ./gradlew testDebugUnitTest lintDebug spotlessCheck assembleDebug",
+            "Maintainer pushes branch android-app/screens and opens a draft PR with a real description, so CI runs before the review",
+            "Dispatch the readout-code-reviewer subagent with the folder .claude/features/android-app/, base ref = the commit before this cycle's first commit, and tell it to write review-report-screens.md; it must not read backend/.env or call the real API",
+            "Verify every reviewer claim before reporting it; present open findings with a recommendation each and let the maintainer decide",
+            "Add one FIX item (found_in this review id) per accepted finding, each with its own commit; a BLOCKED verdict means the cycle is not done until they are",
+            "Bring review-report-screens.md to its final state: fix status per finding with SHAs, and a Resolution section",
+            "Run validate_kanban.py with --repo . to prove every commit SHA in this cycle exists",
+            "Close with the kanban commit; maintainer runs gh pr ready, then gh pr merge --merge --delete-branch, and checks every recorded SHA is reachable from main",
+            "No commit from this item beyond the review-close docs commit: suggest a scoped docs(android-app): ... message for the maintainer"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "review"
+        ],
+        "status": "todo",
+        "created": "2026-12-16"
+    },
+    {
+        "id": "TASK-016",
+        "category": "task",
+        "priority": 18,
+        "cycle": "playback",
+        "depends_on": "REVIEW-002",
+        "description": "Add PlaybackService (MediaSessionService with ExoPlayer) and the MediaController connection, playing one chunk from its URL.",
+        "steps": [
+            "Create branch android-app/playback from main",
+            "PlaybackService: ExoPlayer with audio focus and becoming-noisy handling; media session; foreground service type mediaPlayback and its permissions in the manifest; default Media3 notification",
+            "Player connection in the UI layer: connect a MediaController, play a chunk URL, expose now-playing and play state as flows",
+            "Check on a device: a cached chunk plays, the notification appears, pause from the notification",
+            "Commit the change with a scoped feat(android): add playback service message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "device"
+        ],
+        "status": "todo",
+        "created": "2026-12-16"
+    },
+    {
+        "id": "TASK-017",
+        "category": "task",
+        "priority": 19,
+        "cycle": "playback",
+        "depends_on": [
+            "TASK-016",
+            "TASK-009"
+        ],
+        "description": "Add the chunk data source: send the key, capture X-Readout-Cache and X-Readout-Credits into Room, and stop with the mapped message on errors.",
+        "steps": [
+            "Wrap Media3's OkHttp data source: add X-ElevenLabs-Key; on open read the two headers and call repository.recordChunkResult",
+            "Map playback HTTP errors with the shared mapper: 401, 402, 429 (wait), 502, and a miss with no key stored ('Add your ElevenLabs key to generate this chunk')",
+            "No unit tests (PRD): check on a device that a miss shows fresh with credits, a replay shows cache, and each error message appears",
+            "Commit the change with a scoped feat(android): capture chunk cache and credits from playback message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "device"
+        ],
+        "status": "todo",
+        "created": "2026-12-16"
+    },
+    {
+        "id": "TASK-018",
+        "category": "task",
+        "priority": 20,
+        "cycle": "playback",
+        "depends_on": "TASK-017",
+        "description": "Add the queue and resume: play all from the saved point or one chunk, now-playing in the Library, resume saved on pause, transition and every 5 s, and speed.",
+        "steps": [
+            "Pure queue builder: chunks + resume point -> media items (mediaId = hash, chunk URL) + start index and position; play-one variant",
+            "Save the resume point on pause, on onMediaItemTransition and every ~5 s; setPlaybackSpeed from settings",
+            "Wire Library play buttons and the now-playing indicator; a mini player bar at the bottom of the Library",
+            "Tests for the queue builder (play all from a resume point, play one)",
+            "Mutation spec in mutations/TASK-018.json; every mutation killed",
+            "Check on a device: resume after killing the app",
+            "Commit the change with a scoped feat(android): play documents with resume message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked",
+            "device"
+        ],
+        "status": "todo",
+        "created": "2026-12-16"
+    },
+    {
+        "id": "TASK-019",
+        "category": "task",
+        "priority": 21,
+        "cycle": "playback",
+        "depends_on": [
+            "TASK-018",
+            "TASK-010"
+        ],
+        "description": "Add the Play all consent sheet for documents with uncached chunks.",
+        "steps": [
+            "Before Play all, if needsConsent: bottom sheet 'N chunks not cached · ~X credits' with Play and Cancel; confirming plays the whole document",
+            "Single-chunk play needs no sheet (its row shows the estimate); a fully cached document plays at once",
+            "Check on a device",
+            "Commit the change with a scoped feat(android): ask before spending credits on Play all message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "device"
+        ],
+        "status": "todo",
+        "created": "2026-12-16"
+    },
+    {
+        "id": "TASK-020",
+        "category": "task",
+        "priority": 22,
+        "cycle": "playback",
+        "depends_on": "TASK-018",
+        "description": "Handle an expired chunk: on a 404, re-post the document with install_id once and continue; stop with an error if it fails again.",
+        "steps": [
+            "On a chunk 404 from the data source, call repository.repost, rebuild the queue at the same chunk and position, retry once",
+            "A second failure stops playback with the mapped message (no loop)",
+            "Deleting the playing document stops playback first",
+            "Check on a device by deleting the chunk spec from the backend's local store",
+            "Commit the change with a scoped feat(android): re-create expired chunks during playback message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "device"
+        ],
+        "status": "todo",
+        "created": "2026-12-16"
+    },
+    {
+        "id": "TASK-021",
+        "category": "task",
+        "priority": 23,
+        "cycle": "playback",
+        "depends_on": "TASK-018",
+        "description": "Measure time-to-first-audio and log listen-through events.",
+        "steps": [
+            "TTFA: from the Play tap to the first onAudioPositionAdvancing, tagged with the first chunk's hit or miss; save last cold and hit in settings; Log.i(\"TTFA\", ...); show in the Home debug line with the variant",
+            "Listen-through: log chunks played to 90% without a skip and replays, with the variant, as Log.i(\"Experiment\", ...)",
+            "Tests for the TTFA measurement only",
+            "Mutation spec in mutations/TASK-021.json; every mutation killed",
+            "Commit the change with a scoped feat(android): measure time to first audio message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked",
+            "device"
+        ],
+        "status": "todo",
+        "created": "2026-12-16"
+    },
+    {
+        "id": "TASK-022",
+        "category": "task",
+        "priority": 24,
+        "cycle": "playback",
+        "depends_on": [
+            "TASK-019",
+            "TASK-020",
+            "TASK-021"
+        ],
+        "description": "Device run for the playback cycle on the Pixel 7 Pro and the Poco X3 against the local backend with the fake ElevenLabs client.",
+        "steps": [
+            "Start the backend with ELEVENLABS_FAKE=1; adb reverse on each phone",
+            "Run through: play all and one chunk, consent sheet, background with screen off, notification and Bluetooth controls, headphones unplugged pauses, speed, resume after killing the app, no-key miss, expired chunk re-post, TTFA readings",
+            "On the Poco X3 check that MIUI battery saving doesn't stop background playback; note any setting needed",
+            "Record results and TTFA numbers in progress.md; add FIX items for anything broken",
+            "No commit unless fixes are needed"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "device"
+        ],
+        "status": "todo",
+        "created": "2026-12-16"
+    },
+    {
+        "id": "REVIEW-003",
+        "category": "review",
+        "priority": 25,
+        "cycle": "playback",
+        "depends_on": [
+            "TASK-022"
+        ],
+        "description": "Review cycle playback with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
+        "steps": [
+            "Run the full Android checks from android/: ./gradlew testDebugUnitTest lintDebug spotlessCheck assembleDebug",
+            "Maintainer pushes branch android-app/playback and opens a draft PR with a real description, so CI runs before the review",
+            "Dispatch the readout-code-reviewer subagent with the folder .claude/features/android-app/, base ref = the commit before this cycle's first commit, and tell it to write review-report-playback.md; it must not read backend/.env or call the real API",
+            "Verify every reviewer claim before reporting it; present open findings with a recommendation each and let the maintainer decide",
+            "Add one FIX item (found_in this review id) per accepted finding, each with its own commit; a BLOCKED verdict means the cycle is not done until they are",
+            "Bring review-report-playback.md to its final state: fix status per finding with SHAs, and a Resolution section",
+            "Run validate_kanban.py with --repo . to prove every commit SHA in this cycle exists",
+            "Close with the kanban commit; maintainer runs gh pr ready, then gh pr merge --merge --delete-branch, and checks every recorded SHA is reachable from main",
+            "No commit from this item beyond the review-close docs commit: suggest a scoped docs(android-app): ... message for the maintainer"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "review"
+        ],
+        "status": "todo",
+        "created": "2026-12-16"
+    },
+    {
+        "id": "TASK-023",
+        "category": "task",
+        "priority": 26,
+        "cycle": "polish",
+        "depends_on": "REVIEW-003",
+        "description": "Add the adaptive app icon from the maintainer's generated image.",
+        "steps": [
+            "Create branch android-app/polish from main",
+            "Give the maintainer the icon prompt (adaptive icon: foreground on a plain background, readable when small, fits the Paper palette)",
+            "Add the foreground and background layers and a monochrome layer for themed icons",
+            "Check on a device's home screen in light and dark",
+            "Commit the change with a scoped feat(android): add app icon message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "device"
+        ],
+        "status": "todo",
+        "created": "2026-12-16"
+    },
+    {
+        "id": "TASK-024",
+        "category": "task",
+        "priority": 27,
+        "cycle": "polish",
+        "depends_on": "TASK-023",
+        "description": "Run the ui-ux-pro-max checklist (Android-relevant parts) over both screens and fix what fails.",
+        "steps": [
+            "Query the skill's Jetpack Compose and UX guidance; check contrast, touch targets, labels, empty and error states, dark mode",
+            "Fix the findings with the smallest change each",
+            "Check on a device",
+            "Commit the change with a scoped style(android): polish screens from the UI checklist message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "device"
+        ],
+        "status": "todo",
+        "created": "2026-12-16"
+    },
+    {
+        "id": "TASK-025",
+        "category": "task",
+        "priority": 28,
+        "cycle": "polish",
+        "depends_on": "TASK-024",
+        "description": "Check the app once against the real ElevenLabs API on the Pixel 7 Pro, within a credit budget agreed with the maintainer.",
+        "steps": [
+            "Agree the credit budget and a short text with the maintainer first",
+            "Maintainer sets the backend's .env to the real API and enters the key in the app on the device (never in chat)",
+            "Generate, play one chunk (fresh, credits from the header), replay it (cache, 0 credits), check /v1/me credits and the TTFA numbers",
+            "Log the credits used and the measurements in progress.md",
+            "No commit unless fixes are needed"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "device",
+            "real-api"
+        ],
+        "status": "todo",
+        "created": "2026-12-16"
+    },
+    {
+        "id": "TASK-026",
+        "category": "task",
+        "priority": 29,
+        "cycle": "polish",
+        "depends_on": "TASK-025",
+        "description": "Write android/README.md: what the app does, how to run it against the local backend, the key permissions to grant, the architecture in a few lines, and the tests.",
+        "steps": [
+            "Run locally: backend with the fake client, adb reverse, install the debug build",
+            "Key permissions list and the trust copy, matching the app",
+            "File map of the ~13 Kotlin files and what each does; how to run the tests and mutation checks",
+            "Commit the change with a scoped docs(android): add app README message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "docs-only"
+        ],
+        "status": "todo",
+        "created": "2026-12-16"
+    },
+    {
+        "id": "REVIEW-004",
+        "category": "review",
+        "priority": 30,
+        "cycle": "polish",
+        "depends_on": [
+            "TASK-026"
+        ],
+        "description": "Review cycle polish with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
+        "steps": [
+            "Run the full Android checks from android/: ./gradlew testDebugUnitTest lintDebug spotlessCheck assembleDebug",
+            "Maintainer pushes branch android-app/polish and opens a draft PR with a real description, so CI runs before the review",
+            "Dispatch the readout-code-reviewer subagent with the folder .claude/features/android-app/, base ref = the commit before this cycle's first commit, and tell it to write review-report-polish.md; it must not read backend/.env or call the real API",
+            "Verify every reviewer claim before reporting it; present open findings with a recommendation each and let the maintainer decide",
+            "Add one FIX item (found_in this review id) per accepted finding, each with its own commit; a BLOCKED verdict means the cycle is not done until they are",
+            "Bring review-report-polish.md to its final state: fix status per finding with SHAs, and a Resolution section",
+            "Run validate_kanban.py with --repo . to prove every commit SHA in this cycle exists",
+            "Close with the kanban commit; maintainer runs gh pr ready, then gh pr merge --merge --delete-branch, and checks every recorded SHA is reachable from main",
+            "No commit from this item beyond the review-close docs commit: suggest a scoped docs(android-app): ... message for the maintainer"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "review"
+        ],
+        "status": "todo",
+        "created": "2026-12-16"
+    }
 ]

@@ -1,0 +1,15 @@
+{
+  "tests": [
+    "*RepositoryTest"
+  ],
+  "timeout": 400,
+  "mutations": [
+    {
+      "name": "hit overwrites a fresh chunk (guard dropped)",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Db.kt",
+      "line": 121,
+      "old": " AND status != 'FRESH'",
+      "new": ""
+    }
+  ]
+}

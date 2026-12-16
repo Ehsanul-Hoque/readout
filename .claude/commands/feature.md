@@ -62,7 +62,7 @@ It prints `phase 0`–`phase 4`; for phase 3 it also prints the next actionable 
    - the PRD sections it touches, found with `grep -n` on `prd.md` and read with a line range (never the whole PRD unless the item is about the PRD itself);
    - the **last** entry of `progress.md` (`tail -n 25`) for notes from the previous item;
    - the code files the item changes.
-3. Work on ONLY that single item. Do not touch other items. Use the `tdd` skill to implement it. For items whose `verify` includes `mutation-checked`, write the mutations to `.claude/features/$ARGUMENTS/mutations/<ID>.json` and run them with `.claude/scripts/mutate.py` (see the `tdd` skill).
+3. Work on ONLY that single item. Do not touch other items. Use the `tdd` skill to implement it. For items whose `verify` includes `mutation-checked`, write the mutations to `.claude/features/$ARGUMENTS/mutations/<ID>.json` and run them with `.claude/scripts/mutate-python.py` for `backend/` or `.claude/scripts/mutate-android.py` for `android/` (see the `tdd` skill).
 4. After completing the work, update the kanban **through the helper**, never by rewriting the file by hand:
    ```
    python3 -I .claude/scripts/kanban.py update .claude/features/$ARGUMENTS/kanban.json <ID> \

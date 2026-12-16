@@ -1,1 +1,119 @@
 ## Progress log
+
+## [2026-12-17 09:00] TASK-001: backend mutation script renamed to mutate-python.py
+- What changed: `.claude/scripts/mutate.py` is now `mutate-python.py`. The feature command and the `tdd` skill now name both scripts (`mutate-python.py` for `backend/`, `mutate-android.py` for `android/`, which TASK-003 adds). `backend/README.md` and the backend-core mutations README point at the new name.
+- Files modified: `.claude/scripts/mutate-python.py` (renamed), `.claude/commands/feature.md`, `.claude/skills/tdd/SKILL.md`, `backend/README.md`, `.claude/features/backend-core/mutations/README.md`.
+- Notes for next developer: backend-core's kanban, progress and review reports still say `mutate.py`; they are history and stay as written. Proof: the TASK-019 spec dry-runs cleanly (10 placed).
+
+## [2026-12-17 00:15] TASK-002: Android project scaffold
+- What changed: new `android/` Gradle project, single `:app` module, `dev.ehsanfahad.readout`. Versions: DarkChamber's cached toolchain (AGP 9.3.3, Kotlin 2.4.21, Gradle 9.7.1, Media3 1.11.1, lifecycle 2.11.0, ...) plus the newest stable releases for the rest (Compose BOM 2026.12.00, Navigation 2.10.2, Room 2.8.5, KSP 2.3.15, DataStore 1.3.0, Retrofit 3.0.0 with its kotlinx-serialization converter, OkHttp 5.5.1 and mockwebserver3). Libraries are declared in the catalog now but added to the app only by the items that use them.
+- Decisions: AGP 9's built-in Kotlin works with KSP 2.3.15, so there is no Kotlin Android plugin. compileSdk is 37.2 because Compose UI 1.13.1 refuses anything below 37.1 (37.2 is installed; CI's SDK will fetch it). Release base URL comes from the `readout.releaseBaseUrl` Gradle property, a `https://readout.invalid` placeholder until hosting. Release builds allow HTTPS only; the debug build swaps in a network security config allowing cleartext to `localhost` alone.
+- Lint: 10 warnings, all expected: newer versions exist than the pinned cached ones (AGP 9.5.3, Gradle 9.9.4, Kotlin 2.5.0, core-ktx 1.20.0, lifecycle 2.11.1, compose-rules 0.7.0), `OldTargetApi` (targetSdk 36 by PRD), `MissingApplicationIcon` (TASK-023).
+- Files modified: `android/` (wrapper, `gradle/libs.versions.toml`, `settings.gradle.kts`, `build.gradle.kts`, `gradle.properties`, `.editorconfig`, `app/build.gradle.kts`, manifest, `ReadoutApp.kt`, `MainActivity.kt`, resources, `BuildConfigTest.kt`). `local.properties` is gitignored.
+- Notes for next developer: run Gradle with JDK 17 (`JAVA_HOME=$(/usr/libexec/java_home -v 17)`). Installed and opened on the Pixel 7 Pro over wireless adb. TASK-005 needs the Lora and Work Sans font files from the maintainer.
+
+## [2026-12-17 01:10] TASK-003: Kotlin mutation script
+- What changed: `.claude/scripts/mutate-android.py`, adapted from DarkChamber's script. It runs `./gradlew :app:testDebugUnitTest -q --tests <pattern>` from `android/`, clears the test-results folder before each run, and judges KILLED (a test failed), COMPILE (no report, an `e: ` compiler line), HUNG (past the timeout, 300 s by default; the client's process group and the daemon's `Gradle Test Executor` are killed) or SURVIVED. It keeps DarkChamber's exact placement and byte-for-byte restore, drops its module/task/gate/command options (one module, no gate checks here), and gains mutate-python.py's drift following and `--update`.
+- Proof (`mutations/TASK-003.json`, run against the smoke test): changing the debug base URL was KILLED by `debugBuildTalksToTheLocalBackend`; an unrelated text change SURVIVED, so a pass is reported; `Text(42, ...)` was COMPILE. Every file was restored byte for byte. A copy of the spec with a wrong line moved 20 -> 26 and `--update` wrote 26 back.
+- Files modified: `.claude/scripts/mutate-android.py` (new), `.claude/features/android-app/mutations/TASK-003.json`, `.claude/features/android-app/mutations/README.md`.
+- Notes for next developer: TASK-003.json exits 1 by design (its second mutation is meant to survive). A warm run is a few seconds per mutation.
+
+## [2026-12-17 01:25] TASK-004: Android CI workflow
+- What changed: `.github/workflows/android.yml`, the same shape as `backend.yml`: runs on pull requests and on pushes to main that touch `android/**` or the workflow, with read-only permissions and one run per ref. Steps: checkout, Temurin JDK 25, `gradle/actions/setup-gradle` (Gradle caching), then `testDebugUnitTest`, `lintDebug`, `spotlessCheck` and `assembleDebug` from `android/`, each its own step so a failure names the check.
+- Action versions checked against their releases on 2026-12-17: checkout v7.0.1, setup-java v6.3.0, gradle/actions v6.5.0 (major tags v7 and v6 exist).
+- JDK 25 instead of the planned 17: Android Studio wrote `gradle/gradle-daemon-jvm.properties` with `toolchainVersion=25` (committed in TASK-002), so the daemon wants 25; providing it saves Gradle a download on every run. compileSdk 37.2 is fetched by AGP from the runner's preinstalled SDK manager.
+- Files modified: `.github/workflows/android.yml` (new).
+- Notes for next developer: not run yet; the cycle's draft PR proves it. If the runner's SDK can't fetch platform 37.2, add an sdkmanager step.
+
+## [2026-12-17 01:20] TASK-005: Paper and Warm night theme
+- What changed: `ui/Theme.kt` with `ReadoutTheme`: the Paper light scheme and the Warm night dark scheme from the PRD palette mapped onto Material 3 roles (amber primary, cream/espresso surfaces, white or brown cards as `surfaceContainerLowest`/`surfaceContainer`, the dark player bar as `inverseSurface` with the amber `tertiary` button), dynamic colour off, following the system setting. Typography: Lora 600 for display, headline and `titleLarge`; Work Sans 400/500/600 for the rest. The window background matches each theme, so dark mode doesn't flash white on launch. MainActivity's placeholder now uses the theme.
+- Contrast (WCAG formula, script kept out of the repo): all text pairs pass 4.5:1 in both themes; the tightest is light primary `#B45309` on cream at 4.70 and on white cards at 5.02. Outline and inverse primary (non-text) pass 3:1.
+- Fonts: the maintainer downloaded every weight; only the four used are kept. OFL licence texts are in `android/licenses/`.
+- Device: Pixel 7 Pro, light and dark (night mode toggled with `adb shell cmd uimode night` and put back). Screenshots looked right: Lora on cream, warm off-white on espresso.
+- Files modified: `ui/Theme.kt` (new), `MainActivity.kt`, `res/values/themes.xml`, `res/values-night/themes.xml` (new), `res/font/` (4 files), `android/licenses/` (2 files).
+- Notes for next developer: the `.gitignore` gained `.kotlin/` (the maintainer's edit); it goes in with this commit.
+
+## [2026-12-17 01:45] TASK-006: API client and error mapping
+- What changed: `data/Api.kt` holds the whole backend client: the Retrofit `ReadoutApi` interface, its DTOs (field names mapped with `@SerialName` to the backend's snake_case; unknown fields ignored), `createApi(baseUrl, key)` with an OkHttp interceptor that adds `X-ElevenLabs-Key` only when `key()` returns one, and `ApiError`.
+- `ApiError` is a sealed class whose cases carry the message the app shows, so the screens and playback share one set of wording. `apiError(status, retryAfter)` is also what playback will use for chunk responses. `Retry-After` is read as whole seconds (what the backend sends); an HTTP-date reads as unknown. `toApiError()` maps Retrofit's `HttpException` and `IOException` (unreachable) and rethrows anything else, so a cancellation propagates and a parsing bug surfaces instead of being shown as a vague error.
+- Tests: `ApiErrorTest`, 5 tests (status table, Retry-After present and unusable, Retrofit failure with its header, IOException). RED against stubs on assertions, then GREEN. Mutations: 10/10 KILLED (`mutations/TASK-006.json`).
+- Files modified: `data/Api.kt` (new), `ApiErrorTest.kt` (new), `app/build.gradle.kts` (Retrofit, converter, OkHttp, serialization JSON).
+- Notes for next developer: the key interceptor needs a synchronous `() -> String?`; the key vault (TASK-007) should keep the decrypted key in memory for it. The request shape (path, body with `install_id`, the key header) is tested through the repository in TASK-009.
+
+## [2026-12-17 02:05] TASK-007: settings and the encrypted key vault
+- What changed: `data/KeyVault.kt` encrypts the API key with AES-256-GCM. The AES key is created once in the Android Keystore (alias `readout-api-key`, not exportable); only `Base64(IV + ciphertext + tag)` is written to disk. `encrypt`/`decrypt` take the `SecretKey` as a parameter so the JVM tests use a software key. `decrypt` returns null for altered, malformed or foreign ciphertext (GCM's tag check), which the app treats as "no key stored".
+- `data/Settings.kt` holds the app's DataStore: the sealed key (decrypted into `apiKey: StateFlow<String?>` so `createApi`'s interceptor can read it synchronously), voice id, speed (default 1.0) and the install id (a random UUID created inside one DataStore edit, so two first calls can't make two ids).
+- Tests: `KeyVaultTest`, 5 tests: round trip, stored form doesn't contain the key, a fresh IV each time, altered ciphertext reads as no key, another key or garbage reads as no key. RED on 4 against the stub; "stored form doesn't contain the key" passed against the empty-string stub, and the plain-Base64 mutation breaks it. Mutations: 5/5 KILLED (`mutations/TASK-007.json`).
+- Not tested here, by the PRD's rule: the DataStore settings (thin) and the Keystore key creation (needs a device; first used in TASK-012).
+- Amended: the TTFA readings will be added to Settings in TASK-021, where they are measured.
+- Files modified: `data/KeyVault.kt`, `data/Settings.kt`, `KeyVaultTest.kt` (all new), `app/build.gradle.kts` (DataStore).
+
+## [2026-12-17 02:20] TASK-008: Room database
+- What changed: `data/Db.kt` with the two entities, the DAO and the database. A `Document` keeps the original text, so it can be posted again when the server's copy of its chunks expires (404). A `Chunk` is keyed by document and index, deleted with its document, indexed by hash, and has a `ChunkStatus` (`NOT_FETCHED` costs credits, `CACHED` is free, `FRESH` was generated for this device and records what it cost). `recordChunk` updates by hash, so every document holding the same chunk learns that it is now cached or what it cost, matching the server's shared cache.
+- `exportSchema = false`: this is the first and only version, so there are no migrations to check.
+- Build: Room 2.8.5 compiles through KSP 2.3.15 with AGP 9's built-in Kotlin, with no Room warnings. AGP prints "We recommend using a newer Android Gradle plugin to use compile SDK version 37.2", a consequence of the pinned AGP 9.3.3; harmless.
+- Files modified: `data/Db.kt` (new), `app/build.gradle.kts` (Room runtime, ktx, compiler via KSP).
+- Notes for next developer: no tests here by plan; TASK-009's repository tests run the DAO on an in-memory database under Robolectric.
+
+## [2026-12-17 02:50] TASK-009: documents repository
+- What changed: `data/Repository.kt`, the one place screens and playback go for documents.
+  - `createDocument(text, voiceId)` posts with the install id (free; no audio is made), titles the document by its first non-blank line (trimmed, at most 80 characters), and stores the manifest; a chunk the server already has is `CACHED`, the rest `NOT_FETCHED`.
+  - `recordChunkResult(hash, cache, credits)` takes the raw `X-Readout-Cache` and `X-Readout-Credits` values: `hit` is cached at 0 credits, `miss` is fresh at what ElevenLabs charged. It updates every document holding the hash.
+  - `repost(documentId)` posts the stored text again with the install id after a 404, replaces the chunk list in one transaction (new `LibraryDao.replace`), keeps status and credits for unchanged hashes, takes the new variant, prep version and estimate, and moves a resume point past the end to the last chunk at 0 ms.
+  - `library()`, `saveResume`, `delete` pass through to the DAO.
+- Tests: `RepositoryTest`, 5 tests, on an in-memory Room database under Robolectric and a MockWebServer standing in for the backend: create sends `install_id`, the voice and the key header and stores the manifest; no key header without a stored key; chunk results update every document with that hash; repost keeps known chunks, sends the install id and clamps the resume point; delete removes the document and its chunks. RED: 4 failed against the stubs because no request was sent; the delete test passed against the stub (an empty library either way) and the "delete does nothing" mutation now breaks it. GREEN after implementing.
+- Mutations: 16/16 KILLED (`mutations/TASK-009.json`), including two on TASK-006's key interceptor (header never added; empty header sent without a key), which these tests were planned to cover.
+- Hiccups: one command ran from the repository root and wrote the test to `Readout/app/...`; moved into `android/` and the stray folder removed. MockWebServer's `takeRequest()` blocks forever when the stub sends nothing, which hung the first RED run for 10 minutes; the tests use `takeRequest(5, SECONDS)`.
+- Files modified: `data/Repository.kt` and `RepositoryTest.kt` (new), `data/Db.kt` (update and replace), `app/build.gradle.kts` (Robolectric, MockWebServer, coroutines-test for tests).
+- Notes for next developer: a cold Robolectric test run takes about a minute; the mutation run took about 15 s per mutation.
+
+## [2026-12-17 03:05] TASK-010: credits and consent rules
+- What changed: `data/Credits.kt`, pure functions over the Room models. `estimateCredits(text)` is the trimmed length (one credit per character, the listed rate, so an upper bound). `uncachedCredits` sums the characters of `NOT_FETCHED` chunks, the only ones that can still cost credits; `spentCredits` sums what ElevenLabs charged for `FRESH` chunks. `consentForPlayAll()` returns `Consent(chunks, credits)` when any chunk is not yet generated, else null, so a fully cached document plays at once. `Chunk.statusLine` is the row text (*not fetched · ~N cr* / *fresh · N cr* / *cache · 0 cr*), left untested as UI copy.
+- Tests: `CreditsTest`, 5 tests. RED on 4; "no confirmation when every chunk is free" passed against the null stub and is broken by the "asked even when free" mutation. Mutations: 6/6 KILLED.
+- Found here: FIX-001. The mutation "spent includes cached chunks" survived because a cached chunk always holds 0 credits, which made me check how a chunk becomes cached: `recordChunkResult("hit")` sets any chunk to `CACHED, 0`, including a `FRESH` one. So replaying a chunk you paid for (the server now serves it from cache) would wipe its cost from the document's "spent". The equivalent mutation is dropped from the spec with a note; the bug gets its own item and commit.
+- Files modified: `data/Credits.kt`, `CreditsTest.kt` (new), `mutations/TASK-010.json`; kanban gains FIX-001.
+- Notes for next developer: Robolectric prints a JDK "restricted method" warning under the JDK 25 daemon; harmless.
+
+## [2026-12-17 03:20] FIX-001: a replayed fresh chunk keeps its credits
+- Root cause (found in TASK-010): `recordChunkResult("hit")` set any chunk with that hash to `CACHED, 0`. After you pay for a chunk, the server keeps it, so replaying it is a hit, and the chunk lost both its "fresh" status and its cost; the document's "spent" total dropped.
+- Fix: the DAO now has `recordFresh(hash, credits)` and `recordCached(hash)`; the cached update has `AND status != 'FRESH'` in its WHERE clause, so a paid chunk stays fresh with its cost while chunks in other documents with the same hash (never paid on this device) still become cached. A second miss for a fresh chunk (the server cache expired and ElevenLabs charged again) records the new charge.
+- Test: `replayingAFreshChunkKeepsWhatItCost`, RED as `(CACHED, 0)`, then GREEN. Mutation: removing the guard is KILLED (`mutations/FIX-001.json`). TASK-009's "miss recorded as cached" mutation now targets the `recordFresh` query; its spec is still 16/16 KILLED.
+- Files modified: `data/Db.kt`, `data/Repository.kt`, `RepositoryTest.kt`, `mutations/FIX-001.json` (new), `mutations/TASK-009.json`.
+
+## [2026-12-17 04:10] REVIEW-001 findings; FIX-002: only a valid, trimmed key header is sent
+- REVIEW-001 (readout-code-reviewer, base bf9c5d0, report `review-report-foundation.md`): BLOCKED, 0 P0, 2 P1, 1 P2, 6 P3. CI on draft PR 5 passed before the review. Maintainer decisions (2026-12-17, "all recommended"): FIX-002 the key header; FIX-003 re-post takes status from the server and keeps credits; FIX-004 amber `#A34A07`; FIX-005 wording; FIX-006 one transaction for a new document; FIX-007 decrypt off the main thread; keep `BuildConfigTest` (the mutation script's proof fixture) with a comment.
+- FIX-002 root cause: a pasted key with a newline, outer space or non-ASCII character made OkHttp's `header()` throw on its dispatcher thread, and the exception message contains the header value: verified, "Unexpected char 0x0a at 23 in X-ElevenLabs-Key value:  sk_test_key_0123456789". Uncaught, it crashes the app and writes the key to logcat and crash reports. Fix (the reviewer's): the interceptor trims the key and sends it only if every character is printable ASCII. Test `aPastedKeyIsSentTrimmedAndOneThatIsNoValidHeaderIsNotSent`; mutations 2/2 KILLED (`mutations/FIX-002.json`).
+- Notes for next developer: the Home key field (TASK-012) should still check the key's shape on save, so a bad key is reported instead of silently not sent.
+
+## [2026-12-17 04:30] FIX-003: after a re-post, the server decides each chunk's status
+- Root cause (REVIEW-001 P1): `repost` kept each unchanged chunk's old status. A 404 means the server forgot the chunk spec (the 90-day expiry), usually with its audio, yet a chunk stayed `CACHED` or `FRESH`, so `consentForPlayAll()` found nothing to confirm and Play all would spend credits without asking. The PRD's "keeps its status and credits" sentence caused it.
+- Fix: a re-posted chunk takes its status from the new manifest (`cached` decides `CACHED` or `NOT_FETCHED`) and keeps only its recorded credits. `spentCredits` now sums credits over every chunk, so money spent on a chunk the server later forgot still counts. PRD amended with the reason.
+- Tests: the repost test expects `(aaaa, NOT_FETCHED, 100)`; the credits test adds a not-fetched chunk with 50 credits (spent 152). Both RED first. Mutations 3/3 KILLED (`mutations/FIX-003.json`); earlier specs re-run and still all KILLED.
+- Files modified: `data/Repository.kt`, `data/Credits.kt`, `RepositoryTest.kt`, `CreditsTest.kt`, `prd.md`, `mutations/FIX-003.json` (new), `mutations/TASK-009.json`.
+
+## [2026-12-17 04:40] FIX-004: darker amber for contrast on containers
+- Root cause (REVIEW-001 P2): TASK-005's contrast check covered the background, white cards and `surfaceContainerHigh` but not `surfaceContainer` or `surfaceContainerHighest`, which Material 3 dialogs and filled cards use. `#B45309` text reached only 4.42 and 4.05 there.
+- Fix: the light primary (and the dark scheme's `inversePrimary`) is `#A34A07`: 5.55 on cream, 5.93 on white, 4.78 on the darkest container; white text on it 5.93. Visually a shade deeper. The theme comment now names the tightest pair.
+- Files modified: `ui/Theme.kt`. Visual check in TASK-015.
+
+## [2026-12-17 04:55] FIX-005: wording from the foundation review
+- REVIEW-001 P3s #5, #6, #8 and the decision on #7. `ApiError.RateLimited` builds its message in one line (ktlint had folded the old `if` over nine lines); the text is unchanged. The `Credits.kt` comment no longer says the typed-text estimate is an upper bound: it counts typed characters, while the manifest counts spoken ones, which text preparation can lengthen. The delete test is renamed to what it checks. `BuildConfigTest` stays, with a comment saying it is the mutation script's proof fixture.
+- Mutation specs re-anchored after the line moves (`--update`, then `--dry-run` to check each target): TASK-006 10/10, TASK-010 6/6, FIX-003 3/3 KILLED. `--update` also rewrote TASK-003.json's layout (no content change).
+- Files modified: `data/Api.kt`, `data/Credits.kt`, `RepositoryTest.kt`, `BuildConfigTest.kt`, mutation specs.
+
+## [2026-12-17 05:05] FIX-006: a new document and its chunks in one transaction
+- REVIEW-001 P3 #4: `createDocument` inserted the document, then its chunks, in two separate writes; a failure between them would leave a document with no chunks in the Library. `LibraryDao.insert(document, chunks)` is now one `@Transaction` that inserts both and returns the id; the repository builds the chunks with document id 0 and the DAO fills in the real one.
+- No new test (making Room fail between the two inserts would need a fake that the minimal-tests rule doesn't justify); existing tests pass and the repository specs, re-anchored, are still all KILLED.
+- Files modified: `data/Db.kt`, `data/Repository.kt`, mutation specs.
+
+## [2026-12-17 05:15] FIX-007: decrypt the key off the main thread
+- REVIEW-001 P3 #9: `Settings.apiKey` mapped the stored ciphertext to the key on whatever dispatcher the injected scope used; the Keystore calls block (binder calls, and the key's creation on first use), so a Main-bound scope would run them on the UI thread. Added `flowOn(Dispatchers.IO)` before `stateIn`. `saveApiKey` now encrypts in `withContext(Dispatchers.IO)` before the DataStore edit, for the same reason.
+- Files modified: `data/Settings.kt`.
+
+## [2026-12-17 05:30] REVIEW-001 closed: foundation cycle
+- Every finding is resolved: FIX-002 to FIX-007, one commit each; finding 7 is won't-fix by decision. `review-report-foundation.md` has its final fix status per finding and a Resolution section. All mutation specs re-run after the fixes: fully KILLED (TASK-003's proof spec behaves as designed).
+- Hand-off to the screens cycle:
+  - The Home key field must trim the key and check its shape on save (backend: `[A-Za-z0-9_-]{16,128}`), so a bad key says "That doesn't look like an ElevenLabs key" instead of being silently not sent and then reading as "ElevenLabs rejected this key".
+  - The backend answers 401 for a missing, malformed or rejected key alike: the UI should check whether a key is stored before showing "rejected" (PRD stories 16 and 40).
+  - `Settings.apiKey` is null until DataStore's first read; anything that calls the API at cold start should wait for the first value.
+  - FIX-004's darker amber gets its visual check in TASK-015.

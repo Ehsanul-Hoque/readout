@@ -1,0 +1,30 @@
+{
+  "tests": [
+    "*RepositoryTest",
+    "*CreditsTest"
+  ],
+  "timeout": 400,
+  "mutations": [
+    {
+      "name": "repost keeps the old status (the bug)",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Repository.kt",
+      "line": 79,
+      "old": "chunk.copy(credits = it.credits)",
+      "new": "chunk.copy(status = it.status, credits = it.credits)"
+    },
+    {
+      "name": "repost drops the credits already spent",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Repository.kt",
+      "line": 79,
+      "old": "chunk.copy(credits = it.credits)",
+      "new": "chunk"
+    },
+    {
+      "name": "spent counts fresh chunks only",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Credits.kt",
+      "line": 19,
+      "old": "chunks.sumOf { it.credits }",
+      "new": "chunks.filter { it.status == ChunkStatus.FRESH }.sumOf { it.credits }"
+    }
+  ]
+}

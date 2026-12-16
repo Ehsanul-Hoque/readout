@@ -1,0 +1,46 @@
+{
+  "tests": [
+    "*KeyVaultTest"
+  ],
+  "mutations": [
+    {
+      "name": "key stored as plain Base64",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/KeyVault.kt",
+      "line": 47,
+      "old": "cipher.iv + cipher.doFinal(plain.toByteArray())",
+      "new": "plain.toByteArray()"
+    },
+    {
+      "name": "fixed IV (nonce reuse)",
+      "edits": [
+        {
+          "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/KeyVault.kt",
+          "line": 46,
+          "old": "init(Cipher.ENCRYPT_MODE, key)",
+          "new": "init(Cipher.ENCRYPT_MODE, key, GCMParameterSpec(TAG_BITS, ByteArray(IV_BYTES)))"
+        }
+      ]
+    },
+    {
+      "name": "IV not stored with the ciphertext",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/KeyVault.kt",
+      "line": 47,
+      "old": "cipher.iv + ",
+      "new": ""
+    },
+    {
+      "name": "IV read from the wrong offset",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/KeyVault.kt",
+      "line": 58,
+      "old": "bytes, 0, IV_BYTES",
+      "new": "bytes, 1, IV_BYTES"
+    },
+    {
+      "name": "tampering not caught (any security failure rethrown)",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/KeyVault.kt",
+      "line": 60,
+      "old": "catch (_: GeneralSecurityException)",
+      "new": "catch (_: java.security.InvalidKeyException)"
+    }
+  ]
+}

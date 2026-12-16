@@ -1,0 +1,120 @@
+{
+  "tests": [
+    "*RepositoryTest"
+  ],
+  "timeout": 400,
+  "mutations": [
+    {
+      "name": "install id not sent on create",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Repository.kt",
+      "line": 19,
+      "old": "voiceId, installId())",
+      "new": "voiceId, \"\")"
+    },
+    {
+      "name": "install id not sent on repost",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Repository.kt",
+      "line": 74,
+      "old": "doc.voiceId, installId())",
+      "new": "doc.voiceId, \"\")"
+    },
+    {
+      "name": "title keeps blank first line",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Repository.kt",
+      "line": 24,
+      "old": ".firstOrNull { it.isNotEmpty() }",
+      "new": ".firstOrNull()"
+    },
+    {
+      "name": "estimate not stored",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Repository.kt",
+      "line": 35,
+      "old": "estimatedCredits = manifest.estimatedCredits",
+      "new": "estimatedCredits = 0"
+    },
+    {
+      "name": "manifest cached flag ignored",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Repository.kt",
+      "line": 104,
+      "old": "if (cached) ChunkStatus.CACHED",
+      "new": "if (false) ChunkStatus.CACHED"
+    },
+    {
+      "name": "hit not recorded",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Repository.kt",
+      "line": 52,
+      "old": "\"hit\" ->",
+      "new": "\"HIT\" ->"
+    },
+    {
+      "name": "miss credits dropped",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Repository.kt",
+      "line": 53,
+      "old": "credits?.toIntOrNull() ?: 0",
+      "new": "0"
+    },
+    {
+      "name": "miss recorded as cached",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Db.kt",
+      "line": 114,
+      "old": "SET status = 'FRESH'",
+      "new": "SET status = 'CACHED'"
+    },
+    {
+      "name": "resume not saved",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Repository.kt",
+      "line": 61,
+      "old": "= dao.saveResume(documentId, index, positionMs)",
+      "new": "= Unit"
+    },
+    {
+      "name": "delete does nothing",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Repository.kt",
+      "line": 63,
+      "old": "= dao.delete(documentId)",
+      "new": "= Unit"
+    },
+    {
+      "name": "repost forgets known chunks (credits)",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Repository.kt",
+      "line": 79,
+      "old": "known[chunk.hash]?.let { chunk.copy(credits = it.credits) } ?: chunk",
+      "new": "chunk"
+    },
+    {
+      "name": "resume never clamped",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Repository.kt",
+      "line": 81,
+      "old": "doc.resumeIndex < chunks.size",
+      "new": "true"
+    },
+    {
+      "name": "clamp keeps the old position",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Repository.kt",
+      "line": 89,
+      "old": "doc.resumePositionMs else 0",
+      "new": "doc.resumePositionMs else doc.resumePositionMs"
+    },
+    {
+      "name": "clamp goes to the start",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Repository.kt",
+      "line": 88,
+      "old": "(chunks.size - 1).coerceAtLeast(0)",
+      "new": "0"
+    },
+    {
+      "name": "key header never added",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Api.kt",
+      "line": 99,
+      "old": "if (apiKey == null) request else request.newBuilder().header(KEY_HEADER, apiKey).build()",
+      "new": "request"
+    },
+    {
+      "name": "empty key header sent when no key is stored",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Api.kt",
+      "line": 99,
+      "old": "if (apiKey == null) request else request.newBuilder().header(KEY_HEADER, apiKey).build()",
+      "new": "request.newBuilder().header(KEY_HEADER, apiKey ?: \"\").build()"
+    }
+  ]
+}

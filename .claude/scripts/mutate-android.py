@@ -1,24 +1,24 @@
 #!/usr/bin/env python3
-"""Mutation check: apply each mutation alone, run the named tests, restore, prove the restore.
+"""Mutation check for the Android app: apply each mutation alone, run the named JVM unit tests,
+restore, prove the restore.
 
-Usage: python3 -I .claude/scripts/mutate.py <mutations.json> [--dry-run] [--update]
+Adapted from the author's DarkChamber script for Readout's single `:app` module, with the line-drift
+handling of mutate-python.py.
+
+Usage: python3 -I .claude/scripts/mutate-android.py <mutations.json> [--dry-run] [--update]
 
 mutations.json:
 {
-  "project": "backend",                       # optional, "backend" by default: where pytest runs
-  "tests": ["tests/test_textprep.py"],        # pytest paths or node ids, relative to the project;
-                                              # [] runs the whole suite
-  # or, instead of project / tests: "command": ["uv", "run", "--directory", "backend", "ruff", "check"]
-  # — any check run from the repository root; its failing means KILLED, its passing SURVIVED
-  "timeout": 60,                              # optional, seconds per run (60 by default)
+  "tests": ["*ErrorMappingTest"],             # Gradle --tests patterns; [] runs every unit test
+  "timeout": 300,                             # optional, seconds per run (300 by default)
   "mutations": [
     # one edit:
-    {"name": "link rule dropped", "file": "backend/app/textprep.py",
-     "line": 31, "old": "text = _LINK.sub(r\"\\1\", text)", "new": "pass"},
+    {"name": "402 read as 401", "file": "android/app/src/main/java/.../Api.kt",
+     "line": 31, "old": "402 ->", "new": "401 ->"},
     # several edits, in one file or several, applied together as one mutation:
     {"name": "guard and its fallback removed", "edits": [
-       {"file": "...", "line": 40, "old": "if x:\\n", "new": "if False:\\n"},
-       {"file": "...", "line": 88, "old": "return y", "new": "return None"}
+       {"file": "...", "line": 40, "old": "if (x) return\\n", "new": ""},
+       {"file": "...", "line": 88, "old": "?: 0", "new": "?: 1"}
     ]}
   ]
 }
@@ -30,16 +30,18 @@ file's edits are applied from the bottom up — and edits that overlap are refus
 cannot be placed is reported NOT-APPLIED and nothing runs for it.
 
 Every touched file is restored from the bytes read before mutating and checked byte for byte; any
-mismatch stops the run. `--dry-run` places each mutation and prints it as a diff, runs nothing and
-writes nothing.
+mismatch stops the run. The test results directory is cleared before every run, so an old report
+cannot be read as this run's. `--dry-run` places each mutation and prints it as a diff, runs nothing
+and writes nothing.
 
 Line drift: when later code moves an anchor off its stated line, the edit follows it — to its only
 occurrence, or to the occurrence nearest the stated line — and the result line says "[moved: ...]".
-Check moved mutations with --dry-run. `--update` writes the new lines back into the spec.
+The nearest occurrence may be a different, duplicate line: check moved mutations with --dry-run.
+`--update` writes the new lines back into the spec.
 
-Results: KILLED (a test failed; the failing test names are listed), COMPILE (the mutant could not be
-imported or collected — a syntax or import error says nothing about the tests), HUNG (the run passed the
-time limit — a mutant that loops for ever; it counts as killed), SURVIVED, NOT-APPLIED.
+Results: KILLED (a test failed; the failing test names are listed), COMPILE (the mutant did not build —
+killed by the compiler, which says nothing about the tests), HUNG (the run passed the time limit — a
+mutant that loops for ever; it counts as killed), SURVIVED, NOT-APPLIED.
 Exit status 0 only if every mutation is KILLED, COMPILE or HUNG.
 """
 
@@ -47,25 +49,23 @@ import difflib
 import json
 import os
 import pathlib
+import shutil
 import signal
 import subprocess
 import sys
-import tempfile
 import xml.etree.ElementTree as ET
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+GRADLE_ROOT = ROOT / "android"
+RESULTS = GRADLE_ROOT / "app" / "build" / "test-results" / "testDebugUnitTest"
 
-# pytest exit codes: 1 = tests failed, 2 = interrupted (collection/import errors), 4 = usage error.
-PYTEST_TESTS_FAILED = 1
 
-
-def failed_tests(report: pathlib.Path) -> list[str]:
-    if not report.exists():
-        return []
+def failed_tests(results: pathlib.Path) -> list[str]:
     failed = []
-    for case in ET.parse(report).getroot().iter("testcase"):
-        if case.find("failure") is not None or case.find("error") is not None:
-            failed.append(case.get("name") or case.get("classname") or "?")
+    for report in results.rglob("TEST-*.xml"):
+        for case in ET.parse(report).getroot().iter("testcase"):
+            if case.find("failure") is not None or case.find("error") is not None:
+                failed.append(case.get("name"))
     return failed
 
 
@@ -90,22 +90,20 @@ def follow_drift(lines: list[str], e: dict, moves: list[str]) -> None:
     """If the anchor no longer starts on e["line"] (later code moved it), move the edit to where it
     is now: its only occurrence, or the occurrence nearest the old line when there are several."""
     line, old = e["line"], e["old"]
-    if line in occurrences(lines, old):
-        return
     found = occurrences(lines, old)
-    if not found:
-        return  # let place() report it
+    if line in found or not found:
+        return  # in place, or gone: place() reports a missing anchor
     new = min(found, key=lambda n: abs(n - line))
     moves.append(f"line {line} -> {new}" + (f" (nearest of {found})" if len(found) > 1 else ""))
     e["line"] = new
 
 
-def place(text: str, edits: list[dict], moves: list[str] | None = None) -> str:
+def place(text: str, edits: list[dict], moves: list[str]) -> str:
     """Apply [edits] (all for this file) to [text]; raise ValueError if any cannot be placed exactly."""
     lines = text.split("\n")
     spans = []
     for e in edits:
-        follow_drift(lines, e, moves if moves is not None else [])
+        follow_drift(lines, e, moves)
         line, old = e["line"], e["old"]
         if not old:
             raise ValueError(f"line {line}: an empty anchor")
@@ -122,7 +120,7 @@ def place(text: str, edits: list[dict], moves: list[str] | None = None) -> str:
             )
         spans.append((line, last, e))
     spans.sort(key=lambda s: s[0])
-    for (a_start, a_end, _), (b_start, _, _) in zip(spans, spans[1:], strict=False):
+    for (a_start, a_end, _), (b_start, _, _) in zip(spans, spans[1:]):
         if b_start <= a_end:
             raise ValueError(f"edits at lines {a_start} and {b_start} overlap")
     for line, last, e in reversed(spans):
@@ -147,49 +145,29 @@ def mutants(mutation: dict, moves: list[str]) -> dict[pathlib.Path, tuple[bytes,
     return out
 
 
-def run_with_limit(command: list[str], cwd: pathlib.Path, limit: int) -> subprocess.CompletedProcess | None:
-    """Run [command]; on timeout kill its whole process group (uv starts pytest as a child) and return None."""
-    # A fresh, empty bytecode cache for every run. Python trusts a .pyc whose source has the same
-    # mtime (to the second) and size, so two same-length mutants run within one second would
-    # otherwise test the first mutant twice.
-    with tempfile.TemporaryDirectory(prefix="mutate-pycache-") as pycache:
-        env = {**os.environ, "PYTHONPYCACHEPREFIX": pycache}
-        proc = subprocess.Popen(
-            command, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-            start_new_session=True,
-        )
-        try:
-            out, err = proc.communicate(timeout=limit)
-        except subprocess.TimeoutExpired:
-            os.killpg(proc.pid, signal.SIGKILL)
-            proc.communicate()
-            return None
-    return subprocess.CompletedProcess(command, proc.returncode, out, err)
-
-
-def judge(spec: dict, report: pathlib.Path, limit: int) -> tuple[str, str]:
-    if "command" in spec:
-        run = run_with_limit(spec["command"], ROOT, limit)
-        if run is None:
-            return "HUNG", f"past {limit} s"
-        if run.returncode != 0:
-            lines = (run.stdout + run.stderr).strip().splitlines()
-            return "KILLED", (lines[0].strip() if lines else "the check failed")
-        return "SURVIVED", ""
-
-    report.unlink(missing_ok=True)
-    command = ["uv", "run", "pytest", "-q", "-p", "no:cacheprovider", f"--junitxml={report}"]
-    command += spec.get("tests", [])
-    run = run_with_limit(command, ROOT / spec.get("project", "backend"), limit)
-    if run is None:
+def judge(spec: dict, limit: int) -> tuple[str, str]:
+    command = ["./gradlew", ":app:testDebugUnitTest", "-q"]
+    for pattern in spec.get("tests", []):
+        command += ["--tests", pattern]
+    shutil.rmtree(RESULTS, ignore_errors=True)
+    proc = subprocess.Popen(
+        command, cwd=GRADLE_ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+        start_new_session=True,
+    )
+    try:
+        out, err = proc.communicate(timeout=limit)
+    except subprocess.TimeoutExpired:
+        os.killpg(proc.pid, signal.SIGKILL)
+        proc.communicate()
+        # The daemon's test worker outlives the client; stop it too, or it spins on.
+        subprocess.run(["pkill", "-f", "Gradle Test Executor"])
         return "HUNG", f"past {limit} s"
-    failed = failed_tests(report)
-    if run.returncode == PYTEST_TESTS_FAILED and failed:
+    failed = failed_tests(RESULTS)
+    if failed:
         return "KILLED", ", ".join(sorted(set(failed)))
-    if run.returncode != 0:
-        # Collection or import errors (exit 2), or a crash: the mutant never reached the tests.
-        lines = [line for line in (run.stdout + run.stderr).splitlines() if "Error" in line]
-        return "COMPILE", (lines[0].strip() if lines else f"pytest exited {run.returncode}")
+    if proc.returncode != 0:
+        errors = [line for line in (out + err).splitlines() if line.startswith("e: ")]
+        return "COMPILE", (errors[0] if errors else "build failed, no test report")
     return "SURVIVED", ""
 
 
@@ -201,8 +179,7 @@ def main() -> int:
     update = "--update" in sys.argv[2:]
     spec_path = pathlib.Path(sys.argv[1])
     spec = json.loads(spec_path.read_text())
-    limit = spec.get("timeout", 60)
-    report = pathlib.Path(tempfile.gettempdir()) / f"mutate-{os.getpid()}.xml"
+    limit = spec.get("timeout", 300)
 
     tally: dict[str, int] = {}
     any_moved = False
@@ -217,12 +194,8 @@ def main() -> int:
                 print(f"--- {m['name']}")
                 for path, (original, mutated) in files.items():
                     diff = difflib.unified_diff(
-                        original.decode().splitlines(),
-                        mutated.splitlines(),
-                        fromfile=str(path.relative_to(ROOT)),
-                        tofile="mutant",
-                        lineterm="",
-                        n=0,
+                        original.decode().splitlines(), mutated.splitlines(),
+                        fromfile=str(path.relative_to(ROOT)), tofile="mutant", lineterm="", n=0,
                     )
                     print("\n".join(diff))
                 verdict, detail = "PLACED", ""
@@ -232,7 +205,7 @@ def main() -> int:
                         path.write_text(mutated)
                         if path.read_bytes() == original:
                             raise RuntimeError(f"{path} reads back unchanged")
-                    verdict, detail = judge(spec, report, limit)
+                    verdict, detail = judge(spec, limit)
                 finally:
                     for path, (original, _) in files.items():
                         path.write_bytes(original)
@@ -245,7 +218,6 @@ def main() -> int:
         any_moved = any_moved or bool(moves)
         print(f"{verdict:11} | {m['name']}{moved} | {detail}", flush=True)
 
-    report.unlink(missing_ok=True)
     if update and any_moved:
         # edits_of() hands back the spec's own dicts, so follow_drift already updated their lines.
         spec_path.write_text(json.dumps(spec, indent=2, ensure_ascii=False) + "\n")
