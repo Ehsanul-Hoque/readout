@@ -1310,18 +1310,153 @@
             "Mutation-checked: 8 of 8 killed, including the planned variant-out-of-prep_version mutation; re-anchored the other specs",
             "Served with uvicorn: the config split installs; an api install's document kept the numbers as written (api-1)"
         ],
+        "commit": "14853c2",
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "status": "done",
+        "created": "2026-12-13"
+    },
+    {
+        "id": "FIX-014",
+        "category": "fix",
+        "priority": 45,
+        "cycle": "hardening",
+        "depends_on": "TASK-026",
+        "description": "Parse ElevenLabs' character-cost header as ASCII digits only, so a value like '²' is ignored instead of raising a 500.",
+        "steps": [
+            "Add a '²' case to the cost-header test: it raises ValueError",
+            "Require cost.isascii() as well as isdigit()",
+            "Mutation-check: drop isascii and confirm the case fails",
+            "Commit the change with a scoped fix(eleven): parse only ASCII digits in character-cost message"
+        ],
+        "actual_steps": [
+            "Fix and test written by the readout-code-reviewer agent during REVIEW-004; I set aside its other working-tree changes for their own items",
+            "Checked by me: without isascii the new '²' case raises ValueError; with it the suite passes",
+            "Mutation-checked: dropping isascii is killed (mutations/FIX-014.json); re-anchored the client specs, all killed"
+        ],
         "commit": null,
         "verify": [
             "host-test",
             "mutation-checked"
         ],
+        "found_in": "REVIEW-004",
         "status": "to-be-tested",
-        "created": "2026-12-13"
+        "created": "2026-12-16"
+    },
+    {
+        "id": "FIX-015",
+        "category": "fix",
+        "priority": 46,
+        "cycle": "hardening",
+        "depends_on": "FIX-014",
+        "description": "Test that requests without a key don't use up the per-IP document budget.",
+        "steps": [
+            "Add the test; confirm it fails when the budget is checked before the key",
+            "Commit the change with a scoped test(api): keyless posts spend no document budget message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "found_in": "REVIEW-004",
+        "status": "todo",
+        "created": "2026-12-16"
+    },
+    {
+        "id": "FIX-016",
+        "category": "fix",
+        "priority": 47,
+        "cycle": "hardening",
+        "depends_on": "FIX-015",
+        "description": "Test that a request joining a running generation is never rate-limited.",
+        "steps": [
+            "Add the test; confirm it fails when the miss limit moves above the late in-flight lookup",
+            "Commit the change with a scoped test(chunks): joiners are never rate-limited message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "found_in": "REVIEW-004",
+        "status": "todo",
+        "created": "2026-12-16"
+    },
+    {
+        "id": "FIX-017",
+        "category": "fix",
+        "priority": 48,
+        "cycle": "hardening",
+        "depends_on": "FIX-016",
+        "description": "Sweep the rate limiter's idle names at most once per window, so many names can't make every request scan the whole map.",
+        "steps": [
+            "Write a test that counts sweeps over many requests above the threshold",
+            "Sweep only when a window has passed since the last sweep",
+            "Mutation-check: sweep on every request and confirm the test fails",
+            "Commit the change with a scoped fix(api): sweep idle limiter names once per window message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "found_in": "REVIEW-004",
+        "status": "todo",
+        "created": "2026-12-16"
+    },
+    {
+        "id": "FIX-018",
+        "category": "fix",
+        "priority": 49,
+        "cycle": "hardening",
+        "depends_on": "FIX-017",
+        "description": "Make documents_budget an async dependency, so the limiter is only touched on the event loop.",
+        "steps": [
+            "Change def to async def; the existing limit tests must still pass",
+            "Commit the change with a scoped fix(api): keep the document limiter on the event loop message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test"
+        ],
+        "found_in": "REVIEW-004",
+        "status": "todo",
+        "created": "2026-12-16"
+    },
+    {
+        "id": "FIX-019",
+        "category": "fix",
+        "priority": 50,
+        "cycle": "hardening",
+        "depends_on": "FIX-018",
+        "description": "Correct the wording that no longer matches the code: the 'precaution' comments in eleven.py, the README code map, the restricted-key sentence in the error-responses doc, and the serve docstring.",
+        "steps": [
+            "Reword the eleven.py comments: missing_permissions and quota_exceeded are what the live API sends",
+            "Add config.py and experiments.py to the README code map",
+            "Say a restricted key is valid only for /v1/me; speech with it is a 401",
+            "Reflow the serve docstring",
+            "Commit the change with a scoped docs: match comments and docs to the code message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "docs-only"
+        ],
+        "found_in": "REVIEW-004",
+        "status": "todo",
+        "created": "2026-12-16"
     },
     {
         "id": "REVIEW-004",
         "category": "review",
-        "priority": 45,
+        "priority": 51,
         "cycle": "hardening",
         "depends_on": [
             "TASK-025",
@@ -1330,7 +1465,13 @@
             "FIX-011",
             "FIX-012",
             "FIX-013",
-            "TASK-027"
+            "TASK-027",
+            "FIX-014",
+            "FIX-015",
+            "FIX-016",
+            "FIX-017",
+            "FIX-018",
+            "FIX-019"
         ],
         "description": "Review cycle 4 (hardening) with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
         "steps": [
@@ -1346,7 +1487,7 @@
         "verify": [
             "review"
         ],
-        "status": "todo",
+        "status": "in-progress",
         "created": "2026-12-13"
     }
 ]

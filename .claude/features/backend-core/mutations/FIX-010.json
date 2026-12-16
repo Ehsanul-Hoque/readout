@@ -9,23 +9,23 @@
     {
       "name": "cost header ignored",
       "file": "backend/app/eleven.py",
-      "line": 207,
-      "old": "speech.cost = int(cost) if cost.isdigit() else None",
+      "line": 208,
+      "old": "speech.cost = int(cost) if cost.isascii() and cost.isdigit() else None",
       "new": "speech.cost = None"
     },
     {
       "name": "malformed cost header trusted",
       "file": "backend/app/eleven.py",
-      "line": 207,
-      "old": "int(cost) if cost.isdigit() else None",
+      "line": 208,
+      "old": "int(cost) if cost.isascii() and cost.isdigit() else None",
       "new": "int(cost) if cost else None"
     },
     {
       "name": "missing cost header read as free",
       "file": "backend/app/eleven.py",
-      "line": 207,
-      "old": "int(cost) if cost.isdigit() else None",
-      "new": "int(cost) if cost.isdigit() else 0"
+      "line": 208,
+      "old": "int(cost) if cost.isascii() and cost.isdigit() else None",
+      "new": "int(cost) if cost.isascii() and cost.isdigit() else 0"
     },
     {
       "name": "fake reports no cost",

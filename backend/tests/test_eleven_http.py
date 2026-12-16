@@ -250,7 +250,12 @@ async def test_voice_id_that_could_change_the_request_path_is_refused(
 
 @pytest.mark.parametrize(
     ("headers", "cost"),
-    [({"character-cost": "84"}, 84), ({}, None), ({"character-cost": "a lot"}, None)],
+    [
+        ({"character-cost": "84"}, 84),
+        ({}, None),
+        ({"character-cost": "a lot"}, None),
+        ({"character-cost": b"\xb2"}, None),  # "²" in Latin-1: a digit to isdigit(), not int()
+    ],
 )
 @respx.mock
 async def test_speech_carries_the_credits_elevenlabs_charged(

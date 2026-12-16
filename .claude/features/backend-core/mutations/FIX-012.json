@@ -6,14 +6,14 @@
     {
       "name": "status field ignored when a code is present",
       "file": "backend/app/eleven.py",
-      "line": 251,
+      "line": 252,
       "old": "for value in (detail.get(\"code\"), detail.get(\"status\"))",
       "new": "for value in (detail.get(\"code\") or detail.get(\"status\"),)"
     },
     {
       "name": "restricted check reads one field",
       "file": "backend/app/eleven.py",
-      "line": 222,
+      "line": 223,
       "old": "_RESTRICTED_KEY_CODES & set(_error_codes(response))",
       "new": "_RESTRICTED_KEY_CODES & set(_error_codes(response)[:1])"
     }

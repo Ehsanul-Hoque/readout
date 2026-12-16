@@ -548,3 +548,22 @@
   - The module-level lookup of an install per variant crashed collection against the stub, so it became a lazy `install_for(variant)` helper.
 - Mutation results: TASK-026 8 of 8 killed, including the planned "variant left out of prep_version". Every other spec was re-anchored and is killed; TASK-021's `/me` except is still on the right duplicate line.
 - Checked by hand under uvicorn: install-0, 2 and 3 got `api`, install-1 `rules`. An `api` install's document kept "Version 2.1 shipped in 2024." as written, with `prep_version` `api-1`.
+
+## [2026-12-16 20:30] REVIEW-004 findings and FIX-014: character-cost parsed as ASCII digits only
+- REVIEW-004 verdict: PASS-WITH-FIXES. 0 P0, 0 P1, 1 P2, 11 P3. The report is `review-report-hardening.md`. Every Implementation Decision in prd.md is covered. CI passed on draft PR 4 before the review.
+- I verified the reviewer's claims before acting:
+  - `'²'.isdigit()` is True, and `int('²')` raises.
+  - uvicorn 0.56's `proxy_headers.py` (lines 176–177) returns the leftmost `X-Forwarded-For` entry when trusting `'*'`.
+  - The two new limiter tests fail under the mutations they target: budget checked before the key; the limit moved above the late lookup (5 runs out of 5).
+- The maintainer's plan, one item and one commit each:
+  - FIX-014: the cost header;
+  - FIX-015: the keyless-budget test;
+  - FIX-016: the joiner test;
+  - FIX-017: sweep once per window;
+  - FIX-018: `documents_budget` as `async def`;
+  - FIX-019: wording.
+  - The hand-off notes (the corrected proxy note, `install_id` on every post) go in the review-close commit. The design doc's `install_id` is edited without a commit, because the file is gitignored.
+- FIX-014 (the reviewer's fix):
+  - `character-cost` must satisfy `isascii()` as well as `isdigit()`. Otherwise a header such as `"²"` (Latin-1 `\xb2`) reached `int()` and the chunk request became a 500.
+  - Test: a new `b"\xb2"` case in `test_speech_carries_the_credits_elevenlabs_charged`. I confirmed it raises `ValueError` without the fix.
+  - Mutation spec `FIX-014.json`: 1 of 1 killed. The reviewer had re-anchored FIX-010's three cost mutations by hand; all eight are still killed, and the client specs were re-anchored.

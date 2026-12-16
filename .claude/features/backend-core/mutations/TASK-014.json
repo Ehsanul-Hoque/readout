@@ -13,21 +13,21 @@
     {
       "name": "402 not mapped to out-of-credits",
       "file": "backend/app/eleven.py",
-      "line": 259,
+      "line": 260,
       "old": "status == 402 or ",
       "new": ""
     },
     {
       "name": "quota_exceeded precaution not recognised",
       "file": "backend/app/eleven.py",
-      "line": 259,
+      "line": 260,
       "old": "{\"insufficient_credits\", \"quota_exceeded\"}",
       "new": "{\"insufficient_credits\"}"
     },
     {
       "name": "429 not mapped to rate-limited",
       "file": "backend/app/eleven.py",
-      "line": 264,
+      "line": 265,
       "old": "if status == 429:",
       "new": "if False:"
     },
@@ -55,21 +55,21 @@
     {
       "name": "restricted key treated as invalid",
       "file": "backend/app/eleven.py",
-      "line": 222,
+      "line": 223,
       "old": "if _RESTRICTED_KEY_CODES & set(_error_codes(response)):",
       "new": "if False:"
     },
     {
       "name": "network errors not wrapped (stream)",
       "file": "backend/app/eleven.py",
-      "line": 210,
+      "line": 211,
       "old": "except httpx.HTTPError as error:",
       "new": "except ZeroDivisionError as error:"
     },
     {
       "name": "remaining credits miscomputed",
       "file": "backend/app/eleven.py",
-      "line": 229,
+      "line": 230,
       "old": "data[\"character_limit\"] - data[\"character_count\"]",
       "new": "data[\"character_limit\"]"
     },

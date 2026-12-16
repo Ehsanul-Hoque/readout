@@ -204,7 +204,8 @@ class HttpElevenLabs:
                     raise _error_for(response)
                 # What ElevenLabs actually charged; it can differ from the listed per-model rate.
                 cost = response.headers.get("character-cost", "")
-                speech.cost = int(cost) if cost.isdigit() else None
+                # isascii: isdigit() also accepts digits such as "²", which int() refuses.
+                speech.cost = int(cost) if cost.isascii() and cost.isdigit() else None
                 async for piece in response.aiter_bytes():
                     yield piece
         except httpx.HTTPError as error:
