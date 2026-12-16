@@ -140,13 +140,14 @@
             "ui/Theme.kt: Paper (light) and Warm night (dark) Material 3 colour schemes from the PRD palette, dynamic colour off, follows the system setting; Lora 600 for display, headline and titleLarge, Work Sans for the rest.",
             "Contrast checked with a WCAG script (scratchpad, not committed): every text/surface pair at least 4.5:1, lowest light primary on cream 4.70; outline and inverse primary at least 3:1.",
             "Added: window background colours per theme (values and values-night), so there is no white flash before the first frame in dark mode.",
-            "Device check on the Pixel 7 Pro: the placeholder shows Lora on cream in light and on espresso in dark (uimode toggled by adb and restored)."
+            "Device check on the Pixel 7 Pro: the placeholder shows Lora on cream in light and on espresso in dark (uimode toggled by adb and restored).",
+            "Committed feat(android): add Paper and Warm night theme."
         ],
-        "commit": null,
+        "commit": "c50c2c1",
         "verify": [
             "device"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-16"
     },
     {
@@ -164,13 +165,19 @@
             "Mutation spec in mutations/TASK-006.json; every mutation killed",
             "Commit the change with a scoped feat(android): add API client and error mapping message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "data/Api.kt: Retrofit ReadoutApi (voices, me, config, createDocument) with kotlinx.serialization DTOs matching the backend; createApi(baseUrl, key) adds X-ElevenLabs-Key through an OkHttp interceptor when key() returns one.",
+            "ApiError sealed class carries the message the app shows; apiError(status, retryAfter) maps 400/422 invalid, 401, 402, 404, 413, 429 with whole-second Retry-After, 502, else Unexpected; Throwable.toApiError() maps HttpException and IOException and rethrows anything else (cancellation, parse bugs).",
+            "Test-first: stubbed both mappers, 5 ApiErrorTest tests failed on assertions, then implemented; all pass.",
+            "Mutation spec mutations/TASK-006.json: 10 mutations, all KILLED.",
+            "Interceptor and request shape left to the repository tests in TASK-009, as planned."
+        ],
         "commit": null,
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-16"
     },
     {

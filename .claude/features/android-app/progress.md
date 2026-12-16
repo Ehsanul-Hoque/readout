@@ -32,3 +32,10 @@
 - Device: Pixel 7 Pro, light and dark (night mode toggled with `adb shell cmd uimode night` and put back). Screenshots looked right: Lora on cream, warm off-white on espresso.
 - Files modified: `ui/Theme.kt` (new), `MainActivity.kt`, `res/values/themes.xml`, `res/values-night/themes.xml` (new), `res/font/` (4 files), `android/licenses/` (2 files).
 - Notes for next developer: the `.gitignore` gained `.kotlin/` (the maintainer's edit); it goes in with this commit.
+
+## [2026-12-17 01:45] TASK-006: API client and error mapping
+- What changed: `data/Api.kt` holds the whole backend client: the Retrofit `ReadoutApi` interface, its DTOs (field names mapped with `@SerialName` to the backend's snake_case; unknown fields ignored), `createApi(baseUrl, key)` with an OkHttp interceptor that adds `X-ElevenLabs-Key` only when `key()` returns one, and `ApiError`.
+- `ApiError` is a sealed class whose cases carry the message the app shows, so the screens and playback share one set of wording. `apiError(status, retryAfter)` is also what playback will use for chunk responses. `Retry-After` is read as whole seconds (what the backend sends); an HTTP-date reads as unknown. `toApiError()` maps Retrofit's `HttpException` and `IOException` (unreachable) and rethrows anything else, so a cancellation propagates and a parsing bug surfaces instead of being shown as a vague error.
+- Tests: `ApiErrorTest`, 5 tests (status table, Retry-After present and unusable, Retrofit failure with its header, IOException). RED against stubs on assertions, then GREEN. Mutations: 10/10 KILLED (`mutations/TASK-006.json`).
+- Files modified: `data/Api.kt` (new), `ApiErrorTest.kt` (new), `app/build.gradle.kts` (Retrofit, converter, OkHttp, serialization JSON).
+- Notes for next developer: the key interceptor needs a synchronous `() -> String?`; the key vault (TASK-007) should keep the decrypted key in memory for it. The request shape (path, body with `install_id`, the key header) is tested through the repository in TASK-009.
