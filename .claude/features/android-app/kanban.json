@@ -53,14 +53,15 @@
             "Minimal ReadoutApp and MainActivity placeholder screen; Spotless with ktlint 1.8.0 and the Compose ktlint rules 0.6.8; .editorconfig.",
             "Smoke test: debug BASE_URL is the local backend. testDebugUnitTest lintDebug spotlessCheck assembleDebug pass; lint has 10 warnings, all expected (newer versions than the pinned cached ones, targetSdk 36 by PRD, missing icon until TASK-023).",
             "Device install pending: no device or emulator attached yet.",
-            "Device check: installed the debug build on the Pixel 7 Pro (Android 17, wireless adb); the Readout placeholder screen opens."
+            "Device check: installed the debug build on the Pixel 7 Pro (Android 17, wireless adb); the Readout placeholder screen opens.",
+            "Committed build(android): scaffold the Readout app project (fonts and licences held back for TASK-005)."
         ],
-        "commit": null,
+        "commit": "1762cba",
         "verify": [
             "host-test",
             "device"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-16"
     },
     {
@@ -78,12 +79,18 @@
             "Add a short README for android-app mutations, matching the backend one",
             "Commit the change with a scoped chore(tooling): add Kotlin mutation script message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Wrote .claude/scripts/mutate-android.py from DarkChamber's script: runs ./gradlew :app:testDebugUnitTest --tests <patterns> from android/, reads android/app/build/test-results/testDebugUnitTest, clears it before each run; on timeout kills the client's process group and the Gradle Test Executor.",
+            "Dropped DarkChamber's module/task/gate/command modes (one module, no gates here); ported follow-drift and --update from mutate-python.py.",
+            "Proved it with mutations/TASK-003.json on the smoke test: base URL change KILLED, unrelated text change SURVIVED (exit 1 by design), type error COMPILE; every file restored byte for byte.",
+            "Proved drift on a copied spec with a wrong line: moved 20 -> 26 and --update wrote it back.",
+            "Added mutations/README.md for android-app."
+        ],
         "commit": null,
         "verify": [
             "host-test"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-16"
     },
     {
