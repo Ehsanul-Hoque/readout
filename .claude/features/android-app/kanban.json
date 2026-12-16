@@ -432,14 +432,15 @@
         "actual_steps": [
             "Re-applied the reviewer's wording edits set aside in FIX-002: RateLimited's message on one line (same text both ways); the Credits comment no longer calls the typed estimate an upper bound and says why it can differ from the manifest.",
             "Renamed deletingADocumentRemovesItAndItsChunks to deletingADocumentRemovesItFromTheLibrary (the reviewer's name; what it checks). BuildConfigTest gains a comment: it stays as the mutation script's proof fixture.",
-            "Re-anchored the specs whose lines moved (TASK-006, TASK-010, FIX-003) with --update and checked placement with --dry-run; all specs still KILLED (TASK-003 as designed: KILLED, SURVIVED, COMPILE)."
+            "Re-anchored the specs whose lines moved (TASK-006, TASK-010, FIX-003) with --update and checked placement with --dry-run; all specs still KILLED (TASK-003 as designed: KILLED, SURVIVED, COMPILE).",
+            "Committed style(android): tidy wording from the foundation review."
         ],
-        "commit": null,
+        "commit": "245b602",
         "verify": [
             "host-test"
         ],
         "found_in": "REVIEW-001",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-17"
     },
     {
@@ -454,13 +455,16 @@
             "Use it in createDocument; tests still pass",
             "Commit the change with a scoped fix(android): insert a document and its chunks together message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "LibraryDao gains a @Transaction insert(document, chunks) that inserts the document, then its chunks with the new id; createDocument uses it (chunks built with documentId 0, filled in by the DAO).",
+            "No new test: atomicity can't be shown without failing Room mid-insert; the existing create, repost and delete tests pass. Repository specs re-anchored with --update: TASK-009 16/16, FIX-001 1/1, FIX-003 3/3 KILLED."
+        ],
         "commit": null,
         "verify": [
             "host-test"
         ],
         "found_in": "REVIEW-001",
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-17"
     },
     {

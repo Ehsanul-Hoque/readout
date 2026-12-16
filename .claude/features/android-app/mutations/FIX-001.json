@@ -7,7 +7,7 @@
     {
       "name": "hit overwrites a fresh chunk (guard dropped)",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Db.kt",
-      "line": 110,
+      "line": 121,
       "old": " AND status != 'FRESH'",
       "new": ""
     }

@@ -92,6 +92,17 @@ interface LibraryDao {
     @Insert
     suspend fun insert(chunks: List<Chunk>)
 
+    /** Inserts a new document and its chunks in one transaction, so a failure can't leave one without the other. */
+    @Transaction
+    suspend fun insert(
+        document: Document,
+        chunks: List<Chunk>,
+    ): Long {
+        val id = insert(document)
+        insert(chunks.map { it.copy(documentId = id) })
+        return id
+    }
+
     @Query("UPDATE documents SET resumeIndex = :index, resumePositionMs = :positionMs WHERE id = :id")
     suspend fun saveResume(
         id: Long,

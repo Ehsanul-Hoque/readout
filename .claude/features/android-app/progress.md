@@ -100,3 +100,8 @@
 - REVIEW-001 P3s #5, #6, #8 and the decision on #7. `ApiError.RateLimited` builds its message in one line (ktlint had folded the old `if` over nine lines); the text is unchanged. The `Credits.kt` comment no longer says the typed-text estimate is an upper bound: it counts typed characters, while the manifest counts spoken ones, which text preparation can lengthen. The delete test is renamed to what it checks. `BuildConfigTest` stays, with a comment saying it is the mutation script's proof fixture.
 - Mutation specs re-anchored after the line moves (`--update`, then `--dry-run` to check each target): TASK-006 10/10, TASK-010 6/6, FIX-003 3/3 KILLED. `--update` also rewrote TASK-003.json's layout (no content change).
 - Files modified: `data/Api.kt`, `data/Credits.kt`, `RepositoryTest.kt`, `BuildConfigTest.kt`, mutation specs.
+
+## [2026-12-17 05:05] FIX-006: a new document and its chunks in one transaction
+- REVIEW-001 P3 #4: `createDocument` inserted the document, then its chunks, in two separate writes; a failure between them would leave a document with no chunks in the Library. `LibraryDao.insert(document, chunks)` is now one `@Transaction` that inserts both and returns the id; the repository builds the chunks with document id 0 and the DAO fills in the real one.
+- No new test (making Room fail between the two inserts would need a fake that the minimal-tests rule doesn't justify); existing tests pass and the repository specs, re-anchored, are still all KILLED.
+- Files modified: `data/Db.kt`, `data/Repository.kt`, mutation specs.

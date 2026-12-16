@@ -24,21 +24,19 @@ class Repository(
                 .firstOrNull { it.isNotEmpty() }
                 .orEmpty()
                 .take(TITLE_LENGTH)
-        val id =
-            dao.insert(
-                Document(
-                    title = title,
-                    text = text,
-                    voiceId = voiceId,
-                    variant = manifest.variant,
-                    prepVersion = manifest.prepVersion,
-                    modelId = manifest.modelId,
-                    estimatedCredits = manifest.estimatedCredits,
-                    createdAt = now(),
-                ),
-            )
-        dao.insert(manifest.chunks.map { it.toChunk(id) })
-        return id
+        return dao.insert(
+            Document(
+                title = title,
+                text = text,
+                voiceId = voiceId,
+                variant = manifest.variant,
+                prepVersion = manifest.prepVersion,
+                modelId = manifest.modelId,
+                estimatedCredits = manifest.estimatedCredits,
+                createdAt = now(),
+            ),
+            manifest.chunks.map { it.toChunk(documentId = 0) },
+        )
     }
 
     /**
@@ -94,6 +92,7 @@ class Repository(
         )
     }
 
+    // documentId 0 for a new document: LibraryDao.insert(document, chunks) fills in the real id.
     private fun ManifestChunkDto.toChunk(documentId: Long) =
         Chunk(
             documentId = documentId,

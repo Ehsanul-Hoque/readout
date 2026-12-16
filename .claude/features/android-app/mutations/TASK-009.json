@@ -14,7 +14,7 @@
     {
       "name": "install id not sent on repost",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Repository.kt",
-      "line": 76,
+      "line": 74,
       "old": "doc.voiceId, installId())",
       "new": "doc.voiceId, \"\")"
     },
@@ -28,77 +28,77 @@
     {
       "name": "estimate not stored",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Repository.kt",
-      "line": 36,
+      "line": 35,
       "old": "estimatedCredits = manifest.estimatedCredits",
       "new": "estimatedCredits = 0"
     },
     {
       "name": "manifest cached flag ignored",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Repository.kt",
-      "line": 105,
+      "line": 104,
       "old": "if (cached) ChunkStatus.CACHED",
       "new": "if (false) ChunkStatus.CACHED"
     },
     {
       "name": "hit not recorded",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Repository.kt",
-      "line": 54,
+      "line": 52,
       "old": "\"hit\" ->",
       "new": "\"HIT\" ->"
     },
     {
       "name": "miss credits dropped",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Repository.kt",
-      "line": 55,
+      "line": 53,
       "old": "credits?.toIntOrNull() ?: 0",
       "new": "0"
     },
     {
       "name": "miss recorded as cached",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Db.kt",
-      "line": 103,
+      "line": 114,
       "old": "SET status = 'FRESH'",
       "new": "SET status = 'CACHED'"
     },
     {
       "name": "resume not saved",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Repository.kt",
-      "line": 63,
+      "line": 61,
       "old": "= dao.saveResume(documentId, index, positionMs)",
       "new": "= Unit"
     },
     {
       "name": "delete does nothing",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Repository.kt",
-      "line": 65,
+      "line": 63,
       "old": "= dao.delete(documentId)",
       "new": "= Unit"
     },
     {
       "name": "repost forgets known chunks (credits)",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Repository.kt",
-      "line": 81,
+      "line": 79,
       "old": "known[chunk.hash]?.let { chunk.copy(credits = it.credits) } ?: chunk",
       "new": "chunk"
     },
     {
       "name": "resume never clamped",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Repository.kt",
-      "line": 83,
+      "line": 81,
       "old": "doc.resumeIndex < chunks.size",
       "new": "true"
     },
     {
       "name": "clamp keeps the old position",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Repository.kt",
-      "line": 91,
+      "line": 89,
       "old": "doc.resumePositionMs else 0",
       "new": "doc.resumePositionMs else doc.resumePositionMs"
     },
     {
       "name": "clamp goes to the start",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Repository.kt",
-      "line": 90,
+      "line": 88,
       "old": "(chunks.size - 1).coerceAtLeast(0)",
       "new": "0"
     },
