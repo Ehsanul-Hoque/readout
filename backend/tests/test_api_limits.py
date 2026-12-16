@@ -69,3 +69,12 @@ async def test_hits_are_never_limited(build_app: BuildApp) -> None:
     replays = [(await client.get(first["url"])).status_code for _ in range(5)]
 
     assert replays == [200] * 5
+
+
+async def test_requests_without_a_key_do_not_use_up_the_budget(build_app: BuildApp) -> None:
+    _, client = build_app(documents_per_minute=1)
+    for _ in range(3):
+        keyless = await client.post("/v1/documents", json={"text": "Hi.", "voice_id": BRIAN})
+        assert keyless.status_code == 401
+
+    assert (await post(client, "Hello there.")).status_code == 200

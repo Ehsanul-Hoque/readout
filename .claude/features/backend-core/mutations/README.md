@@ -49,6 +49,7 @@ python3 -I .claude/scripts/mutate.py .claude/features/backend-core/mutations/TAS
 | TASK-027 error-response doc | — | — | Docs only. |
 | TASK-026 A/B flag | `TASK-026.json` | 8 | Includes the planned "variant left out of prep_version" mutation. |
 | FIX-014 cost header digits | `FIX-014.json` | 1 | From REVIEW-004 (the reviewer's fix). |
+| FIX-015 keyless budget test | `FIX-015.json` | 1 | From REVIEW-004 (the reviewer's test). A two-edit mutation that checks the budget before the key. |
 
 Last full run: 2026-12-14, all 64 killed, against the code after REVIEW-001's fixes.
 

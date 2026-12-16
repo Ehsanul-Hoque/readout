@@ -1336,13 +1336,13 @@
             "Checked by me: without isascii the new '²' case raises ValueError; with it the suite passes",
             "Mutation-checked: dropping isascii is killed (mutations/FIX-014.json); re-anchored the client specs, all killed"
         ],
-        "commit": null,
+        "commit": "1839d94",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
         "found_in": "REVIEW-004",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-16"
     },
     {
@@ -1356,14 +1356,17 @@
             "Add the test; confirm it fails when the budget is checked before the key",
             "Commit the change with a scoped test(api): keyless posts spend no document budget message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Re-applied the reviewer's keyless-budget test on its own; it passes",
+            "Confirmed it fails when the budget is checked before the key, now kept as a two-edit mutation (mutations/FIX-015.json): killed"
+        ],
         "commit": null,
         "verify": [
             "host-test",
             "mutation-checked"
         ],
         "found_in": "REVIEW-004",
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-16"
     },
     {

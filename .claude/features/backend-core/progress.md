@@ -567,3 +567,8 @@
   - `character-cost` must satisfy `isascii()` as well as `isdigit()`. Otherwise a header such as `"²"` (Latin-1 `\xb2`) reached `int()` and the chunk request became a 500.
   - Test: a new `b"\xb2"` case in `test_speech_carries_the_credits_elevenlabs_charged`. I confirmed it raises `ValueError` without the fix.
   - Mutation spec `FIX-014.json`: 1 of 1 killed. The reviewer had re-anchored FIX-010's three cost mutations by hand; all eight are still killed, and the client specs were re-anchored.
+
+## [2026-12-16 20:45] FIX-015: test that keyless posts spend no document budget
+- The reviewer's test (REVIEW-004), re-applied on its own: with a budget of 1, three keyless POSTs get 401, and a keyed POST still gets 200.
+- It guards the order that TASK-022 chose (`documents_budget` depends on `required_key`), which had no test of its own.
+- Mutation spec `FIX-015.json`: one two-edit mutation (the budget no longer depends on the key, and the route checks the key after it) is killed. Test-only change.
