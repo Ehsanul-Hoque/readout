@@ -264,14 +264,15 @@
             "repost: POST again with install_id; unchanged hashes keep status and credits; the document row takes the new variant, prep version and estimate; a resume point past the end moves to the last chunk at 0 ms. Added LibraryDao.update and a @Transaction replace(document, chunks).",
             "Test-first: 5 RepositoryTest tests on an in-memory Room database (Robolectric) and MockWebServer; 4 RED against stubs (no request sent), the delete test passed against the stub (empty library) and the 'delete does nothing' mutation breaks it; then GREEN.",
             "Fixed while building: one command wrote the test under the repository root instead of android/; moved it and removed the stray folder. takeRequest() waits forever when no request comes, so the tests use takeRequest(5 s).",
-            "Mutation spec mutations/TASK-009.json: 16 mutations (14 in the repository, 2 in TASK-006's key interceptor), all KILLED."
+            "Mutation spec mutations/TASK-009.json: 16 mutations (14 in the repository, 2 in TASK-006's key interceptor), all KILLED.",
+            "Committed feat(android): add documents repository."
         ],
-        "commit": null,
+        "commit": "b0f04fa",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-16"
     },
     {
@@ -287,14 +288,42 @@
             "Mutation spec in mutations/TASK-010.json; every mutation killed",
             "Commit the change with a scoped feat(android): add credit estimate and consent rules message"
         ],
+        "actual_steps": [
+            "data/Credits.kt: estimateCredits(text) = trimmed length; DocumentWithChunks.uncachedCredits (chars of NOT_FETCHED chunks), spentCredits (credits of FRESH chunks), consentForPlayAll() returning Consent(chunks, credits) or null when every chunk is free; Chunk.statusLine text (untested UI copy).",
+            "Test-first: 5 CreditsTest tests, 4 RED against stubs; the 'no confirmation when everything is free' case passed against the null stub, and the 'consent asked even when everything is free' mutation breaks it; then GREEN.",
+            "Mutation spec mutations/TASK-010.json: 6 KILLED. Dropped one equivalent mutation (spent including cached chunks: a cached chunk always has 0 credits), noted in the spec.",
+            "Added FIX-001 (found here): a cache hit on a FRESH chunk reset it to CACHED at 0 credits, so replaying a chunk erased what it cost from 'spent'. Its own item and commit; REVIEW-001 now depends on it."
+        ],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "status": "to-be-tested",
+        "created": "2026-12-16"
+    },
+    {
+        "id": "FIX-001",
+        "category": "fix",
+        "priority": 10,
+        "cycle": "foundation",
+        "depends_on": "TASK-009",
+        "description": "Keep a fresh chunk's credits when it is replayed: a later cache hit must not reset it to cached at 0 credits.",
+        "steps": [
+            "Add a repository test: a chunk recorded as a miss with credits, then as a hit, stays fresh with its credits",
+            "Make recordChunkResult's hit update only chunks that are not FRESH",
+            "Mutation-check: drop the guard and confirm the new test fails",
+            "Commit the change with a scoped fix(android): keep a fresh chunk's credits on replay message"
+        ],
         "actual_steps": [],
         "commit": null,
         "verify": [
             "host-test",
             "mutation-checked"
         ],
+        "found_in": "TASK-010",
         "status": "todo",
-        "created": "2026-12-16"
+        "created": "2026-12-17"
     },
     {
         "id": "REVIEW-001",
@@ -305,7 +334,8 @@
             "TASK-004",
             "TASK-005",
             "TASK-009",
-            "TASK-010"
+            "TASK-010",
+            "FIX-001"
         ],
         "description": "Review cycle foundation with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
         "steps": [
