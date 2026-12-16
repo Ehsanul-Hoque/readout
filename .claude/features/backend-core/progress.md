@@ -583,3 +583,9 @@
 - Fix: `SlidingWindow` remembers `_last_sweep` (starting at −∞), and sweeps only when it's above the threshold and a whole window has passed since the last sweep. Memory is still bounded: an idle name lasts at most two windows.
 - Test: `test_many_names_are_swept_at_most_once_per_window` wraps `_sweep` to count calls. That looks inside the limiter, as the existing sweep test does, because the sweep's only effects are memory and time. With 100 names it now sweeps once, again 60 s later, and not at 59 s. RED first: one sweep per request. 265 tests pass.
 - Mutation spec `FIX-017.json`: 2 of 2 killed (sweep on every request; sweep only once ever). TASK-022's spec is still killed.
+
+## [2026-12-16 21:35] FIX-018: documents_budget is an async dependency
+- Why (REVIEW-004, P3): FastAPI runs a plain `def` dependency in a worker thread. The document limiter was then used from threads while the miss limiter ran on the event loop, so `SlidingWindow` would only be safe with a lock. The reviewer couldn't make a race happen, so this is hardening, not a fixed bug.
+- Fix: `async def documents_budget`, so every limiter call runs on the event loop and needs no lock. The comment says why.
+- Tests: no new test, because which thread runs the dependency isn't observable through the API. The existing limit tests (TASK-022, FIX-015) all pass, 265 in total.
+- Re-anchoring: FIX-015's two-edit mutation now anchors on the signature's second line. TASK-016's "key not required" still targets line 93, and TASK-021's `/me` except is on 171. All the `main.py` specs are killed.

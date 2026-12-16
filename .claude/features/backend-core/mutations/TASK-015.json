@@ -27,21 +27,21 @@
     {
       "name": "client not closed on shutdown",
       "file": "backend/app/main.py",
-      "line": 102,
+      "line": 105,
       "old": "await eleven.aclose()",
       "new": "pass"
     },
     {
       "name": "health reports something else",
       "file": "backend/app/main.py",
-      "line": 112,
+      "line": 115,
       "old": "{\"status\": \"ok\"}",
       "new": "{\"status\": \"up\"}"
     },
     {
       "name": "a voice missing from the list",
       "file": "backend/app/main.py",
-      "line": 116,
+      "line": 119,
       "old": "return VOICES",
       "new": "return VOICES[:3]"
     },

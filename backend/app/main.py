@@ -89,8 +89,11 @@ def create_app(
     chunks = ChunkService(store, eleven, SlidingWindow(settings.misses_per_minute))
     documents_per_ip = SlidingWindow(settings.documents_per_minute)
 
-    def documents_budget(request: Request, _key: Annotated[str, Depends(required_key)]) -> None:
-        # After the key check, so requests without a key don't use up anyone's budget.
+    async def documents_budget(
+        request: Request, _key: Annotated[str, Depends(required_key)]
+    ) -> None:
+        # After the key check, so requests without a key don't use up anyone's budget. Async, so
+        # FastAPI runs it on the event loop with the rest of the limiter's users, not in a thread.
         wait = documents_per_ip.take(request.client.host if request.client else "unknown")
         if wait is not None:
             raise _too_many(wait)

@@ -21,14 +21,14 @@
     {
       "name": "document budget per key, not per IP",
       "file": "backend/app/main.py",
-      "line": 94,
+      "line": 97,
       "old": "documents_per_ip.take(request.client.host if request.client else \"unknown\")",
       "new": "documents_per_ip.take(_key)"
     },
     {
       "name": "documents never limited",
       "file": "backend/app/main.py",
-      "line": 96,
+      "line": 99,
       "old": "raise _too_many(wait)",
       "new": "pass"
     },

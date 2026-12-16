@@ -1411,13 +1411,13 @@
             "Swept only when over the threshold and a window has passed since the last sweep (_last_sweep starts at -inf); 265 passed",
             "Mutation-checked: 2 of 2 killed (mutations/FIX-017.json); TASK-022's spec still killed"
         ],
-        "commit": null,
+        "commit": "3547531",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
         "found_in": "REVIEW-004",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-16"
     },
     {
@@ -1431,13 +1431,17 @@
             "Change def to async def; the existing limit tests must still pass",
             "Commit the change with a scoped fix(api): keep the document limiter on the event loop message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Changed documents_budget to async def, so FastAPI runs it on the event loop like the miss limiter; the comment says why",
+            "Dropped: a new test (the thread a dependency runs on is not observable through the API); the existing limit tests pass (265)",
+            "Re-anchored FIX-015's mutation to the new signature line, and checked TASK-016's and TASK-021's targets; all main.py specs killed"
+        ],
         "commit": null,
         "verify": [
             "host-test"
         ],
         "found_in": "REVIEW-004",
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-16"
     },
     {
