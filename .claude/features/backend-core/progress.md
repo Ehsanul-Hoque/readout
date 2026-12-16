@@ -572,3 +572,8 @@
 - The reviewer's test (REVIEW-004), re-applied on its own: with a budget of 1, three keyless POSTs get 401, and a keyed POST still gets 200.
 - It guards the order that TASK-022 chose (`documents_budget` depends on `required_key`), which had no test of its own.
 - Mutation spec `FIX-015.json`: one two-edit mutation (the budget no longer depends on the key, and the route checks the key after it) is killed. Test-only change.
+
+## [2026-12-16 21:00] FIX-016: test that joiners are never rate-limited
+- The reviewer's test (REVIEW-004), re-applied on its own. With a miss budget of 1 and a slow fake, two simultaneous requests for one chunk with the same key both get 200, and ElevenLabs is called once.
+- It guards TASK-022's choice to apply the miss limit only after the late in-flight lookup. TASK-022's "hits limited too" mutation covered hits but not joiners.
+- Mutation spec `FIX-016.json`: one two-edit mutation (the limiter block moved above the late lookup) is killed. The test passed 3 runs out of 3; the reviewer reported 5 out of 5 failures under the mutation, and so did my own check. Test-only change.

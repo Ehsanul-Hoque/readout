@@ -1,7 +1,9 @@
+import asyncio
+
 import httpx
 from conftest import BuildApp
 
-from app.eleven import FAKE_SPEECH
+from app.eleven import FAKE_SPEECH, FakeElevenLabs
 
 BRIAN = "nPczCjzI2devNBz1zQrb"
 ALICE = {"X-ElevenLabs-Key": "sk_" + "a" * 48}
@@ -78,3 +80,16 @@ async def test_requests_without_a_key_do_not_use_up_the_budget(build_app: BuildA
         assert keyless.status_code == 401
 
     assert (await post(client, "Hello there.")).status_code == 200
+
+
+async def test_joining_a_running_generation_is_never_limited(build_app: BuildApp) -> None:
+    fake = FakeElevenLabs(delay=0.01)
+    _, client = build_app(fake, misses_per_minute=1)
+    first, *_ = await three_chunks(client)
+
+    starter, joiner = await asyncio.gather(
+        client.get(first["url"], headers=ALICE), client.get(first["url"], headers=ALICE)
+    )
+
+    assert (starter.status_code, joiner.status_code) == (200, 200)
+    assert fake.calls == 1

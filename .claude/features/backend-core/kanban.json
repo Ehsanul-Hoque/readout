@@ -1360,13 +1360,13 @@
             "Re-applied the reviewer's keyless-budget test on its own; it passes",
             "Confirmed it fails when the budget is checked before the key, now kept as a two-edit mutation (mutations/FIX-015.json): killed"
         ],
-        "commit": null,
+        "commit": "e914a07",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
         "found_in": "REVIEW-004",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-16"
     },
     {
@@ -1380,14 +1380,17 @@
             "Add the test; confirm it fails when the miss limit moves above the late in-flight lookup",
             "Commit the change with a scoped test(chunks): joiners are never rate-limited message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Re-applied the reviewer's joiner test on its own (with the asyncio and FakeElevenLabs imports); it passed 3 of 3 runs",
+            "Kept its target as a two-edit mutation that moves the miss limit above the late in-flight lookup (mutations/FIX-016.json): killed"
+        ],
         "commit": null,
         "verify": [
             "host-test",
             "mutation-checked"
         ],
         "found_in": "REVIEW-004",
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-16"
     },
     {
