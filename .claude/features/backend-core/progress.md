@@ -505,3 +505,9 @@
   - Through Readout: the chunk request answered 402 "The ElevenLabs account is out of credits." and logged `generation failed ... error=OutOfCredits`.
   - The real response is now the `REAL_KEY_QUOTA_EXCEEDED` fixture, as a `401-key-quota-real` row in the mapping table (253 tests pass). TASK-014's "quota_exceeded precaution not recognised" mutation is killed by it too.
 - Summary of live error responses: all three differ from the docs. Wrong key: 400, not 401. Restricted key: 401 `unauthorized`/`missing_permissions`, not 403 `insufficient_permissions`. Key quota: 401 `quota_exceeded`, not 402 `insufficient_credits`. Each carries both `code` and `status`. Rate limits (429) weren't triggered (it would take more than 10 paid concurrent generations); they are mapped by status.
+
+## [2026-12-16 18:10] FIX-013: the 402 message fits both causes
+- Why: the live quota check showed a key can be refused for its own credit limit while the account still has credits (65,591 left). "The ElevenLabs account is out of credits." would have been wrong for that case. The maintainer chose the new wording.
+- What changed: `OutOfCredits` now maps to 402 "Not enough ElevenLabs credits left for this key.", which is true for both the key's limit and the account's balance.
+- Test: `test_out_of_credits_says_so_for_the_key` in `test_api_misses.py`. It was RED on the old wording. 254 tests pass.
+- Mutation spec `FIX-013.json`: 1 of 1 killed (the old wording restored).

@@ -156,3 +156,15 @@ async def test_miss_without_a_reported_cost_counts_the_characters(build_app: Bui
     response = await client.get(chunk["url"], headers=KEY)
 
     assert response.headers["x-readout-credits"] == str(chunk["chars"])
+
+
+async def test_out_of_credits_says_so_for_the_key(build_app: BuildApp) -> None:
+    # The live API refuses a key over its own credit limit even when the account has credits
+    # left (TASK-025), so the message speaks of the key, which covers both cases.
+    _, client = build_app(FakeElevenLabs(fail_after=0, error=OutOfCredits("quota")))
+    _, chunk = await two_chunks(client)
+
+    response = await client.get(chunk["url"], headers=KEY)
+
+    assert response.status_code == 402
+    assert response.json()["detail"] == "Not enough ElevenLabs credits left for this key."

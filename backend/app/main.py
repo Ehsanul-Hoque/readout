@@ -42,7 +42,7 @@ from app.voices import VOICES, Voice
 # Fixed messages: nothing ElevenLabs sends back is passed on to the caller.
 _UPSTREAM_ERRORS: dict[type[ElevenLabsError], tuple[int, str]] = {
     InvalidKey: (401, "ElevenLabs rejected the API key."),
-    OutOfCredits: (402, "The ElevenLabs account is out of credits."),
+    OutOfCredits: (402, "Not enough ElevenLabs credits left for this key."),
     RateLimited: (429, "ElevenLabs is rate-limiting this key; try again shortly."),
 }
 _UPSTREAM_FAILED = (502, "ElevenLabs couldn't complete the request; try again.")

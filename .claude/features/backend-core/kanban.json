@@ -1225,19 +1225,67 @@
             "Re-checked live after the maintainer turned User read off: /v1/me returns valid true with credits null",
             "Added: at the maintainer's request, a live out-of-credits check with the key's limit at 10; the real reply is 401 quota_exceeded (not the documented 402), Readout answered 402, nothing was charged; the response is kept as a fixture (253 passed)"
         ],
-        "commit": null,
+        "commit": "28eab5a",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
         "found_in": "TASK-025",
+        "status": "done",
+        "created": "2026-12-16"
+    },
+    {
+        "id": "FIX-013",
+        "category": "fix",
+        "priority": 42,
+        "cycle": "hardening",
+        "depends_on": "FIX-012",
+        "description": "Reword the 402 message to fit both causes: the key's own credit limit and the account's balance.",
+        "steps": [
+            "Write a test that a key over its quota gets the new 402 message",
+            "Change the message to 'Not enough ElevenLabs credits left for this key.'",
+            "Mutation-check: restore the old wording and confirm the test fails",
+            "Commit the change with a scoped fix(api): word the 402 message for key and account limits message"
+        ],
+        "actual_steps": [
+            "Wrote a test for the 402 message on an out-of-credits miss: RED on the old account-only wording",
+            "Reworded to 'Not enough ElevenLabs credits left for this key.'; 254 passed",
+            "Mutation-checked: restoring the old wording is killed (mutations/FIX-013.json)"
+        ],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "found_in": "maintainer",
         "status": "to-be-tested",
+        "created": "2026-12-16"
+    },
+    {
+        "id": "TASK-027",
+        "category": "task",
+        "priority": 43,
+        "cycle": "hardening",
+        "depends_on": "FIX-013",
+        "description": "Write docs/elevenlabs-error-responses.md: where the live ElevenLabs error responses differ from the documentation, with the recorded bodies and how Readout handles each.",
+        "steps": [
+            "Compare the three recorded live responses with the current Errors reference and the 400/401 help-centre page",
+            "Write the document for ElevenLabs readers: what the docs say, what the API sent, why it matters, suggested fixes, request ids",
+            "Link it from the backend README",
+            "Commit the change with a scoped docs: record ElevenLabs error responses that differ from the docs message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "docs-only"
+        ],
+        "status": "todo",
         "created": "2026-12-16"
     },
     {
         "id": "TASK-026",
         "category": "task",
-        "priority": 42,
+        "priority": 44,
         "cycle": "hardening",
         "depends_on": [
             "TASK-016",
@@ -1263,14 +1311,16 @@
     {
         "id": "REVIEW-004",
         "category": "review",
-        "priority": 43,
+        "priority": 45,
         "cycle": "hardening",
         "depends_on": [
             "TASK-025",
             "TASK-026",
             "FIX-010",
             "FIX-011",
-            "FIX-012"
+            "FIX-012",
+            "FIX-013",
+            "TASK-027"
         ],
         "description": "Review cycle 4 (hardening) with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
         "steps": [

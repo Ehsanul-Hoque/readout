@@ -45,6 +45,7 @@ python3 -I .claude/scripts/mutate.py .claude/features/backend-core/mutations/TAS
 | FIX-010 real cost | `FIX-010.json` | 8 | From TASK-025. Four older mutations were rewritten for the changed code (FIX-007, TASK-018, TASK-019, TASK-023). |
 | FIX-011 400 invalid key | `FIX-011.json` | 1 | From TASK-025; the test uses the real recorded response. |
 | FIX-012 restricted key | `FIX-012.json` | 2 | From TASK-025; the test uses the real recorded response. The first mutation restores the old "code, else status" reading. |
+| FIX-013 402 wording | `FIX-013.json` | 1 | From the maintainer, after the live quota check. |
 
 Last full run: 2026-12-14, all 64 killed, against the code after REVIEW-001's fixes.
 
