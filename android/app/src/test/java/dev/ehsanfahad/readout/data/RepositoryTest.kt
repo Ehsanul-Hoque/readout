@@ -94,6 +94,22 @@ class RepositoryTest {
         }
 
     @Test
+    fun aPastedKeyIsSentTrimmedAndOneThatIsNoValidHeaderIsNotSent() =
+        runTest {
+            val repository = repository()
+            server.enqueue(manifest("aaaa" to false))
+            server.enqueue(manifest("aaaa" to false))
+
+            key = " sk_test_key_0123456789\n"
+            repository.createDocument("Text", "voice-1")
+            key = "sk_test_kéy_0123456789"
+            repository.createDocument("Text", "voice-1")
+
+            assertEquals("sk_test_key_0123456789", server.takeRequest(5, TimeUnit.SECONDS)!!.headers[KEY_HEADER])
+            assertNull(server.takeRequest(5, TimeUnit.SECONDS)!!.headers[KEY_HEADER])
+        }
+
+    @Test
     fun chunkResultsUpdateEveryDocumentHoldingTheChunk() =
         runTest {
             val repository = repository()

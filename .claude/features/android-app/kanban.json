@@ -112,13 +112,14 @@
             "Wrote .github/workflows/android.yml, mirroring backend.yml: pull requests and pushes to main touching android/** or the workflow; read-only permissions; per-ref concurrency; steps for unit tests, lint, Spotless check and assembleDebug from android/.",
             "Amended: JDK 25 (Temurin), not 17, because the committed gradle-daemon-jvm.properties asks for 25; installing it avoids a download per run.",
             "Pending: proven when the cycle's draft PR runs it green.",
-            "Committed ci(android): run tests, lint and build on pull requests; stays to-be-tested until the draft PR's run."
+            "Committed ci(android): run tests, lint and build on pull requests; stays to-be-tested until the draft PR's run.",
+            "Proven on draft PR 5: the android job (test, lint and build) passed in 4m36s; the runner fetched platform 37.2 without an extra step."
         ],
         "commit": "f1db1e5",
         "verify": [
             "host-test"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-16"
     },
     {
@@ -319,15 +320,153 @@
         "actual_steps": [
             "Added RepositoryTest.replayingAFreshChunkKeepsWhatItCost (miss at 253 credits, then a hit): RED with (CACHED, 0).",
             "Replaced LibraryDao.recordChunk with recordFresh(hash, credits) and recordCached(hash), whose UPDATE skips FRESH chunks; the repository calls one per header value. GREEN, all 22 tests pass.",
-            "Mutation spec mutations/FIX-001.json: dropping the status guard is KILLED. Re-pointed TASK-009's 'miss recorded as cached' mutation at the new recordFresh query; TASK-009's spec still 16/16 KILLED."
+            "Mutation spec mutations/FIX-001.json: dropping the status guard is KILLED. Re-pointed TASK-009's 'miss recorded as cached' mutation at the new recordFresh query; TASK-009's spec still 16/16 KILLED.",
+            "Committed fix(android): keep a fresh chunk's credits on replay."
+        ],
+        "commit": "b45a0de",
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "found_in": "TASK-010",
+        "status": "done",
+        "created": "2026-12-17"
+    },
+    {
+        "id": "FIX-002",
+        "category": "fix",
+        "priority": 10,
+        "cycle": "foundation",
+        "depends_on": "TASK-006",
+        "description": "Send the stored key trimmed, and not at all when it holds characters a header can't carry, so OkHttp can't crash with the key in its message.",
+        "steps": [
+            "Keep the reviewer's interceptor change and its RepositoryTest case",
+            "Mutation-check: the untrimmed key and the unchecked key are each killed",
+            "Commit the change with a scoped fix(android): send only a valid, trimmed key header message"
+        ],
+        "actual_steps": [
+            "Kept the reviewer's interceptor change (key trimmed; not sent unless every character is printable ASCII) and its RepositoryTest case; set aside its unrelated wording edits for FIX-005.",
+            "Verified the bug myself: with the original interceptor the new test fails with 'IllegalArgumentException: Unexpected char 0x0a at 23 in X-ElevenLabs-Key value: <the key>'.",
+            "Mutation spec mutations/FIX-002.json: no trim and no character check both KILLED; TASK-009's spec re-anchored with --update (interceptor moved one line), still 16/16."
         ],
         "commit": null,
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "found_in": "TASK-010",
+        "found_in": "REVIEW-001",
         "status": "to-be-tested",
+        "created": "2026-12-17"
+    },
+    {
+        "id": "FIX-003",
+        "category": "fix",
+        "priority": 10,
+        "cycle": "foundation",
+        "depends_on": [
+            "TASK-009",
+            "TASK-010"
+        ],
+        "description": "After a re-post, take each chunk's status from the new manifest and keep its recorded credits; spent becomes the sum of credits over all chunks.",
+        "steps": [
+            "Update the repost test: a known chunk the server no longer has becomes not fetched but keeps its credits",
+            "Change repost and spentCredits; update the PRD sentence",
+            "Mutation-check",
+            "Commit the change with a scoped fix(android): trust the server's cache flag after a re-post message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "found_in": "REVIEW-001",
+        "status": "todo",
+        "created": "2026-12-17"
+    },
+    {
+        "id": "FIX-004",
+        "category": "fix",
+        "priority": 10,
+        "cycle": "foundation",
+        "depends_on": "TASK-005",
+        "description": "Darken the light theme's amber to #A34A07 so it passes 4.5:1 on every Material 3 surface.",
+        "steps": [
+            "Change primary in the Paper scheme and the contrast note",
+            "Commit the change with a scoped fix(android): darken amber for contrast on containers message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "device"
+        ],
+        "found_in": "REVIEW-001",
+        "status": "todo",
+        "created": "2026-12-17"
+    },
+    {
+        "id": "FIX-005",
+        "category": "fix",
+        "priority": 10,
+        "cycle": "foundation",
+        "depends_on": [
+            "TASK-003",
+            "TASK-010"
+        ],
+        "description": "Wording only: one-line RateLimited message, the typed-estimate comment, the delete test's name, and a note on why BuildConfigTest stays.",
+        "steps": [
+            "Keep the reviewer's RateLimited and Credits comment edits",
+            "Rename the delete test; comment BuildConfigTest as the mutation script's proof fixture",
+            "Commit the change with a scoped style(android): tidy wording from the foundation review message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test"
+        ],
+        "found_in": "REVIEW-001",
+        "status": "todo",
+        "created": "2026-12-17"
+    },
+    {
+        "id": "FIX-006",
+        "category": "fix",
+        "priority": 10,
+        "cycle": "foundation",
+        "depends_on": "TASK-009",
+        "description": "Insert a new document and its chunks in one transaction, so a failure can't leave a document without chunks.",
+        "steps": [
+            "Add a @Transaction DAO method inserting both",
+            "Use it in createDocument; tests still pass",
+            "Commit the change with a scoped fix(android): insert a document and its chunks together message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test"
+        ],
+        "found_in": "REVIEW-001",
+        "status": "todo",
+        "created": "2026-12-17"
+    },
+    {
+        "id": "FIX-007",
+        "category": "fix",
+        "priority": 10,
+        "cycle": "foundation",
+        "depends_on": "TASK-007",
+        "description": "Decrypt the stored key off the main thread (flowOn IO in Settings).",
+        "steps": [
+            "Add flowOn(Dispatchers.IO) before stateIn",
+            "Commit the change with a scoped fix(android): decrypt the key off the main thread message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test"
+        ],
+        "found_in": "REVIEW-001",
+        "status": "todo",
         "created": "2026-12-17"
     },
     {
@@ -340,7 +479,13 @@
             "TASK-005",
             "TASK-009",
             "TASK-010",
-            "FIX-001"
+            "FIX-001",
+            "FIX-002",
+            "FIX-003",
+            "FIX-004",
+            "FIX-005",
+            "FIX-006",
+            "FIX-007"
         ],
         "description": "Review cycle foundation with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
         "steps": [

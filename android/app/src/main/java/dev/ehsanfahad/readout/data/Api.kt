@@ -82,7 +82,8 @@ data class ManifestChunkDto(
 
 /**
  * Builds the API client. [key] is read on every request; when it returns a key, the request carries
- * it in `X-ElevenLabs-Key` (the server uses it to call ElevenLabs and never stores it).
+ * it, trimmed, in `X-ElevenLabs-Key` (the server uses it to call ElevenLabs and never stores it).
+ * A key with characters a header can't hold is not sent: OkHttp would throw with the key in the message.
  */
 fun createApi(
     baseUrl: String,
@@ -93,7 +94,7 @@ fun createApi(
             .Builder()
             .addInterceptor { chain ->
                 val request = chain.request()
-                val apiKey = key()
+                val apiKey = key()?.trim()?.takeIf { it.isNotEmpty() && it.all { c -> c in ' '..'~' } }
                 chain.proceed(
                     if (apiKey == null) request else request.newBuilder().header(KEY_HEADER, apiKey).build(),
                 )

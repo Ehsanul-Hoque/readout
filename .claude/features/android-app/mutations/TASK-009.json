@@ -105,14 +105,14 @@
     {
       "name": "key header never added",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Api.kt",
-      "line": 98,
+      "line": 99,
       "old": "if (apiKey == null) request else request.newBuilder().header(KEY_HEADER, apiKey).build()",
       "new": "request"
     },
     {
       "name": "empty key header sent when no key is stored",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Api.kt",
-      "line": 98,
+      "line": 99,
       "old": "if (apiKey == null) request else request.newBuilder().header(KEY_HEADER, apiKey).build()",
       "new": "request.newBuilder().header(KEY_HEADER, apiKey ?: \"\").build()"
     }

@@ -1,0 +1,22 @@
+{
+  "tests": [
+    "*RepositoryTest"
+  ],
+  "timeout": 400,
+  "mutations": [
+    {
+      "name": "key not trimmed",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Api.kt",
+      "line": 97,
+      "old": "key()?.trim()?.takeIf",
+      "new": "key()?.takeIf"
+    },
+    {
+      "name": "header-unsafe characters not filtered",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Api.kt",
+      "line": 97,
+      "old": "it.isNotEmpty() && it.all { c -> c in ' '..'~' }",
+      "new": "it.isNotEmpty()"
+    }
+  ]
+}
