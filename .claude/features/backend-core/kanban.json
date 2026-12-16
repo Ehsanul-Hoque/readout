@@ -1082,12 +1082,12 @@
             "Mutation-checked: 7 of 7 killed, including the planned raw-key-in-error-path mutation; rewrote TASK-022's hash mutations; re-pointed TASK-019 and TASK-021 mutations that drifted onto duplicate lines",
             "Served with uvicorn: first-byte and stored lines printed with a fingerprint; raw key 0 times in the log"
         ],
-        "commit": null,
+        "commit": "e2c6f5b",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-13"
     },
     {
@@ -1106,12 +1106,16 @@
             "Follow the README from a clean clone of the branch to confirm every command works",
             "Commit the change with a scoped docs(backend): add run, test and API guide message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Wrote backend/README.md: run locally, tests and mutation specs, real API switch (with credits and hosted-key warnings), API table and behaviour, configuration, draft privacy note, code map",
+            "Amended: the privacy note says the 90-day expiry is the hosted storage's (hosting feature) and that a local cache persists, instead of the design doc's single sentence, which would overclaim locally",
+            "Followed every README command from a fresh clone of the branch: uv sync, pytest 242 passed, ruff, uvicorn with voices, POST, miss then hit, /docs, /me; fixed the mutation command's working directory (repository root)"
+        ],
         "commit": null,
         "verify": [
             "docs-only"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-13"
     },
     {

@@ -40,6 +40,7 @@ python3 -I .claude/scripts/mutate.py .claude/features/backend-core/mutations/TAS
 | TASK-021 /v1/me | `TASK-021.json` | 4 | TASK-018's "upstream message passed on" was re-pointed at the shared `_upstream_error` helper. |
 | TASK-022 rate limits | `TASK-022.json` | 11 | Includes the planned "miss budget not per key" mutation, written as one budget shared by every key, since the service never sees the IP. |
 | TASK-023 logging | `TASK-023.json` | 7 | Includes the planned "raw key logged when a generation fails" mutation. |
+| TASK-024 backend README | — | — | Docs only: checked by following every command from a fresh clone. |
 
 Last full run: 2026-12-14, all 64 killed, against the code after REVIEW-001's fixes.
 

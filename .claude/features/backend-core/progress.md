@@ -432,3 +432,20 @@
 - Mutation results: TASK-023 7 of 7 killed. TASK-022's two hash-based mutations were rewritten for `key_fingerprint`.
 - Re-anchoring after this change: two mutations drifted onto duplicate lines and were re-pointed. They were TASK-021's `/me` except, again, and TASK-019's "empty stream accepted", now that `if not generation.pieces:` occurs twice. The README's duplicate-lines note lists both. All specs are killed.
 - Checked by hand under uvicorn: a miss printed `INFO: readout.chunks first byte chunk=cf5bfd290323d06c key=4cfafaec queued_ms=0 ttfb_ms=0` and `stored ... bytes=16718`, and the raw key appeared 0 times in the whole log.
+
+## [2026-12-16 14:00] TASK-024: backend README
+- What changed: new `backend/README.md`, with these sections:
+  - what the service does;
+  - running it locally (`cp .env.example .env`, `uv sync`, `uv run uvicorn app.main:app --reload`, then curl examples for voices, a document, a miss and a hit);
+  - the tests and lint, plus how to run a mutation spec;
+  - switching to the real API (credits warning, `ELEVENLABS_FAKE=0`, the header or the local-only `ELEVENLABS_KEY`, never on a hosted server);
+  - an API table with keys and status codes, plus the manifest, chunk and rate-limit behaviour;
+  - a configuration table;
+  - a draft privacy note;
+  - a code map.
+- Privacy wording: it follows the design doc's in-app copy. The key sentence matches what the code does: never saved or logged, only an 8-character fingerprint. The cache sentence says the 90-day expiry belongs to the hosted storage, set up with the hosting feature, and that a local server keeps its cache until the folder is deleted. The design doc's single sentence would have overclaimed for a local run.
+- Checked by following every command from a fresh clone of `backend-core/hardening` (with the new README copied in):
+  - `uv sync`; pytest (242 passed); ruff check and format;
+  - uvicorn: `/v1/voices`, the README's POST (84 credits estimated, "Version two point one shipped in twenty twenty-four"), a miss then a hit with identical bytes, `/docs` 200, and `/v1/me`.
+  - The mutation command runs from the repository root, which the README now says.
+- Not in this README yet, deliberately: the architecture diagram, measured TTFA, the A/B metric and the APK install. Those belong to the top-level README in the release feature.
