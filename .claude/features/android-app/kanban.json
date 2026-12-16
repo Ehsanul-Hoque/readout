@@ -17,13 +17,14 @@
             "Created branch android-app/foundation from main (main was 3 commits ahead of origin, not yet pushed).",
             "Renamed .claude/scripts/mutate.py to mutate-python.py with git mv; updated its usage line.",
             "Updated live references: feature command, tdd skill (now names both scripts: mutate-python.py for backend/, mutate-android.py for android/), backend/README.md, backend-core mutations README; backend-core history left unchanged.",
-            "Dry-ran the backend-core TASK-019 spec with mutate-python.py: 10 mutations placed, nothing written."
+            "Dry-ran the backend-core TASK-019 spec with mutate-python.py: 10 mutations placed, nothing written.",
+            "Committed chore(tooling): rename backend mutation script to mutate-python.py."
         ],
-        "commit": null,
+        "commit": "682d0fa",
         "verify": [
             "host-test"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-16"
     },
     {
@@ -44,13 +45,22 @@
             "Ask the maintainer to download Lora (600) and Work Sans (400, 500, 600) from Google Fonts for TASK-005",
             "Commit the change with a scoped build(android): scaffold the Readout app project message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Checked Maven for newest stable versions (2026-12-17): Compose BOM 2026.12.00, Navigation 2.10.2, Room 2.8.5, KSP 2.3.15, DataStore 1.3.0, Retrofit 3.0.0, OkHttp 5.5.1; the rest reuse the cached DarkChamber versions.",
+            "Created android/ with the Gradle 9.7.1 wrapper (copied from DarkChamber), version catalog, settings, root and :app builds; AGP 9 built-in Kotlin works with KSP 2.3.15 (no Kotlin Android plugin).",
+            "Amended: compileSdk is 37.2 (release(37) minorApiLevel 2), not plain 37 - Compose 1.13.1 from the BOM needs the 37.1 platform or later.",
+            "BuildConfig.BASE_URL: debug http://localhost:8000, release from the readout.releaseBaseUrl Gradle property (placeholder https://readout.invalid); debug-only network security config allows cleartext for localhost only.",
+            "Minimal ReadoutApp and MainActivity placeholder screen; Spotless with ktlint 1.8.0 and the Compose ktlint rules 0.6.8; .editorconfig.",
+            "Smoke test: debug BASE_URL is the local backend. testDebugUnitTest lintDebug spotlessCheck assembleDebug pass; lint has 10 warnings, all expected (newer versions than the pinned cached ones, targetSdk 36 by PRD, missing icon until TASK-023).",
+            "Device install pending: no device or emulator attached yet.",
+            "Device check: installed the debug build on the Pixel 7 Pro (Android 17, wireless adb); the Readout placeholder screen opens."
+        ],
         "commit": null,
         "verify": [
             "host-test",
             "device"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-16"
     },
     {
