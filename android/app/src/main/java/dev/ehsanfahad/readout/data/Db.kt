@@ -14,6 +14,7 @@ import androidx.room.Relation
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Transaction
+import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
 /** A generated document. [text] is kept so the document can be posted again after its server copy expires. */
@@ -106,8 +107,22 @@ interface LibraryDao {
         credits: Int,
     )
 
+    @Update
+    suspend fun update(document: Document)
+
     @Query("DELETE FROM chunks WHERE documentId = :documentId")
     suspend fun deleteChunks(documentId: Long)
+
+    /** Swaps a document's row and its chunk list in one transaction (used after a re-post). */
+    @Transaction
+    suspend fun replace(
+        document: Document,
+        chunks: List<Chunk>,
+    ) {
+        update(document)
+        deleteChunks(document.id)
+        insert(chunks)
+    }
 
     @Query("DELETE FROM documents WHERE id = :id")
     suspend fun delete(id: Long)

@@ -1,0 +1,154 @@
+package dev.ehsanfahad.readout.data
+
+import androidx.room.Room
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import java.util.concurrent.TimeUnit
+
+@RunWith(RobolectricTestRunner::class)
+class RepositoryTest {
+    private val server = MockWebServer()
+    private lateinit var db: ReadoutDb
+    private var key: String? = "sk_test_key_0123456789"
+
+    @Before
+    fun setUp() {
+        server.start()
+        db =
+            Room
+                .inMemoryDatabaseBuilder(RuntimeEnvironment.getApplication(), ReadoutDb::class.java)
+                .allowMainThreadQueries()
+                .build()
+    }
+
+    @After
+    fun tearDown() {
+        db.close()
+        server.close()
+    }
+
+    private fun repository() =
+        Repository(
+            api = createApi(server.url("/").toString()) { key },
+            dao = db.library(),
+            installId = { "install-1" },
+            now = { 1_000L },
+        )
+
+    private fun manifest(vararg chunks: Pair<String, Boolean>): MockResponse {
+        val items =
+            chunks.mapIndexed { i, (hash, cached) ->
+                """{"index":$i,"hash":"$hash","source_text":"Source $i","spoken_text":"Spoken $i",""" +
+                    """"chars":${100 + i},"cached":$cached,"url":"/v1/chunks/$hash.mp3"}"""
+            }
+        val body =
+            """{"prep_version":"rules-1","variant":"rules","model_id":"eleven_multilingual_v2",""" +
+                """"estimated_credits":300,"chunks":[${items.joinToString(",")}]}"""
+        return MockResponse.Builder().body(body).build()
+    }
+
+    @Test
+    fun createdDocumentSendsInstallIdAndKeyAndStoresTheManifest() =
+        runTest {
+            server.enqueue(manifest("aaaa" to true, "bbbb" to false))
+
+            val id = repository().createDocument("\n  The Missing Number  \n\nBody text.", "voice-1")
+
+            val request = server.takeRequest(5, TimeUnit.SECONDS)!!
+            assertEquals("/v1/documents", request.url.encodedPath)
+            assertEquals("sk_test_key_0123456789", request.headers[KEY_HEADER])
+            val body = request.body!!.utf8()
+            assertTrue(body, body.contains(""""install_id":"install-1""""))
+            assertTrue(body, body.contains(""""voice_id":"voice-1""""))
+
+            val stored = db.library().document(id)!!
+            assertEquals("The Missing Number", stored.document.title)
+            assertEquals("rules", stored.document.variant)
+            assertEquals(300, stored.document.estimatedCredits)
+            assertEquals(
+                listOf("aaaa" to ChunkStatus.CACHED, "bbbb" to ChunkStatus.NOT_FETCHED),
+                stored.sortedChunks.map { it.hash to it.status },
+            )
+        }
+
+    @Test
+    fun withoutAStoredKeyNoKeyHeaderIsSent() =
+        runTest {
+            key = null
+            server.enqueue(manifest("aaaa" to false))
+
+            repository().createDocument("Text", "voice-1")
+
+            assertNull(server.takeRequest(5, TimeUnit.SECONDS)!!.headers[KEY_HEADER])
+        }
+
+    @Test
+    fun chunkResultsUpdateEveryDocumentHoldingTheChunk() =
+        runTest {
+            val repository = repository()
+            server.enqueue(manifest("aaaa" to false, "bbbb" to false))
+            server.enqueue(manifest("aaaa" to false))
+            val first = repository.createDocument("One", "voice-1")
+            val second = repository.createDocument("Two", "voice-1")
+
+            repository.recordChunkResult("aaaa", cache = "miss", credits = "253")
+            repository.recordChunkResult("bbbb", cache = "hit", credits = "0")
+
+            val one = db.library().document(first)!!.sortedChunks
+            assertEquals(ChunkStatus.FRESH to 253, one[0].status to one[0].credits)
+            assertEquals(ChunkStatus.CACHED to 0, one[1].status to one[1].credits)
+            val two = db.library().document(second)!!.sortedChunks
+            assertEquals(ChunkStatus.FRESH to 253, two[0].status to two[0].credits)
+        }
+
+    @Test
+    fun repostKeepsUnchangedChunksAndMovesTheResumePointInside() =
+        runTest {
+            val repository = repository()
+            server.enqueue(manifest("aaaa" to false, "bbbb" to false, "cccc" to false))
+            val id = repository.createDocument("Doc", "voice-1")
+            repository.recordChunkResult("aaaa", cache = "miss", credits = "100")
+            repository.saveResume(id, index = 2, positionMs = 4_000)
+            server.takeRequest(5, TimeUnit.SECONDS)!!
+
+            server.enqueue(manifest("aaaa" to false, "dddd" to true))
+            repository.repost(id)
+
+            assertTrue(
+                server
+                    .takeRequest()
+                    .body!!
+                    .utf8()
+                    .contains(""""install_id":"install-1""""),
+            )
+            val stored = db.library().document(id)!!
+            assertEquals(
+                listOf(Triple("aaaa", ChunkStatus.FRESH, 100), Triple("dddd", ChunkStatus.CACHED, 0)),
+                stored.sortedChunks.map { Triple(it.hash, it.status, it.credits) },
+            )
+            assertEquals(1 to 0L, stored.document.resumeIndex to stored.document.resumePositionMs)
+        }
+
+    @Test
+    fun deletingADocumentRemovesItAndItsChunks() =
+        runTest {
+            val repository = repository()
+            server.enqueue(manifest("aaaa" to false))
+            val id = repository.createDocument("Doc", "voice-1")
+
+            repository.delete(id)
+
+            assertEquals(emptyList<DocumentWithChunks>(), repository.library().first())
+        }
+}

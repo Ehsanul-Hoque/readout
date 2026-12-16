@@ -230,13 +230,14 @@
             "data/Db.kt: Document (with the original text for re-posts, variant, prep version, model, estimate, created time, resume index and position) and Chunk (primary key documentId+index, cascade delete, index on hash, ChunkStatus NOT_FETCHED/CACHED/FRESH stored by name, credits).",
             "LibraryDao: library() flow newest first with chunks, document(id), inserts, saveResume, recordChunk by hash (updates every document holding that chunk, since the server cache is shared), deleteChunks, delete; ReadoutDb.create(context).",
             "exportSchema=false: v1 is the only database version, no migrations.",
-            "Room 2.8.5 through KSP 2.3.15 builds with AGP's built-in Kotlin; no Room warnings; all checks pass. No tests of its own, as planned: the repository tests (TASK-009) exercise the DAO."
+            "Room 2.8.5 through KSP 2.3.15 builds with AGP's built-in Kotlin; no Room warnings; all checks pass. No tests of its own, as planned: the repository tests (TASK-009) exercise the DAO.",
+            "Committed feat(android): add Room database for documents and chunks."
         ],
-        "commit": null,
+        "commit": "4819ef7",
         "verify": [
             "host-test"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-16"
     },
     {
@@ -258,13 +259,19 @@
             "Mutation spec in mutations/TASK-009.json; every mutation killed",
             "Commit the change with a scoped feat(android): add documents repository message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "data/Repository.kt: createDocument (POST with install_id, title = first non-blank line up to 80 chars, manifest stored, chunks CACHED or NOT_FETCHED from the manifest), library(), recordChunkResult(hash, cache, credits) reading the X-Readout-Cache and X-Readout-Credits values, saveResume, delete, repost.",
+            "repost: POST again with install_id; unchanged hashes keep status and credits; the document row takes the new variant, prep version and estimate; a resume point past the end moves to the last chunk at 0 ms. Added LibraryDao.update and a @Transaction replace(document, chunks).",
+            "Test-first: 5 RepositoryTest tests on an in-memory Room database (Robolectric) and MockWebServer; 4 RED against stubs (no request sent), the delete test passed against the stub (empty library) and the 'delete does nothing' mutation breaks it; then GREEN.",
+            "Fixed while building: one command wrote the test under the repository root instead of android/; moved it and removed the stray folder. takeRequest() waits forever when no request comes, so the tests use takeRequest(5 s).",
+            "Mutation spec mutations/TASK-009.json: 16 mutations (14 in the repository, 2 in TASK-006's key interceptor), all KILLED."
+        ],
         "commit": null,
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-16"
     },
     {

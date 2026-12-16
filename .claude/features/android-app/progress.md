@@ -54,3 +54,15 @@
 - Build: Room 2.8.5 compiles through KSP 2.3.15 with AGP 9's built-in Kotlin, with no Room warnings. AGP prints "We recommend using a newer Android Gradle plugin to use compile SDK version 37.2", a consequence of the pinned AGP 9.3.3; harmless.
 - Files modified: `data/Db.kt` (new), `app/build.gradle.kts` (Room runtime, ktx, compiler via KSP).
 - Notes for next developer: no tests here by plan; TASK-009's repository tests run the DAO on an in-memory database under Robolectric.
+
+## [2026-12-17 02:50] TASK-009: documents repository
+- What changed: `data/Repository.kt`, the one place screens and playback go for documents.
+  - `createDocument(text, voiceId)` posts with the install id (free; no audio is made), titles the document by its first non-blank line (trimmed, at most 80 characters), and stores the manifest; a chunk the server already has is `CACHED`, the rest `NOT_FETCHED`.
+  - `recordChunkResult(hash, cache, credits)` takes the raw `X-Readout-Cache` and `X-Readout-Credits` values: `hit` is cached at 0 credits, `miss` is fresh at what ElevenLabs charged. It updates every document holding the hash.
+  - `repost(documentId)` posts the stored text again with the install id after a 404, replaces the chunk list in one transaction (new `LibraryDao.replace`), keeps status and credits for unchanged hashes, takes the new variant, prep version and estimate, and moves a resume point past the end to the last chunk at 0 ms.
+  - `library()`, `saveResume`, `delete` pass through to the DAO.
+- Tests: `RepositoryTest`, 5 tests, on an in-memory Room database under Robolectric and a MockWebServer standing in for the backend: create sends `install_id`, the voice and the key header and stores the manifest; no key header without a stored key; chunk results update every document with that hash; repost keeps known chunks, sends the install id and clamps the resume point; delete removes the document and its chunks. RED: 4 failed against the stubs because no request was sent; the delete test passed against the stub (an empty library either way) and the "delete does nothing" mutation now breaks it. GREEN after implementing.
+- Mutations: 16/16 KILLED (`mutations/TASK-009.json`), including two on TASK-006's key interceptor (header never added; empty header sent without a key), which these tests were planned to cover.
+- Hiccups: one command ran from the repository root and wrote the test to `Readout/app/...`; moved into `android/` and the stray folder removed. MockWebServer's `takeRequest()` blocks forever when the stub sends nothing, which hung the first RED run for 10 minutes; the tests use `takeRequest(5, SECONDS)`.
+- Files modified: `data/Repository.kt` and `RepositoryTest.kt` (new), `data/Db.kt` (update and replace), `app/build.gradle.kts` (Robolectric, MockWebServer, coroutines-test for tests).
+- Notes for next developer: a cold Robolectric test run takes about a minute; the mutation run took about 15 s per mutation.
