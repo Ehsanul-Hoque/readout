@@ -18,3 +18,6 @@ build/
 local.properties
 .idea/
 .DS_Store
+
+# Brainstorming mockups (visual companion)
+.superpowers/
