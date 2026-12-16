@@ -24,3 +24,11 @@
 - JDK 25 instead of the planned 17: Android Studio wrote `gradle/gradle-daemon-jvm.properties` with `toolchainVersion=25` (committed in TASK-002), so the daemon wants 25; providing it saves Gradle a download on every run. compileSdk 37.2 is fetched by AGP from the runner's preinstalled SDK manager.
 - Files modified: `.github/workflows/android.yml` (new).
 - Notes for next developer: not run yet; the cycle's draft PR proves it. If the runner's SDK can't fetch platform 37.2, add an sdkmanager step.
+
+## [2026-12-17 01:20] TASK-005: Paper and Warm night theme
+- What changed: `ui/Theme.kt` with `ReadoutTheme`: the Paper light scheme and the Warm night dark scheme from the PRD palette mapped onto Material 3 roles (amber primary, cream/espresso surfaces, white or brown cards as `surfaceContainerLowest`/`surfaceContainer`, the dark player bar as `inverseSurface` with the amber `tertiary` button), dynamic colour off, following the system setting. Typography: Lora 600 for display, headline and `titleLarge`; Work Sans 400/500/600 for the rest. The window background matches each theme, so dark mode doesn't flash white on launch. MainActivity's placeholder now uses the theme.
+- Contrast (WCAG formula, script kept out of the repo): all text pairs pass 4.5:1 in both themes; the tightest is light primary `#B45309` on cream at 4.70 and on white cards at 5.02. Outline and inverse primary (non-text) pass 3:1.
+- Fonts: the maintainer downloaded every weight; only the four used are kept. OFL licence texts are in `android/licenses/`.
+- Device: Pixel 7 Pro, light and dark (night mode toggled with `adb shell cmd uimode night` and put back). Screenshots looked right: Lora on cream, warm off-white on espresso.
+- Files modified: `ui/Theme.kt` (new), `MainActivity.kt`, `res/values/themes.xml`, `res/values-night/themes.xml` (new), `res/font/` (4 files), `android/licenses/` (2 files).
+- Notes for next developer: the `.gitignore` gained `.kotlin/` (the maintainer's edit); it goes in with this commit.

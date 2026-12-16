@@ -11,13 +11,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import dev.ehsanfahad.readout.ui.ReadoutTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            MaterialTheme {
+            ReadoutTheme {
                 Surface(Modifier.fillMaxSize()) {
                     Box(contentAlignment = Alignment.Center) {
                         Text("Readout", style = MaterialTheme.typography.headlineMedium)

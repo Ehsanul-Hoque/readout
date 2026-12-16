@@ -111,9 +111,10 @@
             "Checked real tags: actions/checkout v7.0.1, actions/setup-java v6.3.0, gradle/actions v6.5.0; the v7 and v6 major tags exist.",
             "Wrote .github/workflows/android.yml, mirroring backend.yml: pull requests and pushes to main touching android/** or the workflow; read-only permissions; per-ref concurrency; steps for unit tests, lint, Spotless check and assembleDebug from android/.",
             "Amended: JDK 25 (Temurin), not 17, because the committed gradle-daemon-jvm.properties asks for 25; installing it avoids a download per run.",
-            "Pending: proven when the cycle's draft PR runs it green."
+            "Pending: proven when the cycle's draft PR runs it green.",
+            "Committed ci(android): run tests, lint and build on pull requests; stays to-be-tested until the draft PR's run."
         ],
-        "commit": null,
+        "commit": "f1db1e5",
         "verify": [
             "host-test"
         ],
@@ -134,12 +135,18 @@
             "Show the placeholder screen in both themes on a device",
             "Commit the change with a scoped feat(android): add Paper and Warm night theme message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Kept the maintainer's Lora 600 and Work Sans 400/500/600 in res/font (deleted the other 22 weights); added the two OFL licence texts in android/licenses/.",
+            "ui/Theme.kt: Paper (light) and Warm night (dark) Material 3 colour schemes from the PRD palette, dynamic colour off, follows the system setting; Lora 600 for display, headline and titleLarge, Work Sans for the rest.",
+            "Contrast checked with a WCAG script (scratchpad, not committed): every text/surface pair at least 4.5:1, lowest light primary on cream 4.70; outline and inverse primary at least 3:1.",
+            "Added: window background colours per theme (values and values-night), so there is no white flash before the first frame in dark mode.",
+            "Device check on the Pixel 7 Pro: the placeholder shows Lora on cream in light and on espresso in dark (uimode toggled by adb and restored)."
+        ],
         "commit": null,
         "verify": [
             "device"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-16"
     },
     {
