@@ -8,12 +8,14 @@ at once.
 """
 
 import asyncio
-import hashlib
+import logging
 import re
+import time
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 
 from app.eleven import ElevenLabsClient, UpstreamError
+from app.keys import key_fingerprint
 from app.limits import SlidingWindow
 from app.store import AudioStore, ChunkSpec
 
@@ -46,6 +48,8 @@ class ChunkAudio:
     body: AsyncIterator[bytes]
     headers: dict[str, str] = field(default_factory=dict)
 
+
+logger = logging.getLogger("readout.chunks")
 
 # Chunk hashes are 16 lowercase hex digits (see store.chunk_key); anything else can't exist.
 _HASH = re.compile(r"[0-9a-f]{16}")
@@ -172,7 +176,7 @@ class ChunkService:
         # Only a generation this request starts is limited: hits and joiners spend nothing.
         # The limiter sees a hash of the key, never the key itself.
         if self.misses is not None:
-            wait = self.misses.take(hashlib.sha256(api_key.encode()).hexdigest()[:16])
+            wait = self.misses.take(key_fingerprint(api_key))
             if wait is not None:
                 raise TooManyMisses(wait)
         return await self._listen(self._start(key, spec, api_key), credits=len(spec.spoken_text))
@@ -214,15 +218,37 @@ class ChunkService:
     async def _generate(
         self, key: str, spec: ChunkSpec, api_key: str, generation: _Generation
     ) -> None:
+        fingerprint = key_fingerprint(api_key)
+        started = time.monotonic()
         try:
             async with self._upstream_slots:
+                called = time.monotonic()
                 async for piece in self.eleven.stream_speech(spec, api_key):
+                    if not generation.pieces:
+                        logger.info(
+                            "first byte chunk=%s key=%s queued_ms=%d ttfb_ms=%d",
+                            key,
+                            fingerprint,
+                            (called - started) * 1000,
+                            (time.monotonic() - called) * 1000,
+                        )
                     generation.add(piece)
             if not generation.pieces:
                 raise UpstreamError("ElevenLabs sent no audio")
             await self.store.write_audio(key, _replay(generation.pieces))
             generation.finish()
+            logger.info(
+                "stored chunk=%s bytes=%d total_ms=%d",
+                key,
+                sum(map(len, generation.pieces)),
+                (time.monotonic() - started) * 1000,
+            )
         except Exception as error:
+            # The error's type only: messages are written to be safe, but a log is no place to
+            # find out that one wasn't.
+            logger.warning(
+                "generation failed chunk=%s key=%s error=%s", key, fingerprint, type(error).__name__
+            )
             generation.fail(error)
         except asyncio.CancelledError:
             generation.fail(UpstreamError("generation cancelled"))

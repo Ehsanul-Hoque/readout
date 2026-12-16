@@ -5,6 +5,7 @@ a temporary folder; anything left out is built from the settings. `app` is the i
 serves (`uvicorn app.main:app`).
 """
 
+import logging
 import math
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -63,11 +64,23 @@ def _too_many(retry_after: float) -> HTTPException:
     )
 
 
+def _log_to_stderr() -> None:
+    """Send the app's own INFO lines to stderr, where Cloud Run collects them. uvicorn sets up
+    only its own loggers, so without this the readout lines would be dropped."""
+    readout = logging.getLogger("readout")
+    if not readout.handlers:
+        handler = logging.StreamHandler()
+        handler.setFormatter(logging.Formatter("%(levelname)s:     %(name)s %(message)s"))
+        readout.addHandler(handler)
+        readout.setLevel(logging.INFO)
+
+
 def create_app(
     settings: Settings | None = None,
     store: AudioStore | None = None,
     eleven: ElevenLabsClient | None = None,
 ) -> FastAPI:
+    _log_to_stderr()
     settings = settings or Settings()
     store = store or DiskStore(settings.store_dir)
     eleven = eleven or (FakeElevenLabs() if settings.elevenlabs_fake else HttpElevenLabs())

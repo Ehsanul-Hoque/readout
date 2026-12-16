@@ -39,6 +39,7 @@ python3 -I .claude/scripts/mutate.py .claude/features/backend-core/mutations/TAS
 | FIX-009 shutdown | `FIX-009.json` | 4 | From REVIEW-003. "Client closed before the service" is a two-line anchor that swaps the lifespan's order. |
 | TASK-021 /v1/me | `TASK-021.json` | 4 | TASK-018's "upstream message passed on" was re-pointed at the shared `_upstream_error` helper. |
 | TASK-022 rate limits | `TASK-022.json` | 11 | Includes the planned "miss budget not per key" mutation, written as one budget shared by every key, since the service never sees the IP. |
+| TASK-023 logging | `TASK-023.json` | 7 | Includes the planned "raw key logged when a generation fails" mutation. |
 
 Last full run: 2026-12-14, all 64 killed, against the code after REVIEW-001's fixes.
 
@@ -49,7 +50,7 @@ then run with `--update` to write the new lines into the spec. If an item *chang
 itself, the mutation is NOT-APPLIED: update its `old` text by hand.
 
 **Duplicate lines.** When an anchor's text occurs more than once in a file, `--update` moves a drifted
-mutation to the *nearest* occurrence, which may be the wrong one. This has happened three times:
-TASK-018's `if not first:`, TASK-019's `running = self._in_flight.get(key)`, and TASK-021's
-`except ElevenLabsError as error:`. After every `--update`, run `--dry-run` on specs that touch
-`chunks.py` or `main.py` and check those lines by eye.
+mutation to the *nearest* occurrence, which may be the wrong one. This has happened four times:
+TASK-018's `if not first:`, TASK-019's `running = self._in_flight.get(key)` and
+`if not generation.pieces:`, and TASK-021's `except ElevenLabsError as error:`. After every
+`--update`, run `--dry-run` on specs that touch `chunks.py` or `main.py` and check those lines by eye.

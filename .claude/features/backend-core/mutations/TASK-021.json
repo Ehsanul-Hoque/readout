@@ -6,21 +6,21 @@
     {
       "name": "/me needs no key",
       "file": "backend/app/main.py",
-      "line": 142,
+      "line": 155,
       "old": "Depends(required_key)]",
       "new": "Depends(caller_key)] = 'sk_server_side_key_0000'"
     },
     {
       "name": "upstream errors not mapped on /me",
       "file": "backend/app/main.py",
-      "line": 147,
+      "line": 160,
       "old": "except ElevenLabsError as error:",
       "new": "except ZeroDivisionError as error:"
     },
     {
       "name": "subscription not consulted",
       "file": "backend/app/main.py",
-      "line": 146,
+      "line": 159,
       "old": "return await eleven.subscription(key)",
       "new": "return Subscription(valid=True, remaining_credits=None, resets_at=None)"
     },

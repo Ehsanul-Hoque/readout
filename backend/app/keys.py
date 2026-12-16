@@ -4,6 +4,7 @@ The server never stores a key and holds none of its own when hosted. In local de
 ELEVENLABS_KEY stands in for a missing header.
 """
 
+import hashlib
 import re
 from typing import Annotated
 
@@ -33,3 +34,8 @@ def required_key(key: Annotated[str | None, Depends(caller_key)]) -> str:
     if key is None:
         raise HTTPException(401, "Send your ElevenLabs API key in the X-ElevenLabs-Key header.")
     return key
+
+
+def key_fingerprint(key: str) -> str:
+    """A short, stable stand-in for a key in logs and rate limits; the key itself is never kept."""
+    return hashlib.sha256(key.encode()).hexdigest()[:8]

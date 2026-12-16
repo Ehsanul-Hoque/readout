@@ -7,35 +7,35 @@
     {
       "name": "miss budget shared by every key",
       "file": "backend/app/chunks.py",
-      "line": 175,
-      "old": "self.misses.take(hashlib.sha256(api_key.encode()).hexdigest()[:16])",
+      "line": 179,
+      "old": "self.misses.take(key_fingerprint(api_key))",
       "new": "self.misses.take(\"everyone\")"
     },
     {
       "name": "misses never limited",
       "file": "backend/app/chunks.py",
-      "line": 174,
+      "line": 178,
       "old": "if self.misses is not None:",
       "new": "if False:"
     },
     {
       "name": "document budget per key, not per IP",
       "file": "backend/app/main.py",
-      "line": 80,
+      "line": 93,
       "old": "documents_per_ip.take(request.client.host if request.client else \"unknown\")",
       "new": "documents_per_ip.take(_key)"
     },
     {
       "name": "documents never limited",
       "file": "backend/app/main.py",
-      "line": 82,
+      "line": 95,
       "old": "raise _too_many(wait)",
       "new": "pass"
     },
     {
       "name": "no Retry-After header",
       "file": "backend/app/main.py",
-      "line": 62,
+      "line": 63,
       "old": "headers={\"Retry-After\": str(math.ceil(retry_after))}",
       "new": "headers={}"
     },
@@ -77,9 +77,9 @@
     {
       "name": "hits limited too",
       "file": "backend/app/chunks.py",
-      "line": 159,
+      "line": 163,
       "old": "size = await self.store.audio_size(key)",
-      "new": "wait = self.misses and self.misses.take(hashlib.sha256((api_key or '').encode()).hexdigest()[:16])\n        if wait:\n            raise TooManyMisses(wait)\n        size = await self.store.audio_size(key)"
+      "new": "wait = self.misses and self.misses.take(key_fingerprint(api_key or ''))\n        if wait:\n            raise TooManyMisses(wait)\n        size = await self.store.audio_size(key)"
     }
   ]
 }

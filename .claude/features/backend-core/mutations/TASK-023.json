@@ -1,0 +1,56 @@
+{
+  "tests": [
+    "tests/test_logging.py"
+  ],
+  "mutations": [
+    {
+      "name": "raw key logged when a generation fails",
+      "file": "backend/app/chunks.py",
+      "line": 250,
+      "old": "key, fingerprint, type(error).__name__",
+      "new": "key, api_key, type(error).__name__"
+    },
+    {
+      "name": "fingerprint is the raw key",
+      "file": "backend/app/chunks.py",
+      "line": 221,
+      "old": "fingerprint = key_fingerprint(api_key)",
+      "new": "fingerprint = api_key"
+    },
+    {
+      "name": "error message logged instead of its type",
+      "file": "backend/app/chunks.py",
+      "line": 250,
+      "old": "key, fingerprint, type(error).__name__",
+      "new": "key, fingerprint, error"
+    },
+    {
+      "name": "time to first byte not measured",
+      "file": "backend/app/chunks.py",
+      "line": 233,
+      "old": "(time.monotonic() - called) * 1000,",
+      "new": "0,"
+    },
+    {
+      "name": "stored audio not logged",
+      "file": "backend/app/chunks.py",
+      "line": 241,
+      "old": "\"stored chunk=%s bytes=%d total_ms=%d\",",
+      "new": "\"saved chunk=%s bytes=%d total_ms=%d\","
+    },
+    {
+      "name": "app logs never reach stderr",
+      "file": "backend/app/main.py",
+      "line": 83,
+      "old": "    _log_to_stderr()",
+      "new": "    pass"
+    },
+    {
+      "name": "fingerprint too long",
+      "file": "backend/app/keys.py",
+      "line": 41,
+      "old": "hexdigest()[:8]",
+      "new": "hexdigest()[:16]"
+    }
+  ]
+}

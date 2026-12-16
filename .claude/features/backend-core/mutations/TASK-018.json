@@ -6,84 +6,84 @@
     {
       "name": "stored before the stream completes",
       "file": "backend/app/chunks.py",
-      "line": 220,
+      "line": 235,
       "old": "generation.add(piece)",
       "new": "generation.add(piece); await self.store.write_audio(key, _replay(generation.pieces))"
     },
     {
       "name": "pieces after the first not kept",
       "file": "backend/app/chunks.py",
-      "line": 223,
+      "line": 238,
       "old": "await self.store.write_audio(key, _replay(generation.pieces))",
       "new": "await self.store.write_audio(key, _replay(generation.pieces[:1]))"
     },
     {
       "name": "miss never stored",
       "file": "backend/app/chunks.py",
-      "line": 223,
+      "line": 238,
       "old": "await self.store.write_audio(key, _replay(generation.pieces))",
       "new": "pass"
     },
     {
       "name": "miss reported as a hit",
       "file": "backend/app/chunks.py",
-      "line": 238,
+      "line": 264,
       "old": "\"X-Readout-Cache\": \"miss\"",
       "new": "\"X-Readout-Cache\": \"hit\""
     },
     {
       "name": "miss reported as free",
       "file": "backend/app/chunks.py",
-      "line": 178,
+      "line": 182,
       "old": "credits=len(spec.spoken_text))",
       "new": "credits=0)"
     },
     {
       "name": "neighbours dropped before generating",
       "file": "backend/app/chunks.py",
-      "line": 219,
+      "line": 226,
       "old": "self.eleven.stream_speech(spec, api_key)",
       "new": "self.eleven.stream_speech(spec.model_copy(update={'previous_text': None}), api_key)"
     },
     {
       "name": "caller's key not used",
       "file": "backend/app/chunks.py",
-      "line": 219,
+      "line": 226,
       "old": "self.eleven.stream_speech(spec, api_key)",
       "new": "self.eleven.stream_speech(spec, 'sk_server')"
     },
     {
       "name": "rejected key not 401",
       "file": "backend/app/main.py",
-      "line": 43,
+      "line": 44,
       "old": "InvalidKey: (401,",
       "new": "InvalidKey: (403,"
     },
     {
       "name": "no credits not 402",
       "file": "backend/app/main.py",
-      "line": 44,
+      "line": 45,
       "old": "OutOfCredits: (402,",
       "new": "OutOfCredits: (502,"
     },
     {
       "name": "rate limit not 429",
       "file": "backend/app/main.py",
-      "line": 45,
+      "line": 46,
       "old": "RateLimited: (429,",
       "new": "RateLimited: (503,"
     },
     {
       "name": "every upstream error a 502",
       "file": "backend/app/main.py",
-      "line": 52,
+      "line": 53,
       "old": "(reply for kind, reply in _UPSTREAM_ERRORS.items() if isinstance(error, kind))",
       "new": "(reply for kind, reply in _UPSTREAM_ERRORS.items() if False)"
     },
     {
       "name": "upstream message passed on",
       "file": "backend/app/main.py",
-      "line": 55,
+      "line": 56,
       "old": "return HTTPException(status, message)",
       "new": "return HTTPException(status, str(error) + ' sk_777777777777777777777777777777777777777777777777')"
     }

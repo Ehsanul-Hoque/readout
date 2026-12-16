@@ -412,3 +412,23 @@
   - All specs are killed.
 - Checked by hand under uvicorn with `DOCUMENTS_PER_MINUTE=1`: the first POST gave 200; the second gave 429 with `Retry-After: 60`.
 - For the hosting feature: behind Cloud Run's proxy, `request.client.host` is the proxy, so every user would share one budget. Run uvicorn with `--proxy-headers --forwarded-allow-ips='*'` so the client IP comes from `X-Forwarded-For`. Note it in `docs/deploy.md`.
+
+## [2026-12-16 13:00] TASK-023: log time to first byte per generation; no raw key in any log
+- What changed:
+  - `app/keys.py`: `key_fingerprint(key)` is the first 8 hex characters of the key's sha256. The miss limiter now uses it too, replacing TASK-022's inline 16-character hash.
+  - `app/chunks.py`, logger `readout.chunks`, three lines:
+    - At the first piece: `first byte chunk=<hash> key=<fp> queued_ms=<wait for an upstream slot> ttfb_ms=<ElevenLabs' own time to first byte>`.
+    - After the store write: `stored chunk=<hash> bytes=<n> total_ms=<n>`.
+    - On failure, at WARNING: `generation failed chunk=<hash> key=<fp> error=<exception type>`. The type only: error messages are written to be safe, but the log shouldn't depend on that.
+  - `app/main.py`: `_log_to_stderr()`, called by `create_app`, gives the `readout` logger an INFO StreamHandler once, because uvicorn configures only its own loggers. Cloud Run collects stderr.
+- Tests, in `tests/test_logging.py` (6):
+  - the fingerprint's shape, stability and distinctness;
+  - a miss logs first byte (chunk, fingerprint, `queued_ms`, `ttfb_ms`) and stored;
+  - a failed generation logs exactly the expected line with `error=InvalidKey`;
+  - `ttfb_ms` is at least 20 with a fake that waits 20 ms;
+  - the handler is attached;
+  - with every logger at DEBUG, across a POST, a miss that fails mid-stream, `/me`, and `/me` with a malformed header that contains the key, no record's message or args contain the raw key.
+  - The raw-key test passed against the stub, as expected; the planned mutation kills it. Two tests were added after GREEN to give mutations something to fail on: ttfb at least 20, and the stderr handler.
+- Mutation results: TASK-023 7 of 7 killed. TASK-022's two hash-based mutations were rewritten for `key_fingerprint`.
+- Re-anchoring after this change: two mutations drifted onto duplicate lines and were re-pointed. They were TASK-021's `/me` except, again, and TASK-019's "empty stream accepted", now that `if not generation.pieces:` occurs twice. The README's duplicate-lines note lists both. All specs are killed.
+- Checked by hand under uvicorn: a miss printed `INFO: readout.chunks first byte chunk=cf5bfd290323d06c key=4cfafaec queued_ms=0 ttfb_ms=0` and `stored ... bytes=16718`, and the raw key appeared 0 times in the whole log.
