@@ -105,3 +105,7 @@
 - REVIEW-001 P3 #4: `createDocument` inserted the document, then its chunks, in two separate writes; a failure between them would leave a document with no chunks in the Library. `LibraryDao.insert(document, chunks)` is now one `@Transaction` that inserts both and returns the id; the repository builds the chunks with document id 0 and the DAO fills in the real one.
 - No new test (making Room fail between the two inserts would need a fake that the minimal-tests rule doesn't justify); existing tests pass and the repository specs, re-anchored, are still all KILLED.
 - Files modified: `data/Db.kt`, `data/Repository.kt`, mutation specs.
+
+## [2026-12-17 05:15] FIX-007: decrypt the key off the main thread
+- REVIEW-001 P3 #9: `Settings.apiKey` mapped the stored ciphertext to the key on whatever dispatcher the injected scope used; the Keystore calls block (binder calls, and the key's creation on first use), so a Main-bound scope would run them on the UI thread. Added `flowOn(Dispatchers.IO)` before `stateIn`. `saveApiKey` now encrypts in `withContext(Dispatchers.IO)` before the DataStore edit, for the same reason.
+- Files modified: `data/Settings.kt`.

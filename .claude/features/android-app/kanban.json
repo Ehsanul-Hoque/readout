@@ -457,14 +457,15 @@
         ],
         "actual_steps": [
             "LibraryDao gains a @Transaction insert(document, chunks) that inserts the document, then its chunks with the new id; createDocument uses it (chunks built with documentId 0, filled in by the DAO).",
-            "No new test: atomicity can't be shown without failing Room mid-insert; the existing create, repost and delete tests pass. Repository specs re-anchored with --update: TASK-009 16/16, FIX-001 1/1, FIX-003 3/3 KILLED."
+            "No new test: atomicity can't be shown without failing Room mid-insert; the existing create, repost and delete tests pass. Repository specs re-anchored with --update: TASK-009 16/16, FIX-001 1/1, FIX-003 3/3 KILLED.",
+            "Committed fix(android): insert a document and its chunks together."
         ],
-        "commit": null,
+        "commit": "51aaced",
         "verify": [
             "host-test"
         ],
         "found_in": "REVIEW-001",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-17"
     },
     {
@@ -478,13 +479,17 @@
             "Add flowOn(Dispatchers.IO) before stateIn",
             "Commit the change with a scoped fix(android): decrypt the key off the main thread message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Settings.apiKey: flowOn(Dispatchers.IO) before stateIn, so decryption and the Keystore key's creation on first use never run on the caller's (possibly main) dispatcher; saveApiKey already runs inside DataStore's edit, on DataStore's IO scope.",
+            "No test (threading of a one-line operator); all checks pass. Exercised on a device when Home saves a key (TASK-012).",
+            "Amended: saveApiKey also encrypts in withContext(Dispatchers.IO) before the DataStore edit, rather than relying on where DataStore runs its transform."
+        ],
         "commit": null,
         "verify": [
             "host-test"
         ],
         "found_in": "REVIEW-001",
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-17"
     },
     {

@@ -6,11 +6,14 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.withContext
 import java.util.UUID
 
 private val Context.store by preferencesDataStore("settings")
@@ -27,13 +30,15 @@ class Settings(
     val apiKey: StateFlow<String?> =
         store.data
             .map { prefs -> prefs[API_KEY]?.let { KeyVault.decrypt(vaultKey, it) } }
+            .flowOn(Dispatchers.IO) // Keystore calls (and the key's creation on first use) block
             .stateIn(scope, SharingStarted.Eagerly, null)
 
     val voiceId: Flow<String?> = store.data.map { it[VOICE_ID] }
     val speed: Flow<Float> = store.data.map { it[SPEED] ?: 1f }
 
     suspend fun saveApiKey(key: String) {
-        store.edit { it[API_KEY] = KeyVault.encrypt(vaultKey, key) }
+        val sealed = withContext(Dispatchers.IO) { KeyVault.encrypt(vaultKey, key) }
+        store.edit { it[API_KEY] = sealed }
     }
 
     suspend fun clearApiKey() {
