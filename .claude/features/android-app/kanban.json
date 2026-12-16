@@ -378,15 +378,16 @@
         "actual_steps": [
             "Tests first: the repost test now expects a known chunk the server no longer has to be NOT_FETCHED with its 100 credits kept (renamed repostTakesStatusFromTheServerKeepsCreditsAndMovesTheResumePointInside); CreditsTest's spent case adds a not-fetched chunk carrying 50 credits (spent 152). Both RED.",
             "repost copies only the credits from the known chunk; spentCredits sums credits over all chunks. GREEN. PRD Repository sentence amended with the reason; Repository KDoc updated.",
-            "Mutation spec mutations/FIX-003.json: 3/3 KILLED (old status kept, credits dropped, spent fresh-only). TASK-009's repost mutation re-pointed at the new line; TASK-009 16/16, TASK-010 6/6, FIX-001 1/1 still KILLED."
+            "Mutation spec mutations/FIX-003.json: 3/3 KILLED (old status kept, credits dropped, spent fresh-only). TASK-009's repost mutation re-pointed at the new line; TASK-009 16/16, TASK-010 6/6, FIX-001 1/1 still KILLED.",
+            "Committed fix(android): trust the server's cache flag after a re-post."
         ],
-        "commit": null,
+        "commit": "09767b1",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
         "found_in": "REVIEW-001",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-17"
     },
     {
@@ -400,13 +401,16 @@
             "Change primary in the Paper scheme and the contrast note",
             "Commit the change with a scoped fix(android): darken amber for contrast on containers message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Paper primary and Warm night inversePrimary changed from #B45309 to #A34A07; contrast now 4.78 to 5.93 on every light surface and container (was 4.05 on surfaceContainerHighest), white on it 5.93; comment updated with the tightest pair.",
+            "Amended: the visual check moves to the screens device run (TASK-015); the placeholder screen shows no primary colour."
+        ],
         "commit": null,
         "verify": [
             "device"
         ],
         "found_in": "REVIEW-001",
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-17"
     },
     {

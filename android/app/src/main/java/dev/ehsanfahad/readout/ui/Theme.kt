@@ -14,11 +14,12 @@ import dev.ehsanfahad.readout.R
 
 // "Paper": a warm reading look. Light is a cream page with ink text and an amber accent; dark
 // ("Warm night") is espresso brown with warm off-white text and the same amber. Every text colour
-// here has at least 4.5:1 contrast against the surfaces it sits on.
+// here has at least 4.5:1 contrast against every surface and container it can sit on; the tightest
+// is the light amber #A34A07 on surfaceContainerHighest, at 4.78.
 
 private val Paper =
     lightColorScheme(
-        primary = Color(0xFFB45309),
+        primary = Color(0xFFA34A07),
         onPrimary = Color(0xFFFFFFFF),
         primaryContainer = Color(0xFFFDECC8),
         onPrimaryContainer = Color(0xFF7C2D12),
@@ -56,7 +57,7 @@ private val WarmNight =
         onPrimary = Color(0xFF16130F),
         primaryContainer = Color(0xFF3A2C17),
         onPrimaryContainer = Color(0xFFFBBF5C),
-        inversePrimary = Color(0xFFB45309),
+        inversePrimary = Color(0xFFA34A07),
         secondary = Color(0xFFE8B677),
         onSecondary = Color(0xFF16130F),
         secondaryContainer = Color(0xFF2F2820),

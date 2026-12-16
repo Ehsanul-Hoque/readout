@@ -90,3 +90,8 @@
 - Fix: a re-posted chunk takes its status from the new manifest (`cached` decides `CACHED` or `NOT_FETCHED`) and keeps only its recorded credits. `spentCredits` now sums credits over every chunk, so money spent on a chunk the server later forgot still counts. PRD amended with the reason.
 - Tests: the repost test expects `(aaaa, NOT_FETCHED, 100)`; the credits test adds a not-fetched chunk with 50 credits (spent 152). Both RED first. Mutations 3/3 KILLED (`mutations/FIX-003.json`); earlier specs re-run and still all KILLED.
 - Files modified: `data/Repository.kt`, `data/Credits.kt`, `RepositoryTest.kt`, `CreditsTest.kt`, `prd.md`, `mutations/FIX-003.json` (new), `mutations/TASK-009.json`.
+
+## [2026-12-17 04:40] FIX-004: darker amber for contrast on containers
+- Root cause (REVIEW-001 P2): TASK-005's contrast check covered the background, white cards and `surfaceContainerHigh` but not `surfaceContainer` or `surfaceContainerHighest`, which Material 3 dialogs and filled cards use. `#B45309` text reached only 4.42 and 4.05 there.
+- Fix: the light primary (and the dark scheme's `inversePrimary`) is `#A34A07`: 5.55 on cream, 5.93 on white, 4.78 on the darkest container; white text on it 5.93. Visually a shade deeper. The theme comment now names the tightest pair.
+- Files modified: `ui/Theme.kt`. Visual check in TASK-015.
