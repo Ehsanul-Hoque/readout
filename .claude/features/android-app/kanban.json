@@ -201,14 +201,15 @@
             "data/Settings.kt: DataStore preferences for the sealed key (decrypted into a StateFlow for the HTTP client), voice id, speed (default 1.0) and the install id, created once inside one atomic edit.",
             "Amended: the last TTFA readings are not stored yet; they move to TASK-021, which measures them (no unused settings).",
             "Mutation spec mutations/TASK-007.json: 5 mutations (plain Base64, fixed IV, IV dropped, IV offset, tampering rethrown), all KILLED.",
-            "The Keystore path runs only on a device; it is first exercised when Home saves a key (TASK-012)."
+            "The Keystore path runs only on a device; it is first exercised when Home saves a key (TASK-012).",
+            "Committed feat(android): store settings and the encrypted API key."
         ],
-        "commit": null,
+        "commit": "f0f3082",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-16"
     },
     {
@@ -225,12 +226,17 @@
             "No tests of its own: the DAO is exercised by the repository tests in TASK-009",
             "Commit the change with a scoped feat(android): add Room database for documents and chunks message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "data/Db.kt: Document (with the original text for re-posts, variant, prep version, model, estimate, created time, resume index and position) and Chunk (primary key documentId+index, cascade delete, index on hash, ChunkStatus NOT_FETCHED/CACHED/FRESH stored by name, credits).",
+            "LibraryDao: library() flow newest first with chunks, document(id), inserts, saveResume, recordChunk by hash (updates every document holding that chunk, since the server cache is shared), deleteChunks, delete; ReadoutDb.create(context).",
+            "exportSchema=false: v1 is the only database version, no migrations.",
+            "Room 2.8.5 through KSP 2.3.15 builds with AGP's built-in Kotlin; no Room warnings; all checks pass. No tests of its own, as planned: the repository tests (TASK-009) exercise the DAO."
+        ],
         "commit": null,
         "verify": [
             "host-test"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-16"
     },
     {

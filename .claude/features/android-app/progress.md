@@ -47,3 +47,10 @@
 - Not tested here, by the PRD's rule: the DataStore settings (thin) and the Keystore key creation (needs a device; first used in TASK-012).
 - Amended: the TTFA readings will be added to Settings in TASK-021, where they are measured.
 - Files modified: `data/KeyVault.kt`, `data/Settings.kt`, `KeyVaultTest.kt` (all new), `app/build.gradle.kts` (DataStore).
+
+## [2026-12-17 02:20] TASK-008: Room database
+- What changed: `data/Db.kt` with the two entities, the DAO and the database. A `Document` keeps the original text, so it can be posted again when the server's copy of its chunks expires (404). A `Chunk` is keyed by document and index, deleted with its document, indexed by hash, and has a `ChunkStatus` (`NOT_FETCHED` costs credits, `CACHED` is free, `FRESH` was generated for this device and records what it cost). `recordChunk` updates by hash, so every document holding the same chunk learns that it is now cached or what it cost, matching the server's shared cache.
+- `exportSchema = false`: this is the first and only version, so there are no migrations to check.
+- Build: Room 2.8.5 compiles through KSP 2.3.15 with AGP 9's built-in Kotlin, with no Room warnings. AGP prints "We recommend using a newer Android Gradle plugin to use compile SDK version 37.2", a consequence of the pinned AGP 9.3.3; harmless.
+- Files modified: `data/Db.kt` (new), `app/build.gradle.kts` (Room runtime, ktx, compiler via KSP).
+- Notes for next developer: no tests here by plan; TASK-009's repository tests run the DAO on an in-memory database under Robolectric.
