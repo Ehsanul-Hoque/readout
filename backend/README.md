@@ -58,8 +58,9 @@ python3 -I .claude/scripts/mutate.py .claude/features/backend-core/mutations/TAS
 
 ## Use the real ElevenLabs API
 
-This spends your ElevenLabs credits: about one credit per character of spoken text with
-`eleven_multilingual_v2`. Start with a short text.
+This spends your ElevenLabs credits: at most one credit per character of spoken text with
+`eleven_multilingual_v2` (neighbouring text sent for context is not billed). Start with a short
+text.
 
 1. In `backend/.env`, set `ELEVENLABS_FAKE=0`.
 2. Send your key in the `X-ElevenLabs-Key` header. For local experiments only, you can instead
@@ -82,16 +83,19 @@ All paths are under `/v1`, except the health check. Error bodies are JSON:
 | `GET /v1/chunks/{hash}.mp3` | One chunk's audio | for a miss | 200, 206, 401, 404, 416, 429, 402, 502 |
 
 **The manifest** lists the chunks with `index`, `hash`, `source_text`, `spoken_text`, `chars`,
-`cached` and `url`, plus `prep_version`, `variant`, `model_id` and `estimated_credits` (the spoken
-characters of the chunks not cached yet).
+`cached` and `url`, plus `prep_version`, `variant`, `model_id` and `estimated_credits`: an upper
+bound, one credit per spoken character of the chunks not cached yet. That is the listed rate for
+`eleven_multilingual_v2`; some accounts pay less.
 
 **Chunk audio:**
 - **Hit** (already cached): no key needed, `Range` supported (206), headers
   `X-Readout-Cache: hit` and `X-Readout-Credits: 0`.
 - **Miss**: needs a key (else 401). The MP3 streams as ElevenLabs produces it, with
-  `X-Readout-Cache: miss` and `X-Readout-Credits: <characters>`. The audio is cached only when the
-  stream completes, so a failed generation is never served as a hit. ElevenLabs refusing the key,
-  being out of credits or rate-limiting gives 401, 402 or 429 before any audio is sent.
+  `X-Readout-Cache: miss` and `X-Readout-Credits`: what ElevenLabs actually charged, from its
+  `character-cost` response header (the spoken characters if it doesn't say). The audio is cached
+  only when the stream completes, so a failed generation is never served as a hit. ElevenLabs
+  refusing the key, being out of credits or rate-limiting gives 401, 402 or 429 before any audio
+  is sent.
 - Simultaneous requests for the same chunk share one generation; only the first is charged. At
   most two generations call ElevenLabs at once.
 - **Unknown hash**: 404. The app posts the document again to recreate it.

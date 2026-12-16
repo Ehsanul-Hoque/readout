@@ -7,14 +7,14 @@
     {
       "name": "miss budget shared by every key",
       "file": "backend/app/chunks.py",
-      "line": 179,
+      "line": 181,
       "old": "self.misses.take(key_fingerprint(api_key))",
       "new": "self.misses.take(\"everyone\")"
     },
     {
       "name": "misses never limited",
       "file": "backend/app/chunks.py",
-      "line": 178,
+      "line": 180,
       "old": "if self.misses is not None:",
       "new": "if False:"
     },
@@ -77,7 +77,7 @@
     {
       "name": "hits limited too",
       "file": "backend/app/chunks.py",
-      "line": 163,
+      "line": 165,
       "old": "size = await self.store.audio_size(key)",
       "new": "wait = self.misses and self.misses.take(key_fingerprint(api_key or ''))\n        if wait:\n            raise TooManyMisses(wait)\n        size = await self.store.audio_size(key)"
     }

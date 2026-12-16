@@ -449,3 +449,37 @@
   - uvicorn: `/v1/voices`, the README's POST (84 credits estimated, "Version two point one shipped in twenty twenty-four"), a miss then a hit with identical bytes, `/docs` 200, and `/v1/me`.
   - The mutation command runs from the repository root, which the README now says.
 - Not in this README yet, deliberately: the architecture diagram, measured TTFA, the A/B metric and the APK install. Those belong to the top-level README in the release feature.
+
+## [2026-12-16 15:40] TASK-025: one check against the real ElevenLabs API
+- Setup:
+  - The maintainer created a restricted key (Text to Speech access, User read, a 2,000-credit cap) and put it in the gitignored `backend/.env` with `ELEVENLABS_FAKE=0`. The key never appeared in chat or in a command: requests relied on the local `ELEVENLABS_KEY` fallback, and probe scripts read `.env` without printing it.
+  - The server ran on a fresh `STORE_DIR` in the scratchpad.
+- The text: the planned 150 characters would have merged into one chunk, because paragraphs under 200 characters merge. So it had two paragraphs: 209 and 207 spoken characters, two chunks, each with the other as its neighbour.
+- Results:
+  - **Streams playable MP3:** chunk 0 is 187,707 bytes and 11.73 s; chunk 1 is 211,113 bytes and 13.19 s. Both are MP3, 44.1 kHz, mono, 128 kbps (checked with ffprobe), and the maintainer could listen to them.
+  - **Replays as hits:** about 2 ms each, byte-identical, `X-Readout-Credits: 0`.
+  - **Time to first byte** (Readout's log): 1,961 ms for the first request, which includes the TLS connection, and 896 ms for the second. ElevenLabs' dashboard shows 1.71 s TTFB and 1.67 s latency for chunk 0.
+  - **Neighbour text is not billed:** a 59-character text cost `character-cost: 24` both with no neighbours and with 200 characters of `next_text`. The estimate formula stays as it is.
+  - **Credits:** 167 for the 416-character document (84 + 83; the dashboard shows 84 for chunk 0), 48 for the two probes, 215 in total.
+- Finding, the rate: this account pays about 0.4 credits per character for `eleven_multilingual_v2` (24/59, 84/209, 83/207). Yet `GET /v1/models` gives the model `character_cost_multiplier` 1.0 and `cost_discount_multiplier` 1.0, and the docs and pricing page say 1 credit per character. The dashboard confirms the model. The cause isn't visible to the key; probably an account-specific discount. Conclusion: only the `character-cost` response header is reliable, which became FIX-010.
+- Finding, real error bodies, checked for free:
+  - A restricted key on `/v1/user/subscription` gives `401 {"detail": {"type": "authentication_error", "code": "unauthorized", "status": "missing_permissions", "message": "... missing the permission user_read ..."}}`. Readout reads `code` first, so it called this an invalid key. That became FIX-012.
+  - A made-up key gives **400** `{"detail": {"type": "authentication_error", "code": "invalid_api_key", "status": "invalid_api_key", ...}}` on both subscription and speech. Readout maps by status (401 or 403), so a wrong key became a 502. That became FIX-011.
+- Afterwards: the maintainer set `ELEVENLABS_FAKE=1` again. The key's Models permission was turned on to read `/v1/models`; the maintainer was advised to turn it off again.
+
+## [2026-12-16 16:40] FIX-010: a miss reports what ElevenLabs actually charged
+- Root cause (from TASK-025): `X-Readout-Credits` on a miss assumed 1 credit per spoken character. This account was charged about 0.4 per character, so the app would have shown 2.5 times the real spend. ElevenLabs reports the real charge in each speech response's `character-cost` header.
+- What changed:
+  - `app/eleven.py`: `stream_speech` returns a `Speech`. It's still an async iterator of MP3 pieces, so callers and tests that loop over it are unchanged, and it gains a `cost` attribute.
+  - `HttpElevenLabs` sets `cost` from `character-cost` once the response has started, before the first piece. A missing or non-numeric header gives None.
+  - `FakeElevenLabs(cost_per_char=1.0)` reports `ceil(characters × rate)`; `None` reports no cost.
+  - `app/chunks.py`: a `_Generation` starts with `cost = len(spoken_text)`, the upper bound, and the reported cost replaces it at the first piece (`_first_piece`, which also writes the first-byte log line). `_listen(generation, starter)` builds the miss headers after the first piece: the starter reports `generation.cost`, a joiner 0.
+  - `_generate` closes the `Speech` with `contextlib.aclosing`, so the upstream response is released on any exit.
+  - The stored log line now includes `credits=`.
+  - The manifest's `estimated_credits` is documented as an upper bound, in `documents.py` and the README. The README's miss section and real-API section now say what a miss reports, and that neighbour text isn't billed.
+- Tests: 7 new (3 HTTP header cases, 2 fake cost cases, 2 API cases: the reported cost, and the fallback to characters), 249 in total. Four passed against the stub, because they expect "no cost": a missing header, a malformed header, a fake with no cost, and the fallback. A mutation kills each one.
+- Mutation results: FIX-010 8 of 8 killed.
+- Re-anchoring after this change:
+  - Four older mutations whose code changed were rewritten: FIX-007's early lookup, TASK-018's "miss reported as free" (now targets the `credits =` line), TASK-019's "joiner charged credits", and TASK-023's stored-log anchor.
+  - Every spec was re-anchored and is killed. The duplicate-line targets were checked by eye: TASK-019's lookup on 175, its joiner on 177, its empty stream on 235; TASK-021's `/me` except on 160; FIX-007's lookup on 162.
+- Files modified: `backend/app/eleven.py`, `backend/app/chunks.py`, `backend/app/documents.py`, `backend/README.md`, `backend/tests/test_eleven.py`, `backend/tests/test_eleven_http.py`, `backend/tests/test_api_misses.py`, `mutations/FIX-010.json` (new), the rewritten and re-anchored specs, `mutations/README.md`, and `progress.md` (the TASK-025 entry is included in this commit).

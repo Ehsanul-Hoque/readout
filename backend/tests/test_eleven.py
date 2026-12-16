@@ -92,3 +92,19 @@ async def test_fake_records_how_many_generations_overlapped() -> None:
 
     assert fake.peak == 3
     assert fake.active == 0
+
+
+async def test_fake_reports_a_cost_per_character_rounded_up() -> None:
+    speech = FakeElevenLabs(cost_per_char=0.4).stream_speech(SPEC, "sk_test")
+
+    await anext(speech)
+
+    assert speech.cost == 5  # 12 characters at 0.4 is 4.8
+
+
+async def test_fake_can_report_no_cost() -> None:
+    speech = FakeElevenLabs(cost_per_char=None).stream_speech(SPEC, "sk_test")
+
+    await anext(speech)
+
+    assert speech.cost is None

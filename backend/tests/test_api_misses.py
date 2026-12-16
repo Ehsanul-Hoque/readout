@@ -1,3 +1,5 @@
+import math
+
 import httpx
 import pytest
 from conftest import BuildApp
@@ -135,3 +137,22 @@ async def test_empty_upstream_stream_is_a_bad_gateway(build_app: BuildApp) -> No
 
     assert response.status_code == 502
     assert await api.state.store.audio_size(chunk["hash"]) is None
+
+
+async def test_miss_reports_what_elevenlabs_charged(build_app: BuildApp) -> None:
+    # This account's real rate: about 0.4 credits a character (TASK-025), not the listed 1.
+    _, client = build_app(FakeElevenLabs(cost_per_char=0.4))
+    _, chunk = await two_chunks(client)
+
+    response = await client.get(chunk["url"], headers=KEY)
+
+    assert response.headers["x-readout-credits"] == str(math.ceil(chunk["chars"] * 0.4))
+
+
+async def test_miss_without_a_reported_cost_counts_the_characters(build_app: BuildApp) -> None:
+    _, client = build_app(FakeElevenLabs(cost_per_char=None))
+    _, chunk = await two_chunks(client)
+
+    response = await client.get(chunk["url"], headers=KEY)
+
+    assert response.headers["x-readout-credits"] == str(chunk["chars"])

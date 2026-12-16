@@ -6,63 +6,63 @@
     {
       "name": "cached chunks counted in the estimate",
       "file": "backend/app/documents.py",
-      "line": 88,
+      "line": 90,
       "old": "sum(chunk.chars for chunk in chunks if not chunk.cached)",
       "new": "sum(chunk.chars for chunk in chunks)"
     },
     {
       "name": "nothing is ever cached",
       "file": "backend/app/documents.py",
-      "line": 79,
+      "line": 81,
       "old": "cached=size is not None",
       "new": "cached=False"
     },
     {
       "name": "chars counted on the pasted text",
       "file": "backend/app/documents.py",
-      "line": 78,
+      "line": 80,
       "old": "chars=len(chunk.spoken_text)",
       "new": "chars=len(chunk.source_text)"
     },
     {
       "name": "hash not the spec key",
       "file": "backend/app/documents.py",
-      "line": 75,
+      "line": 77,
       "old": "hash=spec.key",
       "new": "hash=__import__('uuid').uuid4().hex[:16]"
     },
     {
       "name": "url points at the wrong path",
       "file": "backend/app/documents.py",
-      "line": 80,
+      "line": 82,
       "old": "url=f\"/v1/chunks/{spec.key}.mp3\"",
       "new": "url=f\"/v1/chunks/{spec.key}\""
     },
     {
       "name": "specs not stored",
       "file": "backend/app/documents.py",
-      "line": 69,
+      "line": 71,
       "old": "await asyncio.gather(*(store.put_spec(spec) for spec in specs))",
       "new": "pass"
     },
     {
       "name": "neighbours dropped from the spec",
       "file": "backend/app/documents.py",
-      "line": 64,
+      "line": 66,
       "old": "previous_text=chunk.previous_text",
       "new": "previous_text=None"
     },
     {
       "name": "next neighbour dropped from the spec",
       "file": "backend/app/documents.py",
-      "line": 65,
+      "line": 67,
       "old": "next_text=chunk.next_text",
       "new": "next_text=None"
     },
     {
       "name": "normalization flag ignored",
       "file": "backend/app/documents.py",
-      "line": 63,
+      "line": 65,
       "old": "upstream_normalization=document.upstream_normalization",
       "new": "upstream_normalization=True"
     },

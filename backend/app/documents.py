@@ -42,6 +42,8 @@ class Manifest(BaseModel):
     prep_version: str
     variant: Variant
     model_id: str
+    # An upper bound: one credit per spoken character, the listed rate for the model. What a
+    # miss actually costs is reported with its audio (X-Readout-Credits), from ElevenLabs.
     estimated_credits: int
     chunks: list[ManifestChunk]
 

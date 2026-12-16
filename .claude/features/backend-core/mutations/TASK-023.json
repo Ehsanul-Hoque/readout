@@ -13,7 +13,7 @@
     {
       "name": "fingerprint is the raw key",
       "file": "backend/app/chunks.py",
-      "line": 221,
+      "line": 224,
       "old": "fingerprint = key_fingerprint(api_key)",
       "new": "fingerprint = api_key"
     },
@@ -27,16 +27,16 @@
     {
       "name": "time to first byte not measured",
       "file": "backend/app/chunks.py",
-      "line": 233,
+      "line": 275,
       "old": "(time.monotonic() - called) * 1000,",
       "new": "0,"
     },
     {
       "name": "stored audio not logged",
       "file": "backend/app/chunks.py",
-      "line": 241,
-      "old": "\"stored chunk=%s bytes=%d total_ms=%d\",",
-      "new": "\"saved chunk=%s bytes=%d total_ms=%d\","
+      "line": 240,
+      "old": "\"stored chunk=%s bytes=%d credits=%d total_ms=%d\",",
+      "new": "\"saved chunk=%s bytes=%d credits=%d total_ms=%d\","
     },
     {
       "name": "app logs never reach stderr",

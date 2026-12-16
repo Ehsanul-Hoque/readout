@@ -1,8 +1,9 @@
 """Talking to ElevenLabs: the client protocol, its typed errors, and a fake for dev and tests."""
 
 import asyncio
+import math
 import re
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Protocol
@@ -41,10 +42,31 @@ class Subscription(BaseModel):
     resets_at: datetime | None
 
 
+class Speech:
+    """One generation's MP3 pieces, plus what ElevenLabs charged for it.
+
+    Iterate it for the audio. `cost` is the credits ElevenLabs reported for the request, known
+    once the response has started (before the first piece), or None if it wasn't reported.
+    """
+
+    def __init__(self, stream: Callable[["Speech"], AsyncIterator[bytes]]) -> None:
+        self.cost: int | None = None
+        self._pieces = stream(self)
+
+    def __aiter__(self) -> "Speech":
+        return self
+
+    async def __anext__(self) -> bytes:
+        return await anext(self._pieces)
+
+    async def aclose(self) -> None:
+        await self._pieces.aclose()
+
+
 class ElevenLabsClient(Protocol):
     """Text to speech for one chunk, streamed; and the caller's credit balance."""
 
-    def stream_speech(self, spec: ChunkSpec, key: str) -> AsyncIterator[bytes]:
+    def stream_speech(self, spec: ChunkSpec, key: str) -> Speech:
         """MP3 bytes as they are generated. Raises an ElevenLabsError, before or mid-stream."""
         ...
 
@@ -75,6 +97,7 @@ class FakeElevenLabs:
         error: ElevenLabsError | None = None,
         invalid_keys: frozenset[str] = frozenset(),
         restricted_keys: frozenset[str] = frozenset(),
+        cost_per_char: float | None = 1.0,
     ) -> None:
         self.audio = FAKE_SPEECH.read_bytes() if audio is None else audio
         self.piece_size = piece_size
@@ -83,17 +106,23 @@ class FakeElevenLabs:
         self.error = error or UpstreamError("fake failure")
         self.invalid_keys = invalid_keys
         self.restricted_keys = restricted_keys
+        self.cost_per_char = cost_per_char  # None: report no cost, like a missing header
         self.calls = 0
         self.requests: list[tuple[ChunkSpec, str]] = []
         self.active = 0  # generations streaming right now
         self.peak = 0  # the most that ever streamed at once
         self.closed = False
 
-    async def stream_speech(self, spec: ChunkSpec, key: str) -> AsyncIterator[bytes]:
+    def stream_speech(self, spec: ChunkSpec, key: str) -> Speech:
+        return Speech(lambda speech: self._pieces(spec, key, speech))
+
+    async def _pieces(self, spec: ChunkSpec, key: str, speech: Speech) -> AsyncIterator[bytes]:
         if key in self.invalid_keys:
             raise InvalidKey("invalid API key")
         self.calls += 1
         self.requests.append((spec, key))
+        if self.cost_per_char is not None:
+            speech.cost = math.ceil(len(spec.spoken_text) * self.cost_per_char)
         self.active += 1
         self.peak = max(self.peak, self.active)
         try:
@@ -144,7 +173,10 @@ class HttpElevenLabs:
         self.client = client or httpx.AsyncClient(timeout=_TIMEOUT)
         self.base_url = base_url
 
-    async def stream_speech(self, spec: ChunkSpec, key: str) -> AsyncIterator[bytes]:
+    def stream_speech(self, spec: ChunkSpec, key: str) -> Speech:
+        return Speech(lambda speech: self._pieces(spec, key, speech))
+
+    async def _pieces(self, spec: ChunkSpec, key: str, speech: Speech) -> AsyncIterator[bytes]:
         if not _VOICE_ID.fullmatch(spec.voice_id):
             raise ValueError(f"not an ElevenLabs voice id: {spec.voice_id!r}")
         body = {
@@ -169,6 +201,9 @@ class HttpElevenLabs:
                 if response.is_error:
                     await response.aread()
                     raise _error_for(response)
+                # What ElevenLabs actually charged; it can differ from the listed per-model rate.
+                cost = response.headers.get("character-cost", "")
+                speech.cost = int(cost) if cost.isdigit() else None
                 async for piece in response.aiter_bytes():
                     yield piece
         except httpx.HTTPError as error:

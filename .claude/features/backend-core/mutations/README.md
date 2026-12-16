@@ -41,6 +41,8 @@ python3 -I .claude/scripts/mutate.py .claude/features/backend-core/mutations/TAS
 | TASK-022 rate limits | `TASK-022.json` | 11 | Includes the planned "miss budget not per key" mutation, written as one budget shared by every key, since the service never sees the IP. |
 | TASK-023 logging | `TASK-023.json` | 7 | Includes the planned "raw key logged when a generation fails" mutation. |
 | TASK-024 backend README | — | — | Docs only: checked by following every command from a fresh clone. |
+| TASK-025 real API | — | — | `real-api`: checked once against ElevenLabs; results in progress.md. |
+| FIX-010 real cost | `FIX-010.json` | 8 | From TASK-025. Four older mutations were rewritten for the changed code (FIX-007, TASK-018, TASK-019, TASK-023). |
 
 Last full run: 2026-12-14, all 64 killed, against the code after REVIEW-001's fixes.
 
@@ -55,3 +57,5 @@ mutation to the *nearest* occurrence, which may be the wrong one. This has happe
 TASK-018's `if not first:`, TASK-019's `running = self._in_flight.get(key)` and
 `if not generation.pieces:`, and TASK-021's `except ElevenLabsError as error:`. After every
 `--update`, run `--dry-run` on specs that touch `chunks.py` or `main.py` and check those lines by eye.
+Since FIX-010, `return await self._listen(running, starter=False)` occurs twice as well: TASK-019's
+"joiner charged credits" targets the second (late) one, FIX-007's early lookup the first.

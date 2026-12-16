@@ -1,0 +1,66 @@
+{
+  "tests": [
+    "tests/test_eleven_http.py",
+    "tests/test_eleven.py",
+    "tests/test_api_misses.py",
+    "tests/test_api_concurrency.py"
+  ],
+  "mutations": [
+    {
+      "name": "cost header ignored",
+      "file": "backend/app/eleven.py",
+      "line": 206,
+      "old": "speech.cost = int(cost) if cost.isdigit() else None",
+      "new": "speech.cost = None"
+    },
+    {
+      "name": "malformed cost header trusted",
+      "file": "backend/app/eleven.py",
+      "line": 206,
+      "old": "int(cost) if cost.isdigit() else None",
+      "new": "int(cost) if cost else None"
+    },
+    {
+      "name": "missing cost header read as free",
+      "file": "backend/app/eleven.py",
+      "line": 206,
+      "old": "int(cost) if cost.isdigit() else None",
+      "new": "int(cost) if cost.isdigit() else 0"
+    },
+    {
+      "name": "fake reports no cost",
+      "file": "backend/app/eleven.py",
+      "line": 125,
+      "old": "speech.cost = math.ceil(len(spec.spoken_text) * self.cost_per_char)",
+      "new": "pass"
+    },
+    {
+      "name": "fake rounds the cost down",
+      "file": "backend/app/eleven.py",
+      "line": 125,
+      "old": "math.ceil(len(spec.spoken_text) * self.cost_per_char)",
+      "new": "int(len(spec.spoken_text) * self.cost_per_char)"
+    },
+    {
+      "name": "service ignores the reported cost",
+      "file": "backend/app/chunks.py",
+      "line": 269,
+      "old": "generation.cost = speech.cost",
+      "new": "pass"
+    },
+    {
+      "name": "no fallback when no cost is reported",
+      "file": "backend/app/chunks.py",
+      "line": 214,
+      "old": "_Generation(cost=len(spec.spoken_text))",
+      "new": "_Generation(cost=0)"
+    },
+    {
+      "name": "joiner charged the starter's cost",
+      "file": "backend/app/chunks.py",
+      "line": 284,
+      "old": "credits = generation.cost if starter else 0",
+      "new": "credits = generation.cost"
+    }
+  ]
+}

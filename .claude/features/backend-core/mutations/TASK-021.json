@@ -27,7 +27,7 @@
     {
       "name": "fake restricted keys see the account",
       "file": "backend/app/eleven.py",
-      "line": 114,
+      "line": 143,
       "old": "if key in self.restricted_keys:",
       "new": "if False:"
     }

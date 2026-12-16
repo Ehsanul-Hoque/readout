@@ -210,3 +210,21 @@ async def test_voice_id_that_could_change_the_request_path_is_refused(
         await collect(eleven, SPEC.model_copy(update={"voice_id": voice_id}))
 
     assert not route.called
+
+
+@pytest.mark.parametrize(
+    ("headers", "cost"),
+    [({"character-cost": "84"}, 84), ({}, None), ({"character-cost": "a lot"}, None)],
+)
+@respx.mock
+async def test_speech_carries_the_credits_elevenlabs_charged(
+    eleven: HttpElevenLabs, headers: dict, cost: int | None
+) -> None:
+    respx.post(STREAM_URL).mock(
+        return_value=httpx.Response(200, headers=headers, stream=audio_in_pieces())
+    )
+    speech = eleven.stream_speech(SPEC, KEY)
+
+    await anext(speech)  # the cost is known by the first piece
+
+    assert speech.cost == cost

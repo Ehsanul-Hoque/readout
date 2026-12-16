@@ -1111,11 +1111,11 @@
             "Amended: the privacy note says the 90-day expiry is the hosted storage's (hosting feature) and that a local cache persists, instead of the design doc's single sentence, which would overclaim locally",
             "Followed every README command from a fresh clone of the branch: uv sync, pytest 242 passed, ruff, uvicorn with voices, POST, miss then hit, /docs, /me; fixed the mutation command's working directory (repository root)"
         ],
-        "commit": null,
+        "commit": "a429a31",
         "verify": [
             "docs-only"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-13"
     },
     {
@@ -1132,18 +1132,101 @@
             "If neighbour text is billed, update the estimate formula and its test",
             "Commit the change with a scoped fix(api): include neighbour text in credit estimate message only if the formula changed; otherwise no commit"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Amended: the planned 150-character text would merge into one chunk (paragraphs under 200 merge), so the text had two paragraphs of 209 and 207 spoken characters, giving two chunks with neighbours; the maintainer approved up to 840 credits",
+            "With the maintainer's restricted key in a local .env (Text to Speech plus User read, a 2000-credit cap; I never saw the key), ran the server with ELEVENLABS_FAKE=0 on a fresh store: /v1/me, POST, both chunks as misses, then as hits, /v1/me again",
+            "Results: playable MP3 (11.7 s and 13.2 s, 44.1 kHz mono 128 kbps); hits identical in about 2 ms; ttfb 1961 ms cold and 896 ms warm; 167 credits for 416 characters",
+            "Added: two direct probe calls read ElevenLabs' character-cost header: neighbour text is not billed (24 with or without 200 characters of next_text); this account pays about 0.4 per character although /v1/models gives multilingual_v2 a multiplier of 1.0 (the dashboard confirms 84 credits for chunk 0, model eleven_multilingual_v2); 215 credits spent in total",
+            "Added: free checks of real error bodies: a restricted key gives 401 code unauthorized with status missing_permissions; a made-up key gives 400 code invalid_api_key",
+            "Dropped: no estimate-formula change, because neighbour text isn't billed; the findings became FIX-010 (report the real cost), FIX-011 (400 invalid_api_key) and FIX-012 (restricted key from either field). No commit of its own: the records go in with FIX-010"
+        ],
         "commit": null,
         "verify": [
             "real-api"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-13"
+    },
+    {
+        "id": "FIX-010",
+        "category": "fix",
+        "priority": 39,
+        "cycle": "hardening",
+        "depends_on": "TASK-025",
+        "description": "Report what ElevenLabs actually charged for a miss (its character-cost response header) in X-Readout-Credits, and document the manifest estimate as an upper bound.",
+        "steps": [
+            "Write tests: the HTTP client exposes the character-cost header (missing or malformed gives None); a miss reports the fake's cost; without a cost it falls back to the spoken characters; a joiner still reports 0",
+            "Give stream_speech a Speech result that carries the cost once the response headers arrive; ChunkService builds the miss headers after the first piece",
+            "Document the manifest's estimated_credits as an upper bound (1 credit per character) in the code and the README",
+            "Mutation-check: ignore the header and confirm a test fails",
+            "Commit the change with a scoped fix(chunks): report the credits ElevenLabs actually charged message"
+        ],
+        "actual_steps": [
+            "Stubbed a Speech result type (an async iterator of pieces with a cost attribute, never set) in both clients and the fake's cost_per_char option; all 242 existing tests still passed",
+            "Wrote tests: the HTTP character-cost header (present, missing, malformed), the fake's rounded-up cost or none, and the API reporting the cost or falling back to characters; 3 RED on assertions, 4 passing against the stub (noted)",
+            "Implemented: HttpElevenLabs reads character-cost before the first piece; the fake reports ceil(characters x rate); ChunkService starts each generation at the character upper bound, takes the reported cost at the first piece, and builds miss headers after it (a joiner reports 0); the Speech is closed with aclosing",
+            "Documented estimated_credits as an upper bound in documents.py and the README; the README's miss section and real-API section updated",
+            "Mutation-checked: 8 of 8 killed (mutations/FIX-010.json); rewrote four older mutations whose code changed and checked every duplicate-line target by eye"
+        ],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "found_in": "TASK-025",
+        "status": "to-be-tested",
+        "created": "2026-12-16"
+    },
+    {
+        "id": "FIX-011",
+        "category": "fix",
+        "priority": 40,
+        "cycle": "hardening",
+        "depends_on": "FIX-010",
+        "description": "Map ElevenLabs' invalid_api_key error, which the real API sends with status 400, to InvalidKey (401) instead of a 502.",
+        "steps": [
+            "Add the real 400 invalid_api_key body to the error-mapping table: it maps to UpstreamError today",
+            "Map the invalid_api_key code to InvalidKey whatever the status",
+            "Mutation-check: drop the code check and confirm the case fails",
+            "Commit the change with a scoped fix(eleven): treat a 400 invalid_api_key as an invalid key message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "found_in": "TASK-025",
+        "status": "todo",
+        "created": "2026-12-16"
+    },
+    {
+        "id": "FIX-012",
+        "category": "fix",
+        "priority": 41,
+        "cycle": "hardening",
+        "depends_on": "FIX-011",
+        "description": "Detect a restricted key from either error field: the real API sends code unauthorized with status missing_permissions.",
+        "steps": [
+            "Add the real 401 restricted-key body to the subscription tests: it raises InvalidKey today",
+            "Check both detail.code and detail.status against the restricted-key and other code sets",
+            "Mutation-check: read code only and confirm the case fails",
+            "Commit the change with a scoped fix(eleven): read both error fields for restricted keys message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "found_in": "TASK-025",
+        "status": "todo",
+        "created": "2026-12-16"
     },
     {
         "id": "TASK-026",
         "category": "task",
-        "priority": 39,
+        "priority": 42,
         "cycle": "hardening",
         "depends_on": [
             "TASK-016",
@@ -1169,11 +1252,14 @@
     {
         "id": "REVIEW-004",
         "category": "review",
-        "priority": 40,
+        "priority": 43,
         "cycle": "hardening",
         "depends_on": [
             "TASK-025",
-            "TASK-026"
+            "TASK-026",
+            "FIX-010",
+            "FIX-011",
+            "FIX-012"
         ],
         "description": "Review cycle 4 (hardening) with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
         "steps": [

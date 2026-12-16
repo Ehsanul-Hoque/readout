@@ -6,8 +6,8 @@
     {
       "name": "early in-flight lookup removed",
       "file": "backend/app/chunks.py",
-      "line": 160,
-      "old": "running = self._in_flight.get(key)\n        if running is not None and api_key is not None:\n            return await self._listen(running, credits=0)\n",
+      "line": 162,
+      "old": "running = self._in_flight.get(key)\n        if running is not None and api_key is not None:\n            return await self._listen(running, starter=False)\n",
       "new": "pass\n"
     }
   ]

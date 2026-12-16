@@ -8,28 +8,28 @@
     {
       "name": "in-flight lookup removed",
       "file": "backend/app/chunks.py",
-      "line": 173,
+      "line": 175,
       "old": "running = self._in_flight.get(key)",
       "new": "running = None"
     },
     {
       "name": "joiner charged credits",
       "file": "backend/app/chunks.py",
-      "line": 162,
-      "old": "return await self._listen(running, credits=0)",
-      "new": "return await self._listen(running, credits=len(spec.spoken_text))"
+      "line": 177,
+      "old": "return await self._listen(running, starter=False)",
+      "new": "return await self._listen(running, starter=True)"
     },
     {
       "name": "cap raised to three",
       "file": "backend/app/chunks.py",
-      "line": 86,
+      "line": 87,
       "old": "MAX_UPSTREAM = 2",
       "new": "MAX_UPSTREAM = 3"
     },
     {
       "name": "slot never released",
       "file": "backend/app/chunks.py",
-      "line": 224,
+      "line": 227,
       "old": "async with self._upstream_slots:",
       "new": "if await self._upstream_slots.acquire():"
     },
@@ -43,35 +43,35 @@
     {
       "name": "late joiner skips earlier pieces",
       "file": "backend/app/chunks.py",
-      "line": 121,
+      "line": 123,
       "old": "sent = 0",
       "new": "sent = len(self.pieces)"
     },
     {
       "name": "generation never finishes",
       "file": "backend/app/chunks.py",
-      "line": 239,
+      "line": 238,
       "old": "generation.finish()",
       "new": "pass"
     },
     {
       "name": "empty stream accepted",
       "file": "backend/app/chunks.py",
-      "line": 236,
+      "line": 235,
       "old": "if not generation.pieces:",
       "new": "if False:"
     },
     {
       "name": "fake peak not recorded",
       "file": "backend/app/eleven.py",
-      "line": 98,
+      "line": 127,
       "old": "self.peak = max(self.peak, self.active)",
       "new": "pass"
     },
     {
       "name": "fake active never drops",
       "file": "backend/app/eleven.py",
-      "line": 109,
+      "line": 138,
       "old": "self.active -= 1",
       "new": "pass"
     }
