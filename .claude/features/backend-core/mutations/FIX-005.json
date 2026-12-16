@@ -6,21 +6,21 @@
     {
       "name": "voice id not checked",
       "file": "backend/app/eleven.py",
-      "line": 143,
+      "line": 183,
       "old": "if not _VOICE_ID.fullmatch(spec.voice_id):",
       "new": "if False:"
     },
     {
       "name": "check is a search, not a full match",
       "file": "backend/app/eleven.py",
-      "line": 143,
+      "line": 183,
       "old": "_VOICE_ID.fullmatch(",
       "new": "_VOICE_ID.search("
     },
     {
       "name": "dots allowed in a voice id",
       "file": "backend/app/eleven.py",
-      "line": 125,
+      "line": 160,
       "old": "r\"[A-Za-z0-9]+\"",
       "new": "r\"[A-Za-z0-9.]+\""
     }

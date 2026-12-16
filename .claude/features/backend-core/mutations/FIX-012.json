@@ -1,0 +1,21 @@
+{
+  "tests": [
+    "tests/test_eleven_http.py"
+  ],
+  "mutations": [
+    {
+      "name": "status field ignored when a code is present",
+      "file": "backend/app/eleven.py",
+      "line": 254,
+      "old": "for value in (detail.get(\"code\"), detail.get(\"status\"))",
+      "new": "for value in (detail.get(\"code\") or detail.get(\"status\"),)"
+    },
+    {
+      "name": "restricted check reads one field",
+      "file": "backend/app/eleven.py",
+      "line": 225,
+      "old": "_RESTRICTED_KEY_CODES & set(_error_codes(response))",
+      "new": "_RESTRICTED_KEY_CODES & set(_error_codes(response)[:1])"
+    }
+  ]
+}

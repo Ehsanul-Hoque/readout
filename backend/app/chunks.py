@@ -8,11 +8,16 @@ at once.
 """
 
 import asyncio
+import contextlib
+import logging
 import re
+import time
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 
-from app.eleven import ElevenLabsClient, UpstreamError
+from app.eleven import ElevenLabsClient, Speech, UpstreamError
+from app.keys import key_fingerprint
+from app.limits import SlidingWindow
 from app.store import AudioStore, ChunkSpec
 
 
@@ -22,6 +27,14 @@ class ChunkNotFound(Exception):
 
 class KeyRequired(Exception):
     """The audio isn't cached, and generating it needs the caller's ElevenLabs key."""
+
+
+class TooManyMisses(Exception):
+    """This key has started too many generations recently."""
+
+    def __init__(self, retry_after: float) -> None:
+        super().__init__(f"retry in {retry_after:.0f} s")
+        self.retry_after = retry_after
 
 
 class RangeNotSatisfiable(Exception):
@@ -36,6 +49,8 @@ class ChunkAudio:
     body: AsyncIterator[bytes]
     headers: dict[str, str] = field(default_factory=dict)
 
+
+logger = logging.getLogger("readout.chunks")
 
 # Chunk hashes are 16 lowercase hex digits (see store.chunk_key); anything else can't exist.
 _HASH = re.compile(r"[0-9a-f]{16}")
@@ -81,7 +96,8 @@ class _Generation:
     gets exactly the bytes the first one got.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, cost: int) -> None:
+        self.cost = cost  # credits charged: an upper bound until ElevenLabs reports the real one
         self.pieces: list[bytes] = []
         self.error: BaseException | None = None
         self.done = False
@@ -118,9 +134,12 @@ class _Generation:
 
 
 class ChunkService:
-    def __init__(self, store: AudioStore, eleven: ElevenLabsClient) -> None:
+    def __init__(
+        self, store: AudioStore, eleven: ElevenLabsClient, misses: SlidingWindow | None = None
+    ) -> None:
         self.store = store
         self.eleven = eleven
+        self.misses = misses  # per key: how many generations a key may start
         self._in_flight: dict[str, _Generation] = {}
         self._upstream_slots = asyncio.Semaphore(MAX_UPSTREAM)
         self._tasks: set[asyncio.Task[None]] = set()  # held so running tasks aren't collected
@@ -128,8 +147,9 @@ class ChunkService:
     async def serve(self, key: str, api_key: str | None, range_header: str | None) -> ChunkAudio:
         """The audio for one chunk hash. A hit needs no key and honours Range; a miss doesn't.
 
-        Raises ChunkNotFound, KeyRequired or RangeNotSatisfiable, or an ElevenLabsError when a
-        miss fails before its first byte. A failure after that ends the body stream instead.
+        Raises ChunkNotFound, KeyRequired, RangeNotSatisfiable or TooManyMisses, or an
+        ElevenLabsError when a miss fails before its first byte. A failure after that ends the
+        body stream instead.
         A request that joins a running generation shares its outcome: if the starter's key is
         refused (401, 402), the joiner gets that error too, and a retry starts afresh with its
         own key.
@@ -141,7 +161,7 @@ class ChunkService:
         # when audio_size looked, so only this first lookup catches it.
         running = self._in_flight.get(key)
         if running is not None and api_key is not None:
-            return await self._listen(running, credits=0)
+            return await self._listen(running, starter=False)
         size = await self.store.audio_size(key)
         if size is not None:
             return self._hit(key, size, range_header)
@@ -154,8 +174,14 @@ class ChunkService:
         # the same chunk can't both start a generation.
         running = self._in_flight.get(key)
         if running is not None:
-            return await self._listen(running, credits=0)
-        return await self._listen(self._start(key, spec, api_key), credits=len(spec.spoken_text))
+            return await self._listen(running, starter=False)
+        # Only a generation this request starts is limited: hits and joiners spend nothing.
+        # The limiter sees a hash of the key, never the key itself.
+        if self.misses is not None:
+            wait = self.misses.take(key_fingerprint(api_key))
+            if wait is not None:
+                raise TooManyMisses(wait)
+        return await self._listen(self._start(key, spec, api_key), starter=True)
 
     async def aclose(self, grace_seconds: float = SHUTDOWN_GRACE_SECONDS) -> None:
         """Wait for running generations, whose credits are already spent, so their audio is
@@ -184,7 +210,8 @@ class ChunkService:
         yield await self.store.read_audio(key, start, end)
 
     def _start(self, key: str, spec: ChunkSpec, api_key: str) -> _Generation:
-        generation = _Generation()
+        # Until ElevenLabs reports what it charged: at most one credit per spoken character.
+        generation = _Generation(cost=len(spec.spoken_text))
         self._in_flight[key] = generation
         task = asyncio.create_task(self._generate(key, spec, api_key, generation))
         self._tasks.add(task)
@@ -194,15 +221,34 @@ class ChunkService:
     async def _generate(
         self, key: str, spec: ChunkSpec, api_key: str, generation: _Generation
     ) -> None:
+        fingerprint = key_fingerprint(api_key)
+        started = time.monotonic()
         try:
             async with self._upstream_slots:
-                async for piece in self.eleven.stream_speech(spec, api_key):
-                    generation.add(piece)
+                called = time.monotonic()
+                speech = self.eleven.stream_speech(spec, api_key)
+                async with contextlib.aclosing(speech):
+                    async for piece in speech:
+                        if not generation.pieces:
+                            self._first_piece(generation, speech, key, fingerprint, started, called)
+                        generation.add(piece)
             if not generation.pieces:
                 raise UpstreamError("ElevenLabs sent no audio")
             await self.store.write_audio(key, _replay(generation.pieces))
             generation.finish()
+            logger.info(
+                "stored chunk=%s bytes=%d credits=%d total_ms=%d",
+                key,
+                sum(map(len, generation.pieces)),
+                generation.cost,
+                (time.monotonic() - started) * 1000,
+            )
         except Exception as error:
+            # The error's type only: messages are written to be safe, but a log is no place to
+            # find out that one wasn't.
+            logger.warning(
+                "generation failed chunk=%s key=%s error=%s", key, fingerprint, type(error).__name__
+            )
             generation.fail(error)
         except asyncio.CancelledError:
             generation.fail(UpstreamError("generation cancelled"))
@@ -210,11 +256,32 @@ class ChunkService:
         finally:
             del self._in_flight[key]
 
-    async def _listen(self, generation: _Generation, credits: int) -> ChunkAudio:
+    @staticmethod
+    def _first_piece(
+        generation: _Generation,
+        speech: Speech,
+        key: str,
+        fingerprint: str,
+        started: float,
+        called: float,
+    ) -> None:
+        if speech.cost is not None:
+            generation.cost = speech.cost
+        logger.info(
+            "first byte chunk=%s key=%s queued_ms=%d ttfb_ms=%d",
+            key,
+            fingerprint,
+            (called - started) * 1000,
+            (time.monotonic() - called) * 1000,
+        )
+
+    async def _listen(self, generation: _Generation, starter: bool) -> ChunkAudio:
         reader = generation.read()
         # Waiting for the first piece means an upstream refusal (bad key, no credits, rate
         # limit) still becomes a proper error response: nothing has been sent to the caller yet.
+        # By then ElevenLabs has reported what it charged. A joiner was charged nothing.
         first = await anext(reader)
+        credits = generation.cost if starter else 0
         headers = {"X-Readout-Cache": "miss", "X-Readout-Credits": str(credits)}
         return ChunkAudio(200, _prepend(first, reader), headers)
 

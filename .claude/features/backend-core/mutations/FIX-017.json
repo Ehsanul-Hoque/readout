@@ -1,0 +1,21 @@
+{
+  "tests": [
+    "tests/test_limits.py"
+  ],
+  "mutations": [
+    {
+      "name": "sweep on every request",
+      "file": "backend/app/limits.py",
+      "line": 38,
+      "old": "if len(self._times) > _SWEEP_ABOVE and now - self._last_sweep >= self.window:",
+      "new": "if len(self._times) > _SWEEP_ABOVE:"
+    },
+    {
+      "name": "sweep only once ever",
+      "file": "backend/app/limits.py",
+      "line": 40,
+      "old": "self._last_sweep = now",
+      "new": "self._last_sweep = math.inf"
+    }
+  ]
+}

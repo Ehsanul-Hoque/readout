@@ -8,70 +8,70 @@
     {
       "name": "in-flight lookup removed",
       "file": "backend/app/chunks.py",
-      "line": 155,
+      "line": 175,
       "old": "running = self._in_flight.get(key)",
       "new": "running = None"
     },
     {
       "name": "joiner charged credits",
       "file": "backend/app/chunks.py",
-      "line": 144,
-      "old": "return await self._listen(running, credits=0)",
-      "new": "return await self._listen(running, credits=len(spec.spoken_text))"
+      "line": 177,
+      "old": "return await self._listen(running, starter=False)",
+      "new": "return await self._listen(running, starter=True)"
     },
     {
       "name": "cap raised to three",
       "file": "backend/app/chunks.py",
-      "line": 72,
+      "line": 87,
       "old": "MAX_UPSTREAM = 2",
       "new": "MAX_UPSTREAM = 3"
     },
     {
       "name": "slot never released",
       "file": "backend/app/chunks.py",
-      "line": 198,
+      "line": 227,
       "old": "async with self._upstream_slots:",
       "new": "if await self._upstream_slots.acquire():"
     },
     {
       "name": "finished generation stays in flight",
       "file": "backend/app/chunks.py",
-      "line": 211,
+      "line": 257,
       "old": "del self._in_flight[key]",
       "new": "pass"
     },
     {
       "name": "late joiner skips earlier pieces",
       "file": "backend/app/chunks.py",
-      "line": 107,
+      "line": 123,
       "old": "sent = 0",
       "new": "sent = len(self.pieces)"
     },
     {
       "name": "generation never finishes",
       "file": "backend/app/chunks.py",
-      "line": 204,
+      "line": 238,
       "old": "generation.finish()",
       "new": "pass"
     },
     {
       "name": "empty stream accepted",
       "file": "backend/app/chunks.py",
-      "line": 201,
+      "line": 235,
       "old": "if not generation.pieces:",
       "new": "if False:"
     },
     {
       "name": "fake peak not recorded",
       "file": "backend/app/eleven.py",
-      "line": 95,
+      "line": 127,
       "old": "self.peak = max(self.peak, self.active)",
       "new": "pass"
     },
     {
       "name": "fake active never drops",
       "file": "backend/app/eleven.py",
-      "line": 106,
+      "line": 138,
       "old": "self.active -= 1",
       "new": "pass"
     }

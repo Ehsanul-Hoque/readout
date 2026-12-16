@@ -5,14 +5,22 @@ a temporary folder; anything left out is built from the settings. `app` is the i
 serves (`uvicorn app.main:app`).
 """
 
+import logging
+import math
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 
-from app.chunks import ChunkNotFound, ChunkService, KeyRequired, RangeNotSatisfiable
+from app.chunks import (
+    ChunkNotFound,
+    ChunkService,
+    KeyRequired,
+    RangeNotSatisfiable,
+    TooManyMisses,
+)
 from app.config import Settings
 from app.documents import DocumentRequest, Manifest, build_manifest
 from app.eleven import (
@@ -23,8 +31,11 @@ from app.eleven import (
     InvalidKey,
     OutOfCredits,
     RateLimited,
+    Subscription,
 )
+from app.experiments import assign_variant
 from app.keys import caller_key, required_key
+from app.limits import SlidingWindow
 from app.store import AudioStore, DiskStore
 from app.textprep import DocumentError, DocumentTooLong
 from app.voices import VOICES, Voice
@@ -32,10 +43,37 @@ from app.voices import VOICES, Voice
 # Fixed messages: nothing ElevenLabs sends back is passed on to the caller.
 _UPSTREAM_ERRORS: dict[type[ElevenLabsError], tuple[int, str]] = {
     InvalidKey: (401, "ElevenLabs rejected the API key."),
-    OutOfCredits: (402, "The ElevenLabs account is out of credits."),
+    OutOfCredits: (402, "Not enough ElevenLabs credits left for this key."),
     RateLimited: (429, "ElevenLabs is rate-limiting this key; try again shortly."),
 }
-_UPSTREAM_FAILED = (502, "ElevenLabs couldn't generate this chunk; try again.")
+_UPSTREAM_FAILED = (502, "ElevenLabs couldn't complete the request; try again.")
+
+
+def _upstream_error(error: ElevenLabsError) -> HTTPException:
+    status, message = next(
+        (reply for kind, reply in _UPSTREAM_ERRORS.items() if isinstance(error, kind)),
+        _UPSTREAM_FAILED,
+    )
+    return HTTPException(status, message)
+
+
+def _too_many(retry_after: float) -> HTTPException:
+    return HTTPException(
+        429,
+        "Too many requests; try again shortly.",
+        headers={"Retry-After": str(math.ceil(retry_after))},
+    )
+
+
+def _log_to_stderr() -> None:
+    """Send the app's own INFO lines to stderr, where Cloud Run collects them. uvicorn sets up
+    only its own loggers, so without this the readout lines would be dropped."""
+    readout = logging.getLogger("readout")
+    if not readout.handlers:
+        handler = logging.StreamHandler()
+        handler.setFormatter(logging.Formatter("%(levelname)s:     %(name)s %(message)s"))
+        readout.addHandler(handler)
+        readout.setLevel(logging.INFO)
 
 
 def create_app(
@@ -43,11 +81,22 @@ def create_app(
     store: AudioStore | None = None,
     eleven: ElevenLabsClient | None = None,
 ) -> FastAPI:
+    _log_to_stderr()
     settings = settings or Settings()
     store = store or DiskStore(settings.store_dir)
     eleven = eleven or (FakeElevenLabs() if settings.elevenlabs_fake else HttpElevenLabs())
 
-    chunks = ChunkService(store, eleven)
+    chunks = ChunkService(store, eleven, SlidingWindow(settings.misses_per_minute))
+    documents_per_ip = SlidingWindow(settings.documents_per_minute)
+
+    async def documents_budget(
+        request: Request, _key: Annotated[str, Depends(required_key)]
+    ) -> None:
+        # After the key check, so requests without a key don't use up anyone's budget. Async, so
+        # FastAPI runs it on the event loop with the rest of the limiter's users, not in a thread.
+        wait = documents_per_ip.take(request.client.host if request.client else "unknown")
+        if wait is not None:
+            raise _too_many(wait)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -69,7 +118,7 @@ def create_app(
     async def voices() -> tuple[Voice, ...]:
         return VOICES
 
-    @api.post("/v1/documents", dependencies=[Depends(required_key)])
+    @api.post("/v1/documents", dependencies=[Depends(documents_budget)])
     async def create_document(body: DocumentRequest) -> Manifest:
         # The key isn't used yet: no credits are spent here. Requiring one keeps this public
         # endpoint from being free storage for anyone without an ElevenLabs account.
@@ -95,11 +144,9 @@ def create_app(
                 401, "Not cached yet: send your ElevenLabs API key in the X-ElevenLabs-Key header."
             ) from error
         except ElevenLabsError as error:
-            status, message = next(
-                (reply for kind, reply in _UPSTREAM_ERRORS.items() if isinstance(error, kind)),
-                _UPSTREAM_FAILED,
-            )
-            raise HTTPException(status, message) from error
+            raise _upstream_error(error) from error
+        except TooManyMisses as error:
+            raise _too_many(error.retry_after) from error
         except RangeNotSatisfiable as error:
             raise HTTPException(
                 416, str(error), headers={"Content-Range": f"bytes */{error.size}"}
@@ -107,6 +154,22 @@ def create_app(
         return StreamingResponse(
             audio.body, status_code=audio.status, headers=audio.headers, media_type="audio/mpeg"
         )
+
+    @api.get("/v1/config")
+    async def config(
+        install_id: Annotated[str, Query(min_length=1, max_length=128)],
+    ) -> dict[str, str]:
+        """The install's text-preparation variant, so the app can show it. Free: no key."""
+        return {"text_prep_variant": assign_variant(install_id)}
+
+    @api.get("/v1/me")
+    async def me(key: Annotated[str, Depends(required_key)]) -> Subscription:
+        """Check the caller's key and report its credits. A restricted key, allowed to speak
+        but not to read the account, is valid with the credits unknown."""
+        try:
+            return await eleven.subscription(key)
+        except ElevenLabsError as error:
+            raise _upstream_error(error) from error
 
     return api
 

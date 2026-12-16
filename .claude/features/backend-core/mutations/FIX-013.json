@@ -1,0 +1,14 @@
+{
+  "tests": [
+    "tests/test_api_misses.py"
+  ],
+  "mutations": [
+    {
+      "name": "old account-only wording",
+      "file": "backend/app/main.py",
+      "line": 46,
+      "old": "OutOfCredits: (402, \"Not enough ElevenLabs credits left for this key.\"),",
+      "new": "OutOfCredits: (402, \"The ElevenLabs account is out of credits.\"),"
+    }
+  ]
+}

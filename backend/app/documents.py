@@ -7,8 +7,9 @@ what the rest would cost.
 
 import asyncio
 
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, Field, field_validator
 
+from app.experiments import assign_variant
 from app.store import AudioStore, ChunkSpec
 from app.textprep import Variant, prepare_document
 from app.voices import MODEL_ID, VOICE_SETTINGS, VOICES
@@ -19,6 +20,8 @@ _VOICE_IDS = frozenset(voice.id for voice in VOICES)
 class DocumentRequest(BaseModel):
     text: str
     voice_id: str
+    # The app's install id picks the text-preparation variant; without one, it's "rules".
+    install_id: str | None = Field(default=None, min_length=1, max_length=128)
 
     @field_validator("voice_id")
     @classmethod
@@ -42,6 +45,8 @@ class Manifest(BaseModel):
     prep_version: str
     variant: Variant
     model_id: str
+    # An upper bound: one credit per spoken character, the listed rate for the model. What a
+    # miss actually costs is reported with its audio (X-Readout-Credits), from ElevenLabs.
     estimated_credits: int
     chunks: list[ManifestChunk]
 
@@ -52,7 +57,8 @@ async def build_manifest(request: DocumentRequest, store: AudioStore) -> Manifes
     Raises a textprep DocumentError for empty or over-long text.
     """
     # Text preparation is pure CPU work; a long document shouldn't stall other requests.
-    document = await asyncio.to_thread(prepare_document, request.text)
+    variant = assign_variant(request.install_id) if request.install_id else Variant.RULES
+    document = await asyncio.to_thread(prepare_document, request.text, variant)
     specs = [
         ChunkSpec(
             spoken_text=chunk.spoken_text,

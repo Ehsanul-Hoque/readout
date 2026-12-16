@@ -1017,13 +1017,19 @@
             "Implement the route using the client's subscription call",
             "Commit the change with a scoped feat(api): add key check and credit balance endpoint message"
         ],
-        "actual_steps": [],
-        "commit": null,
+        "actual_steps": [
+            "Created branch backend-core/hardening from main after PR 3 merged",
+            "Added restricted_keys to FakeElevenLabs (mirrors HttpElevenLabs) and stubbed /v1/me returning valid false; wrote 4 tests, all RED on assertions",
+            "Implemented /v1/me with required_key and eleven.subscription; extracted the shared _upstream_error helper used by the chunk route and /me (the fallback message now fits both)",
+            "Mutation-checked: 4 of 4 killed (mutations/TASK-021.json); re-pointed TASK-018's message mutation at the helper; re-anchored the other specs",
+            "Served with uvicorn: a key shows 10,000 credits, a missing key gives 401"
+        ],
+        "commit": "3dd018a",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-13"
     },
     {
@@ -1039,13 +1045,21 @@
             "Mutation-check: key the miss limiter by IP instead of key hash and confirm a test fails",
             "Commit the change with a scoped feat(api): rate limit documents and fresh chunks message"
         ],
-        "actual_steps": [],
-        "commit": null,
+        "actual_steps": [
+            "Stubbed SlidingWindow.take (always allows); wrote limiter unit tests with a fake clock (RED on assertions), then implemented the deque-per-name window with a Retry-After wait and an idle-name sweep",
+            "Wrote API tests with low limits from settings (per-IP documents, Retry-After, per-key misses, separate key budgets, unlimited hits); 3 RED, 2 passing against the stub (noted)",
+            "Wired the limits: documents_budget runs after required_key and limits by client IP; ChunkService limits by a sha256 prefix of the key, only when a request starts a generation",
+            "Amended: the planned 'key the miss limiter by IP' mutation became 'one budget shared by every key', because the service never sees the IP",
+            "Strengthened the refused-not-counted test (spaced refusals) after spotting that simultaneous refusals would expire together",
+            "Mutation-checked: 11 of 11 killed; retargeted TASK-016 and re-pointed TASK-019 and TASK-021 mutations that drifted onto duplicate lines; all specs killed",
+            "Served with uvicorn (DOCUMENTS_PER_MINUTE=1): 200, then 429 with Retry-After 60"
+        ],
+        "commit": "29d15dc",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-13"
     },
     {
@@ -1061,13 +1075,19 @@
             "Mutation-check: log the raw key in the error path and confirm the test fails",
             "Commit the change with a scoped feat(chunks): log time to first byte without leaking keys message"
         ],
-        "actual_steps": [],
-        "commit": null,
+        "actual_steps": [
+            "Stubbed key_fingerprint (returns an empty string); wrote caplog tests for the fingerprint, the first-byte and stored lines, the failure line and the raw key across every path; RED on assertions (one rewritten from StopIteration), with the raw-key test passing against the stub (noted)",
+            "Implemented key_fingerprint (sha256, 8 hex), the readout.chunks first-byte, stored and failure lines (error type only) and _log_to_stderr; the miss limiter now uses key_fingerprint",
+            "Added: a ttfb-at-least-the-fake-delay test and a stderr-handler test, so mutations of the measurement and the setup fail",
+            "Mutation-checked: 7 of 7 killed, including the planned raw-key-in-error-path mutation; rewrote TASK-022's hash mutations; re-pointed TASK-019 and TASK-021 mutations that drifted onto duplicate lines",
+            "Served with uvicorn: first-byte and stored lines printed with a fingerprint; raw key 0 times in the log"
+        ],
+        "commit": "e2c6f5b",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-13"
     },
     {
@@ -1086,12 +1106,16 @@
             "Follow the README from a clean clone of the branch to confirm every command works",
             "Commit the change with a scoped docs(backend): add run, test and API guide message"
         ],
-        "actual_steps": [],
-        "commit": null,
+        "actual_steps": [
+            "Wrote backend/README.md: run locally, tests and mutation specs, real API switch (with credits and hosted-key warnings), API table and behaviour, configuration, draft privacy note, code map",
+            "Amended: the privacy note says the 90-day expiry is the hosted storage's (hosting feature) and that a local cache persists, instead of the design doc's single sentence, which would overclaim locally",
+            "Followed every README command from a fresh clone of the branch: uv sync, pytest 242 passed, ruff, uvicorn with voices, POST, miss then hit, /docs, /me; fixed the mutation command's working directory (repository root)"
+        ],
+        "commit": "a429a31",
         "verify": [
             "docs-only"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-13"
     },
     {
@@ -1108,18 +1132,164 @@
             "If neighbour text is billed, update the estimate formula and its test",
             "Commit the change with a scoped fix(api): include neighbour text in credit estimate message only if the formula changed; otherwise no commit"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Amended: the planned 150-character text would merge into one chunk (paragraphs under 200 merge), so the text had two paragraphs of 209 and 207 spoken characters, giving two chunks with neighbours; the maintainer approved up to 840 credits",
+            "With the maintainer's restricted key in a local .env (Text to Speech plus User read, a 2000-credit cap; I never saw the key), ran the server with ELEVENLABS_FAKE=0 on a fresh store: /v1/me, POST, both chunks as misses, then as hits, /v1/me again",
+            "Results: playable MP3 (11.7 s and 13.2 s, 44.1 kHz mono 128 kbps); hits identical in about 2 ms; ttfb 1961 ms cold and 896 ms warm; 167 credits for 416 characters",
+            "Added: two direct probe calls read ElevenLabs' character-cost header: neighbour text is not billed (24 with or without 200 characters of next_text); this account pays about 0.4 per character although /v1/models gives multilingual_v2 a multiplier of 1.0 (the dashboard confirms 84 credits for chunk 0, model eleven_multilingual_v2); 215 credits spent in total",
+            "Added: free checks of real error bodies: a restricted key gives 401 code unauthorized with status missing_permissions; a made-up key gives 400 code invalid_api_key",
+            "Dropped: no estimate-formula change, because neighbour text isn't billed; the findings became FIX-010 (report the real cost), FIX-011 (400 invalid_api_key) and FIX-012 (restricted key from either field). No commit of its own: the records go in with FIX-010"
+        ],
         "commit": null,
         "verify": [
             "real-api"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-13"
+    },
+    {
+        "id": "FIX-010",
+        "category": "fix",
+        "priority": 39,
+        "cycle": "hardening",
+        "depends_on": "TASK-025",
+        "description": "Report what ElevenLabs actually charged for a miss (its character-cost response header) in X-Readout-Credits, and document the manifest estimate as an upper bound.",
+        "steps": [
+            "Write tests: the HTTP client exposes the character-cost header (missing or malformed gives None); a miss reports the fake's cost; without a cost it falls back to the spoken characters; a joiner still reports 0",
+            "Give stream_speech a Speech result that carries the cost once the response headers arrive; ChunkService builds the miss headers after the first piece",
+            "Document the manifest's estimated_credits as an upper bound (1 credit per character) in the code and the README",
+            "Mutation-check: ignore the header and confirm a test fails",
+            "Commit the change with a scoped fix(chunks): report the credits ElevenLabs actually charged message"
+        ],
+        "actual_steps": [
+            "Stubbed a Speech result type (an async iterator of pieces with a cost attribute, never set) in both clients and the fake's cost_per_char option; all 242 existing tests still passed",
+            "Wrote tests: the HTTP character-cost header (present, missing, malformed), the fake's rounded-up cost or none, and the API reporting the cost or falling back to characters; 3 RED on assertions, 4 passing against the stub (noted)",
+            "Implemented: HttpElevenLabs reads character-cost before the first piece; the fake reports ceil(characters x rate); ChunkService starts each generation at the character upper bound, takes the reported cost at the first piece, and builds miss headers after it (a joiner reports 0); the Speech is closed with aclosing",
+            "Documented estimated_credits as an upper bound in documents.py and the README; the README's miss section and real-API section updated",
+            "Mutation-checked: 8 of 8 killed (mutations/FIX-010.json); rewrote four older mutations whose code changed and checked every duplicate-line target by eye"
+        ],
+        "commit": "cdc582e",
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "found_in": "TASK-025",
+        "status": "done",
+        "created": "2026-12-16"
+    },
+    {
+        "id": "FIX-011",
+        "category": "fix",
+        "priority": 40,
+        "cycle": "hardening",
+        "depends_on": "FIX-010",
+        "description": "Map ElevenLabs' invalid_api_key error, which the real API sends with status 400, to InvalidKey (401) instead of a 502.",
+        "steps": [
+            "Add the real 400 invalid_api_key body to the error-mapping table: it maps to UpstreamError today",
+            "Map the invalid_api_key code to InvalidKey whatever the status",
+            "Mutation-check: drop the code check and confirm the case fails",
+            "Commit the change with a scoped fix(eleven): treat a 400 invalid_api_key as an invalid key message"
+        ],
+        "actual_steps": [
+            "Kept the real 400 invalid_api_key response from TASK-025 as a test fixture; added it to the speech mapping table and a subscription test: both RED (UpstreamError instead of InvalidKey)",
+            "Mapped code invalid_api_key to InvalidKey whatever the status, and updated the HttpElevenLabs docstring; 251 passed",
+            "Mutation-checked: dropping the code check is killed (mutations/FIX-011.json); re-anchored the eleven.py specs"
+        ],
+        "commit": "ec0a947",
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "found_in": "TASK-025",
+        "status": "done",
+        "created": "2026-12-16"
+    },
+    {
+        "id": "FIX-012",
+        "category": "fix",
+        "priority": 41,
+        "cycle": "hardening",
+        "depends_on": "FIX-011",
+        "description": "Detect a restricted key from either error field: the real API sends code unauthorized with status missing_permissions.",
+        "steps": [
+            "Add the real 401 restricted-key body to the subscription tests: it raises InvalidKey today",
+            "Check both detail.code and detail.status against the restricted-key and other code sets",
+            "Mutation-check: read code only and confirm the case fails",
+            "Commit the change with a scoped fix(eleven): read both error fields for restricted keys message"
+        ],
+        "actual_steps": [
+            "Kept the real 401 restricted-key response (code unauthorized, status missing_permissions) as a test fixture: RED (InvalidKey)",
+            "Replaced _error_code with _error_codes (code, then status); the restricted, out-of-credits and invalid_api_key checks now match either field; 252 passed",
+            "Mutation-checked: 2 of 2 killed (mutations/FIX-012.json); rewrote TASK-014's and FIX-011's anchors for the new helper; re-anchored the client specs",
+            "Checked live and free: a made-up key gets 401 on /v1/me; the maintainer's key had User read again, so the restricted case rests on the recorded response",
+            "Re-checked live after the maintainer turned User read off: /v1/me returns valid true with credits null",
+            "Added: at the maintainer's request, a live out-of-credits check with the key's limit at 10; the real reply is 401 quota_exceeded (not the documented 402), Readout answered 402, nothing was charged; the response is kept as a fixture (253 passed)"
+        ],
+        "commit": "28eab5a",
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "found_in": "TASK-025",
+        "status": "done",
+        "created": "2026-12-16"
+    },
+    {
+        "id": "FIX-013",
+        "category": "fix",
+        "priority": 42,
+        "cycle": "hardening",
+        "depends_on": "FIX-012",
+        "description": "Reword the 402 message to fit both causes: the key's own credit limit and the account's balance.",
+        "steps": [
+            "Write a test that a key over its quota gets the new 402 message",
+            "Change the message to 'Not enough ElevenLabs credits left for this key.'",
+            "Mutation-check: restore the old wording and confirm the test fails",
+            "Commit the change with a scoped fix(api): word the 402 message for key and account limits message"
+        ],
+        "actual_steps": [
+            "Wrote a test for the 402 message on an out-of-credits miss: RED on the old account-only wording",
+            "Reworded to 'Not enough ElevenLabs credits left for this key.'; 254 passed",
+            "Mutation-checked: restoring the old wording is killed (mutations/FIX-013.json)"
+        ],
+        "commit": "89b4dcc",
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "found_in": "maintainer",
+        "status": "done",
+        "created": "2026-12-16"
+    },
+    {
+        "id": "TASK-027",
+        "category": "task",
+        "priority": 43,
+        "cycle": "hardening",
+        "depends_on": "FIX-013",
+        "description": "Write docs/elevenlabs-error-responses.md: where the live ElevenLabs error responses differ from the documentation, with the recorded bodies and how Readout handles each.",
+        "steps": [
+            "Compare the three recorded live responses with the current Errors reference and the 400/401 help-centre page",
+            "Write the document for ElevenLabs readers: what the docs say, what the API sent, why it matters, suggested fixes, request ids",
+            "Link it from the backend README",
+            "Commit the change with a scoped docs: record ElevenLabs error responses that differ from the docs message"
+        ],
+        "actual_steps": [
+            "Fetched the current Errors reference and the 400/401 help-centre article and compared them with the three recorded live responses",
+            "Wrote docs/elevenlabs-error-responses.md for ElevenLabs readers: summary table, the three cases with documented versus sent bodies and request ids, why each matters, suggested fixes, smaller observations, reproduction commands, how Readout handles them",
+            "Linked it from backend/README.md; ran reproduction command 1 as written (400 invalid_api_key)"
+        ],
+        "commit": "a93364e",
+        "verify": [
+            "docs-only"
+        ],
+        "status": "done",
+        "created": "2026-12-16"
     },
     {
         "id": "TASK-026",
         "category": "task",
-        "priority": 39,
+        "priority": 44,
         "cycle": "hardening",
         "depends_on": [
             "TASK-016",
@@ -1133,23 +1303,193 @@
             "Mutation-check: leave the variant out of prep_version and confirm the two-hashes test fails",
             "Commit the change with a scoped feat(api): add server-driven text prep A/B flag message"
         ],
-        "actual_steps": [],
-        "commit": null,
+        "actual_steps": [
+            "Stubbed assign_variant (always rules), /v1/config and an ignored install_id on the request; wrote 7 tests: 4 RED on assertions, 3 passing against the stub (noted); made the per-variant install lookup lazy after it crashed collection against the stub",
+            "Implemented assign_variant (sha256 salted with the experiment name, then parity), /v1/config (no key, install_id 1 to 128 characters) and install_id on documents (absent means rules)",
+            "Added: the README API table and an experiment paragraph (variants, separate caching, the listen-through metric)",
+            "Mutation-checked: 8 of 8 killed, including the planned variant-out-of-prep_version mutation; re-anchored the other specs",
+            "Served with uvicorn: the config split installs; an api install's document kept the numbers as written (api-1)"
+        ],
+        "commit": "14853c2",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-13"
+    },
+    {
+        "id": "FIX-014",
+        "category": "fix",
+        "priority": 45,
+        "cycle": "hardening",
+        "depends_on": "TASK-026",
+        "description": "Parse ElevenLabs' character-cost header as ASCII digits only, so a value like '²' is ignored instead of raising a 500.",
+        "steps": [
+            "Add a '²' case to the cost-header test: it raises ValueError",
+            "Require cost.isascii() as well as isdigit()",
+            "Mutation-check: drop isascii and confirm the case fails",
+            "Commit the change with a scoped fix(eleven): parse only ASCII digits in character-cost message"
+        ],
+        "actual_steps": [
+            "Fix and test written by the readout-code-reviewer agent during REVIEW-004; I set aside its other working-tree changes for their own items",
+            "Checked by me: without isascii the new '²' case raises ValueError; with it the suite passes",
+            "Mutation-checked: dropping isascii is killed (mutations/FIX-014.json); re-anchored the client specs, all killed"
+        ],
+        "commit": "1839d94",
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "found_in": "REVIEW-004",
+        "status": "done",
+        "created": "2026-12-16"
+    },
+    {
+        "id": "FIX-015",
+        "category": "fix",
+        "priority": 46,
+        "cycle": "hardening",
+        "depends_on": "FIX-014",
+        "description": "Test that requests without a key don't use up the per-IP document budget.",
+        "steps": [
+            "Add the test; confirm it fails when the budget is checked before the key",
+            "Commit the change with a scoped test(api): keyless posts spend no document budget message"
+        ],
+        "actual_steps": [
+            "Re-applied the reviewer's keyless-budget test on its own; it passes",
+            "Confirmed it fails when the budget is checked before the key, now kept as a two-edit mutation (mutations/FIX-015.json): killed"
+        ],
+        "commit": "e914a07",
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "found_in": "REVIEW-004",
+        "status": "done",
+        "created": "2026-12-16"
+    },
+    {
+        "id": "FIX-016",
+        "category": "fix",
+        "priority": 47,
+        "cycle": "hardening",
+        "depends_on": "FIX-015",
+        "description": "Test that a request joining a running generation is never rate-limited.",
+        "steps": [
+            "Add the test; confirm it fails when the miss limit moves above the late in-flight lookup",
+            "Commit the change with a scoped test(chunks): joiners are never rate-limited message"
+        ],
+        "actual_steps": [
+            "Re-applied the reviewer's joiner test on its own (with the asyncio and FakeElevenLabs imports); it passed 3 of 3 runs",
+            "Kept its target as a two-edit mutation that moves the miss limit above the late in-flight lookup (mutations/FIX-016.json): killed"
+        ],
+        "commit": "f8d89b7",
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "found_in": "REVIEW-004",
+        "status": "done",
+        "created": "2026-12-16"
+    },
+    {
+        "id": "FIX-017",
+        "category": "fix",
+        "priority": 48,
+        "cycle": "hardening",
+        "depends_on": "FIX-016",
+        "description": "Sweep the rate limiter's idle names at most once per window, so many names can't make every request scan the whole map.",
+        "steps": [
+            "Write a test that counts sweeps over many requests above the threshold",
+            "Sweep only when a window has passed since the last sweep",
+            "Mutation-check: sweep on every request and confirm the test fails",
+            "Commit the change with a scoped fix(api): sweep idle limiter names once per window message"
+        ],
+        "actual_steps": [
+            "Wrote a test counting sweeps (it wraps _sweep, as the existing sweep test looks inside the limiter): RED, a sweep per request",
+            "Swept only when over the threshold and a window has passed since the last sweep (_last_sweep starts at -inf); 265 passed",
+            "Mutation-checked: 2 of 2 killed (mutations/FIX-017.json); TASK-022's spec still killed"
+        ],
+        "commit": "3547531",
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "found_in": "REVIEW-004",
+        "status": "done",
+        "created": "2026-12-16"
+    },
+    {
+        "id": "FIX-018",
+        "category": "fix",
+        "priority": 49,
+        "cycle": "hardening",
+        "depends_on": "FIX-017",
+        "description": "Make documents_budget an async dependency, so the limiter is only touched on the event loop.",
+        "steps": [
+            "Change def to async def; the existing limit tests must still pass",
+            "Commit the change with a scoped fix(api): keep the document limiter on the event loop message"
+        ],
+        "actual_steps": [
+            "Changed documents_budget to async def, so FastAPI runs it on the event loop like the miss limiter; the comment says why",
+            "Dropped: a new test (the thread a dependency runs on is not observable through the API); the existing limit tests pass (265)",
+            "Re-anchored FIX-015's mutation to the new signature line, and checked TASK-016's and TASK-021's targets; all main.py specs killed"
+        ],
+        "commit": "d3ed447",
+        "verify": [
+            "host-test"
+        ],
+        "found_in": "REVIEW-004",
+        "status": "done",
+        "created": "2026-12-16"
+    },
+    {
+        "id": "FIX-019",
+        "category": "fix",
+        "priority": 50,
+        "cycle": "hardening",
+        "depends_on": "FIX-018",
+        "description": "Correct the wording that no longer matches the code: the 'precaution' comments in eleven.py, the README code map, the restricted-key sentence in the error-responses doc, and the serve docstring.",
+        "steps": [
+            "Reword the eleven.py comments: missing_permissions and quota_exceeded are what the live API sends",
+            "Add config.py and experiments.py to the README code map",
+            "Say a restricted key is valid only for /v1/me; speech with it is a 401",
+            "Reflow the serve docstring",
+            "Commit the change with a scoped docs: match comments and docs to the code message"
+        ],
+        "actual_steps": [
+            "Reworded the eleven.py comment and docstring: the live API sends missing_permissions and quota_exceeded, so they are no longer a 'precaution'",
+            "Added config.py and experiments.py to the README code map; narrowed the error-responses doc's restricted-key bullet to /v1/me",
+            "Applied the reviewer's serve docstring reflow; 265 passed; re-anchored the eleven.py and chunks.py specs and checked the duplicate-line targets"
+        ],
+        "commit": "6ea5de5",
+        "verify": [
+            "docs-only"
+        ],
+        "found_in": "REVIEW-004",
+        "status": "done",
+        "created": "2026-12-16"
     },
     {
         "id": "REVIEW-004",
         "category": "review",
-        "priority": 40,
+        "priority": 51,
         "cycle": "hardening",
         "depends_on": [
             "TASK-025",
-            "TASK-026"
+            "TASK-026",
+            "FIX-010",
+            "FIX-011",
+            "FIX-012",
+            "FIX-013",
+            "TASK-027",
+            "FIX-014",
+            "FIX-015",
+            "FIX-016",
+            "FIX-017",
+            "FIX-018",
+            "FIX-019"
         ],
         "description": "Review cycle 4 (hardening) with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
         "steps": [
@@ -1160,12 +1500,20 @@
             "Maintainer pushes branch backend-core/hardening, opens a PR to main, waits for the backend CI check, and merges",
             "No commit from this item unless the reviewer's working-tree fixes need one: suggest a scoped fix(backend): ... commit message for the maintainer"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Ran the full backend checks; the maintainer opened draft PR 4 first, and CI passed",
+            "Dispatched the readout-code-reviewer agent with base dd38bf8 (it was not to read .env or call the real API); review-report-hardening.md: PASS-WITH-FIXES, 0 P0, 0 P1, 1 P2, 11 P3; every PRD Implementation Decision covered",
+            "Verified the claims myself: '²'.isdigit() with int() refusing it; uvicorn 0.56 trusting '*' takes the leftmost X-Forwarded-For entry; both new limiter tests fail under their mutations",
+            "Split the reviewer's working-tree changes into their own items; the maintainer approved FIX-014 to FIX-019, each committed separately (1839d94, e914a07, f8d89b7, 3547531, d3ed447, 6ea5de5)",
+            "Corrected the hosting proxy note in progress.md and added the hosting and Android hand-off; updated the gitignored design doc's POST body to install_id (no commit)",
+            "Brought review-report-hardening.md to its final state (status per finding, SHAs, Resolution); wrote qa.md (Phase 4) now that every item is done",
+            "Ran validate_kanban.py --repo . to prove every commit SHA exists; no commit from this item beyond the review-close docs commit"
+        ],
         "commit": null,
         "verify": [
             "review"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-13"
     }
 ]

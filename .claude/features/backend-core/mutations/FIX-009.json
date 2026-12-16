@@ -6,28 +6,28 @@
     {
       "name": "no wait for running generations",
       "file": "backend/app/chunks.py",
-      "line": 165,
+      "line": 191,
       "old": "_, unfinished = await asyncio.wait(set(self._tasks), timeout=grace_seconds)",
       "new": "unfinished = set(self._tasks)"
     },
     {
       "name": "overdue generations not cancelled",
       "file": "backend/app/chunks.py",
-      "line": 167,
+      "line": 193,
       "old": "task.cancel()",
       "new": "pass"
     },
     {
       "name": "service not closed on shutdown",
       "file": "backend/app/main.py",
-      "line": 55,
+      "line": 104,
       "old": "await chunks.aclose()  # before the client: running generations still need it",
       "new": "pass"
     },
     {
       "name": "client closed before the service",
       "file": "backend/app/main.py",
-      "line": 55,
+      "line": 104,
       "old": "await chunks.aclose()  # before the client: running generations still need it\n        await eleven.aclose()",
       "new": "await eleven.aclose()\n        await chunks.aclose()"
     }

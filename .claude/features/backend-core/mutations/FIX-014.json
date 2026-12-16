@@ -1,0 +1,14 @@
+{
+  "tests": [
+    "tests/test_eleven_http.py"
+  ],
+  "mutations": [
+    {
+      "name": "non-ASCII digits accepted",
+      "file": "backend/app/eleven.py",
+      "line": 210,
+      "old": "cost.isascii() and cost.isdigit()",
+      "new": "cost.isdigit()"
+    }
+  ]
+}

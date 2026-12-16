@@ -1,0 +1,63 @@
+{
+  "tests": [
+    "tests/test_experiments.py"
+  ],
+  "mutations": [
+    {
+      "name": "variant left out of prep_version",
+      "file": "backend/app/textprep.py",
+      "line": 247,
+      "old": "Variant.API: \"api-1\"",
+      "new": "Variant.API: \"rules-1\""
+    },
+    {
+      "name": "every install gets the rules",
+      "file": "backend/app/experiments.py",
+      "line": 15,
+      "old": "return Variant.API if digest[0] % 2 else Variant.RULES",
+      "new": "return Variant.RULES"
+    },
+    {
+      "name": "assignment not stable",
+      "file": "backend/app/experiments.py",
+      "line": 14,
+      "old": "f\"text_prep:{install_id}\"",
+      "new": "f\"text_prep:{install_id}:{__import__('uuid').uuid4()}\""
+    },
+    {
+      "name": "split skewed to two thirds",
+      "file": "backend/app/experiments.py",
+      "line": 15,
+      "old": "digest[0] % 2",
+      "new": "digest[0] % 3"
+    },
+    {
+      "name": "documents ignore the install id",
+      "file": "backend/app/documents.py",
+      "line": 60,
+      "old": "assign_variant(request.install_id) if request.install_id else Variant.RULES",
+      "new": "Variant.RULES"
+    },
+    {
+      "name": "no install id means the api variant",
+      "file": "backend/app/documents.py",
+      "line": 60,
+      "old": "if request.install_id else Variant.RULES",
+      "new": "if request.install_id else Variant.API"
+    },
+    {
+      "name": "config ignores the install id",
+      "file": "backend/app/main.py",
+      "line": 163,
+      "old": "return {\"text_prep_variant\": assign_variant(install_id)}",
+      "new": "return {\"text_prep_variant\": \"rules\"}"
+    },
+    {
+      "name": "config works without an install id",
+      "file": "backend/app/main.py",
+      "line": 160,
+      "old": "install_id: Annotated[str, Query(min_length=1, max_length=128)],",
+      "new": "install_id: Annotated[str, Query(min_length=1, max_length=128)] = \"anonymous\","
+    }
+  ]
+}

@@ -42,6 +42,39 @@ def error_body(code: str, field: str = "code") -> dict:
     return {"detail": {"type": "x", field: code, "message": "m", "request_id": "r"}}
 
 
+# Real responses, recorded against the live API on 2026-12-16 (TASK-025); request ids shortened.
+REAL_INVALID_KEY = {
+    "detail": {
+        "type": "authentication_error",
+        "code": "invalid_api_key",
+        "message": "API key is invalid.",
+        "status": "invalid_api_key",
+        "request_id": "cbf3b1d5",
+        "param": "api_key",
+    }
+}  # sent with status 400, not 401
+REAL_RESTRICTED_KEY = {
+    "detail": {
+        "type": "authentication_error",
+        "code": "unauthorized",
+        "message": "The API key you used is missing the permission user_read to execute this "
+        "operation.",
+        "status": "missing_permissions",
+        "request_id": "0d347782",
+    }
+}  # sent with status 401: the reason is in "status", not "code"
+REAL_KEY_QUOTA_EXCEEDED = {
+    "detail": {
+        "type": "invalid_request",
+        "code": "quota_exceeded",
+        "message": "This request exceeds your API key (Readout - Simple TTS App) quota of 10. You "
+        "have 0 credits remaining, while 24 credits are required for this request.",
+        "status": "quota_exceeded",
+        "request_id": "597bc794",
+    }
+}  # sent with status 401, not the documented 402
+
+
 @pytest.fixture
 async def eleven() -> AsyncIterator[HttpElevenLabs]:
     client = HttpElevenLabs(base_url=BASE_URL)
@@ -98,6 +131,8 @@ async def test_audio_is_yielded_as_it_streams_in(eleven: HttpElevenLabs) -> None
     ("status", "body", "error"),
     [
         pytest.param(401, error_body("invalid_api_key"), InvalidKey, id="401-invalid-key"),
+        pytest.param(400, REAL_INVALID_KEY, InvalidKey, id="400-invalid-key-real"),
+        pytest.param(401, REAL_KEY_QUOTA_EXCEEDED, OutOfCredits, id="401-key-quota-real"),
         pytest.param(402, error_body("insufficient_credits"), OutOfCredits, id="402-no-credits"),
         pytest.param(402, {"detail": "Payment required"}, OutOfCredits, id="402-without-code"),
         pytest.param(
@@ -157,6 +192,7 @@ async def test_subscription_reports_remaining_credits_and_reset(eleven: HttpElev
         pytest.param(
             401, error_body("missing_permissions", "status"), id="401-missing-permissions"
         ),
+        pytest.param(401, REAL_RESTRICTED_KEY, id="401-restricted-real"),
     ],
 )
 @respx.mock
@@ -210,3 +246,34 @@ async def test_voice_id_that_could_change_the_request_path_is_refused(
         await collect(eleven, SPEC.model_copy(update={"voice_id": voice_id}))
 
     assert not route.called
+
+
+@pytest.mark.parametrize(
+    ("headers", "cost"),
+    [
+        ({"character-cost": "84"}, 84),
+        ({}, None),
+        ({"character-cost": "a lot"}, None),
+        ({"character-cost": b"\xb2"}, None),  # "²" in Latin-1: a digit to isdigit(), not int()
+    ],
+)
+@respx.mock
+async def test_speech_carries_the_credits_elevenlabs_charged(
+    eleven: HttpElevenLabs, headers: dict, cost: int | None
+) -> None:
+    respx.post(STREAM_URL).mock(
+        return_value=httpx.Response(200, headers=headers, stream=audio_in_pieces())
+    )
+    speech = eleven.stream_speech(SPEC, KEY)
+
+    await anext(speech)  # the cost is known by the first piece
+
+    assert speech.cost == cost
+
+
+@respx.mock
+async def test_subscription_with_the_real_invalid_key_reply_raises(eleven: HttpElevenLabs) -> None:
+    respx.get(SUBSCRIPTION_URL).mock(return_value=httpx.Response(400, json=REAL_INVALID_KEY))
+
+    with pytest.raises(InvalidKey):
+        await eleven.subscription(KEY)

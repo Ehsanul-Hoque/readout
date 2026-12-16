@@ -378,3 +378,235 @@
 - Tests import the `BuildApp` type from `conftest`. ruff's isort sorts it among the third-party imports; that's left as it is.
 - Checks: 222 passed, ruff clean. Every API mutation spec (TASK-015 to TASK-020, FIX-007 to FIX-009) has the same results as before the refactor.
 - Files modified: `backend/tests/conftest.py`, `test_api_concurrency.py`, `test_api_misses.py`, `test_api_documents.py`, `test_api_disconnect.py`, `test_api_shutdown.py`. 128 lines added, 143 removed.
+
+## [2026-12-16 10:00] TASK-021: GET /v1/me checks the key and reports credits
+- What changed:
+  - New branch `backend-core/hardening`, created from `main` after PR 3 was merged (`dd38bf8`).
+  - `GET /v1/me` needs a key (`required_key`: the header, or the local fallback). It returns `eleven.subscription(key)` as `{valid, remaining_credits, resets_at}`.
+  - A restricted key (the client maps `insufficient_permissions` to it) comes back as `valid: true` with credits and reset date set to `null`.
+  - ElevenLabs errors map as for chunks: 401, 402, 429, else 502.
+  - The mapping is now one helper in `main.py`, `_upstream_error(error) -> HTTPException`, used by the chunk route and `/me`.
+  - The fallback message is now "ElevenLabs couldn't complete the request; try again." It used to say "generate this chunk", which no longer fits `/me`.
+  - `FakeElevenLabs` gained `restricted_keys`, mirroring what `HttpElevenLabs` returns for a restricted key.
+- Tests: `tests/test_api_me.py`, 4 cases (valid key, rejected key with no key leaking into the error, restricted key, missing header). All 4 failed on assertions against the stub. 226 in total.
+- Mutation results: TASK-021 4 of 4 killed. TASK-018's "upstream message passed on" anchor moved into the helper and was re-pointed. Every other spec was re-anchored and is still fully killed.
+- Checked by hand under uvicorn: with a key, `/v1/me` returns the fake's 10,000 credits; without one, 401.
+- Notes for next developer: TASK-022's rate limits apply to `POST /v1/documents` (per IP) and to misses (per key hash). `/me` is not rate-limited by the plan; the reviewer may want it.
+
+## [2026-12-16 11:30] TASK-022: in-memory rate limits on documents (per IP) and misses (per key)
+- What changed:
+  - `app/limits.py`: `SlidingWindow(limit, window=60, clock=time.monotonic)`. `take(name)` returns None when the request is allowed and counts it; otherwise it returns the seconds until the oldest request leaves the window, and the refused request isn't counted.
+  - Once there are more than 10,000 names, names with nothing in the window are swept, so one-off IPs can't grow memory without bound.
+  - Documents: the `documents_budget` dependency depends on `required_key`, so a keyless request gets its 401 without using up anyone's budget. It then calls `take(request.client.host)` with `DOCUMENTS_PER_MINUTE` (default 20).
+  - Misses: `ChunkService(store, eleven, misses)` calls `take(sha256(key)[:16])` only just before `_start`, with `MISSES_PER_MINUTE` (default 30). Hits and requests joining a running generation are never limited, and the limiter never holds a raw key.
+  - A refusal is a 429 with "Too many requests; try again shortly." and `Retry-After` (the wait rounded up). It comes from `_too_many` in `main.py`.
+- Tests:
+  - `tests/test_limits.py` (5, with a fake clock): the limit and the wait; the window sliding; refused requests not counted (refusals spaced 10 s apart, so a version that counted them would fail); separate names; and the sweep, which looks inside the limiter because memory is its only observable effect.
+  - `tests/test_api_limits.py` (5): the per-IP document limit, which a second key doesn't reset; `Retry-After`; the per-key miss limit; separate key budgets; unlimited hits.
+  - Three passed against the stub (refused not counted, separate key budgets, unlimited hits). A mutation kills each one.
+- Mutation results: TASK-022 11 of 11 killed, including the planned "not keyed by key" mutation and a "hits limited too" mutation.
+- Re-anchoring after this change:
+  - TASK-016's "key not required" had to be retargeted at `documents_budget`'s `required_key`.
+  - TASK-021's "/me error mapping" and TASK-019's late lookup had drifted onto duplicate lines and were re-pointed.
+  - The mutations README now warns about duplicate lines.
+  - All specs are killed.
+- Checked by hand under uvicorn with `DOCUMENTS_PER_MINUTE=1`: the first POST gave 200; the second gave 429 with `Retry-After: 60`.
+- For the hosting feature: behind Cloud Run's proxy, `request.client.host` is the proxy, so every user would share one budget. **Corrected in REVIEW-004:** do *not* use `--forwarded-allow-ips='*'`. In uvicorn 0.56 that takes the leftmost `X-Forwarded-For` entry, which the client writes, so the per-IP limit could be dodged. Trust only the front end's peer address range, so uvicorn reads from the right; see the REVIEW-004 hand-off entry below.
+
+## [2026-12-16 13:00] TASK-023: log time to first byte per generation; no raw key in any log
+- What changed:
+  - `app/keys.py`: `key_fingerprint(key)` is the first 8 hex characters of the key's sha256. The miss limiter now uses it too, replacing TASK-022's inline 16-character hash.
+  - `app/chunks.py`, logger `readout.chunks`, three lines:
+    - At the first piece: `first byte chunk=<hash> key=<fp> queued_ms=<wait for an upstream slot> ttfb_ms=<ElevenLabs' own time to first byte>`.
+    - After the store write: `stored chunk=<hash> bytes=<n> total_ms=<n>`.
+    - On failure, at WARNING: `generation failed chunk=<hash> key=<fp> error=<exception type>`. The type only: error messages are written to be safe, but the log shouldn't depend on that.
+  - `app/main.py`: `_log_to_stderr()`, called by `create_app`, gives the `readout` logger an INFO StreamHandler once, because uvicorn configures only its own loggers. Cloud Run collects stderr.
+- Tests, in `tests/test_logging.py` (6):
+  - the fingerprint's shape, stability and distinctness;
+  - a miss logs first byte (chunk, fingerprint, `queued_ms`, `ttfb_ms`) and stored;
+  - a failed generation logs exactly the expected line with `error=InvalidKey`;
+  - `ttfb_ms` is at least 20 with a fake that waits 20 ms;
+  - the handler is attached;
+  - with every logger at DEBUG, across a POST, a miss that fails mid-stream, `/me`, and `/me` with a malformed header that contains the key, no record's message or args contain the raw key.
+  - The raw-key test passed against the stub, as expected; the planned mutation kills it. Two tests were added after GREEN to give mutations something to fail on: ttfb at least 20, and the stderr handler.
+- Mutation results: TASK-023 7 of 7 killed. TASK-022's two hash-based mutations were rewritten for `key_fingerprint`.
+- Re-anchoring after this change: two mutations drifted onto duplicate lines and were re-pointed. They were TASK-021's `/me` except, again, and TASK-019's "empty stream accepted", now that `if not generation.pieces:` occurs twice. The README's duplicate-lines note lists both. All specs are killed.
+- Checked by hand under uvicorn: a miss printed `INFO: readout.chunks first byte chunk=cf5bfd290323d06c key=4cfafaec queued_ms=0 ttfb_ms=0` and `stored ... bytes=16718`, and the raw key appeared 0 times in the whole log.
+
+## [2026-12-16 14:00] TASK-024: backend README
+- What changed: new `backend/README.md`, with these sections:
+  - what the service does;
+  - running it locally (`cp .env.example .env`, `uv sync`, `uv run uvicorn app.main:app --reload`, then curl examples for voices, a document, a miss and a hit);
+  - the tests and lint, plus how to run a mutation spec;
+  - switching to the real API (credits warning, `ELEVENLABS_FAKE=0`, the header or the local-only `ELEVENLABS_KEY`, never on a hosted server);
+  - an API table with keys and status codes, plus the manifest, chunk and rate-limit behaviour;
+  - a configuration table;
+  - a draft privacy note;
+  - a code map.
+- Privacy wording: it follows the design doc's in-app copy. The key sentence matches what the code does: never saved or logged, only an 8-character fingerprint. The cache sentence says the 90-day expiry belongs to the hosted storage, set up with the hosting feature, and that a local server keeps its cache until the folder is deleted. The design doc's single sentence would have overclaimed for a local run.
+- Checked by following every command from a fresh clone of `backend-core/hardening` (with the new README copied in):
+  - `uv sync`; pytest (242 passed); ruff check and format;
+  - uvicorn: `/v1/voices`, the README's POST (84 credits estimated, "Version two point one shipped in twenty twenty-four"), a miss then a hit with identical bytes, `/docs` 200, and `/v1/me`.
+  - The mutation command runs from the repository root, which the README now says.
+- Not in this README yet, deliberately: the architecture diagram, measured TTFA, the A/B metric and the APK install. Those belong to the top-level README in the release feature.
+
+## [2026-12-16 15:40] TASK-025: one check against the real ElevenLabs API
+- Setup:
+  - The maintainer created a restricted key (Text to Speech access, User read, a 2,000-credit cap) and put it in the gitignored `backend/.env` with `ELEVENLABS_FAKE=0`. The key never appeared in chat or in a command: requests relied on the local `ELEVENLABS_KEY` fallback, and probe scripts read `.env` without printing it.
+  - The server ran on a fresh `STORE_DIR` in the scratchpad.
+- The text: the planned 150 characters would have merged into one chunk, because paragraphs under 200 characters merge. So it had two paragraphs: 209 and 207 spoken characters, two chunks, each with the other as its neighbour.
+- Results:
+  - **Streams playable MP3:** chunk 0 is 187,707 bytes and 11.73 s; chunk 1 is 211,113 bytes and 13.19 s. Both are MP3, 44.1 kHz, mono, 128 kbps (checked with ffprobe), and the maintainer could listen to them.
+  - **Replays as hits:** about 2 ms each, byte-identical, `X-Readout-Credits: 0`.
+  - **Time to first byte** (Readout's log): 1,961 ms for the first request, which includes the TLS connection, and 896 ms for the second. ElevenLabs' dashboard shows 1.71 s TTFB and 1.67 s latency for chunk 0.
+  - **Neighbour text is not billed:** a 59-character text cost `character-cost: 24` both with no neighbours and with 200 characters of `next_text`. The estimate formula stays as it is.
+  - **Credits:** 167 for the 416-character document (84 + 83; the dashboard shows 84 for chunk 0), 48 for the two probes, 215 in total.
+- Finding, the rate: this account pays about 0.4 credits per character for `eleven_multilingual_v2` (24/59, 84/209, 83/207). Yet `GET /v1/models` gives the model `character_cost_multiplier` 1.0 and `cost_discount_multiplier` 1.0, and the docs and pricing page say 1 credit per character. The dashboard confirms the model. The cause isn't visible to the key; probably an account-specific discount. Conclusion: only the `character-cost` response header is reliable, which became FIX-010.
+- Finding, real error bodies, checked for free:
+  - A restricted key on `/v1/user/subscription` gives `401 {"detail": {"type": "authentication_error", "code": "unauthorized", "status": "missing_permissions", "message": "... missing the permission user_read ..."}}`. Readout reads `code` first, so it called this an invalid key. That became FIX-012.
+  - A made-up key gives **400** `{"detail": {"type": "authentication_error", "code": "invalid_api_key", "status": "invalid_api_key", ...}}` on both subscription and speech. Readout maps by status (401 or 403), so a wrong key became a 502. That became FIX-011.
+- Afterwards: the maintainer set `ELEVENLABS_FAKE=1` again. The key's Models permission was turned on to read `/v1/models`; the maintainer was advised to turn it off again.
+
+## [2026-12-16 16:40] FIX-010: a miss reports what ElevenLabs actually charged
+- Root cause (from TASK-025): `X-Readout-Credits` on a miss assumed 1 credit per spoken character. This account was charged about 0.4 per character, so the app would have shown 2.5 times the real spend. ElevenLabs reports the real charge in each speech response's `character-cost` header.
+- What changed:
+  - `app/eleven.py`: `stream_speech` returns a `Speech`. It's still an async iterator of MP3 pieces, so callers and tests that loop over it are unchanged, and it gains a `cost` attribute.
+  - `HttpElevenLabs` sets `cost` from `character-cost` once the response has started, before the first piece. A missing or non-numeric header gives None.
+  - `FakeElevenLabs(cost_per_char=1.0)` reports `ceil(characters × rate)`; `None` reports no cost.
+  - `app/chunks.py`: a `_Generation` starts with `cost = len(spoken_text)`, the upper bound, and the reported cost replaces it at the first piece (`_first_piece`, which also writes the first-byte log line). `_listen(generation, starter)` builds the miss headers after the first piece: the starter reports `generation.cost`, a joiner 0.
+  - `_generate` closes the `Speech` with `contextlib.aclosing`, so the upstream response is released on any exit.
+  - The stored log line now includes `credits=`.
+  - The manifest's `estimated_credits` is documented as an upper bound, in `documents.py` and the README. The README's miss section and real-API section now say what a miss reports, and that neighbour text isn't billed.
+- Tests: 7 new (3 HTTP header cases, 2 fake cost cases, 2 API cases: the reported cost, and the fallback to characters), 249 in total. Four passed against the stub, because they expect "no cost": a missing header, a malformed header, a fake with no cost, and the fallback. A mutation kills each one.
+- Mutation results: FIX-010 8 of 8 killed.
+- Re-anchoring after this change:
+  - Four older mutations whose code changed were rewritten: FIX-007's early lookup, TASK-018's "miss reported as free" (now targets the `credits =` line), TASK-019's "joiner charged credits", and TASK-023's stored-log anchor.
+  - Every spec was re-anchored and is killed. The duplicate-line targets were checked by eye: TASK-019's lookup on 175, its joiner on 177, its empty stream on 235; TASK-021's `/me` except on 160; FIX-007's lookup on 162.
+- Files modified: `backend/app/eleven.py`, `backend/app/chunks.py`, `backend/app/documents.py`, `backend/README.md`, `backend/tests/test_eleven.py`, `backend/tests/test_eleven_http.py`, `backend/tests/test_api_misses.py`, `mutations/FIX-010.json` (new), the rewritten and re-anchored specs, `mutations/README.md`, and `progress.md` (the TASK-025 entry is included in this commit).
+
+## [2026-12-16 17:00] FIX-011: a wrong key is an invalid key, not a 502
+- Root cause (from TASK-025): the live API answers a made-up key with **400** `{"detail": {"code": "invalid_api_key", "status": "invalid_api_key", ...}}`, on both speech and subscription. `_error_for` mapped `InvalidKey` from status 401 or 403 only. So a reviewer's mistyped key became `UpstreamError`, and Readout's 502 "couldn't complete the request", instead of 401 "ElevenLabs rejected the API key".
+- Fix: `_error_for` also maps code `invalid_api_key` to `InvalidKey`, whatever the status. The `HttpElevenLabs` docstring now says where the live API differs from the docs.
+- Tests: the real response is kept as the `REAL_INVALID_KEY` fixture in `test_eleven_http.py`. It's used in a new mapping-table row, `400-invalid-key-real`, for speech, and in a new subscription test. Both raised `UpstreamError` before the fix. 251 tests pass.
+- Mutation spec `FIX-011.json`: 1 of 1 killed. The `eleven.py` specs were re-anchored and are all killed.
+
+## [2026-12-16 17:30] FIX-012: a restricted key is recognised from either error field
+- Root cause (from TASK-025): the live API answers a key without `user_read` with `401 {"detail": {"code": "unauthorized", "status": "missing_permissions", ...}}`. `_error_code` returned `code` and fell back to `status` only when `code` was missing, so it saw "unauthorized". `/v1/me` then answered 401 "rejected the API key" for a key that works for speech.
+- Fix: `_error_codes(response)` returns both fields, `code` then `status`, skipping absent ones. The restricted-key check and the out-of-credits check now match either field, `invalid_api_key` (FIX-011) is looked up in both, and the error message still names the first.
+- Tests: the real response is kept as the `REAL_RESTRICTED_KEY` fixture, a new case in the restricted-key test. It raised `InvalidKey` before the fix. 252 tests pass.
+- Mutation spec `FIX-012.json`: 2 of 2 killed (the old "code, else status" reading; checking one field only). Two older anchors were rewritten for the new helper: TASK-014's "restricted key treated as invalid" and FIX-011's check. The client specs were re-anchored and are all killed.
+- Checked live, free (no speech generated, `/v1/me` only, `ELEVENLABS_FAKE=0` for that run):
+  - A made-up key now gets 401 "ElevenLabs rejected the API key" (it was 502 before FIX-011).
+  - The maintainer's key returned credits (65,591, which is 65,639 minus the 48 probe credits), so its User permission was evidently on again. The restricted path couldn't be repeated live and rests on the recorded response.
+  - Re-checked after the maintainer turned User read off again: `/v1/me` returned `200 {"valid": true, "remaining_credits": null, "resets_at": null}`, and the raw reply was the same 401 `unauthorized` / `missing_permissions` body. The fix is confirmed live.
+- Out-of-credits check, at the maintainer's request (the key's per-period limit was set to 10 after 215 credits had been spent):
+  - The raw ElevenLabs reply was `401 {"detail": {"type": "invalid_request", "code": "quota_exceeded", "status": "quota_exceeded", "message": "This request exceeds your API key (...) quota of 10. You have 0 credits remaining, while 24 credits are required ..."}}`. There was no `character-cost` header, so nothing was charged.
+  - That differs from the docs, which say 402 `insufficient_credits`. It is the `quota_exceeded` precaution added in TASK-014: without it, the 401 would have been reported as a rejected key.
+  - Through Readout: the chunk request answered 402 "The ElevenLabs account is out of credits." and logged `generation failed ... error=OutOfCredits`.
+  - The real response is now the `REAL_KEY_QUOTA_EXCEEDED` fixture, as a `401-key-quota-real` row in the mapping table (253 tests pass). TASK-014's "quota_exceeded precaution not recognised" mutation is killed by it too.
+- Summary of live error responses: all three differ from the docs. Wrong key: 400, not 401. Restricted key: 401 `unauthorized`/`missing_permissions`, not 403 `insufficient_permissions`. Key quota: 401 `quota_exceeded`, not 402 `insufficient_credits`. Each carries both `code` and `status`. Rate limits (429) weren't triggered (it would take more than 10 paid concurrent generations); they are mapped by status.
+
+## [2026-12-16 18:10] FIX-013: the 402 message fits both causes
+- Why: the live quota check showed a key can be refused for its own credit limit while the account still has credits (65,591 left). "The ElevenLabs account is out of credits." would have been wrong for that case. The maintainer chose the new wording.
+- What changed: `OutOfCredits` now maps to 402 "Not enough ElevenLabs credits left for this key.", which is true for both the key's limit and the account's balance.
+- Test: `test_out_of_credits_says_so_for_the_key` in `test_api_misses.py`. It was RED on the old wording. 254 tests pass.
+- Mutation spec `FIX-013.json`: 1 of 1 killed (the old wording restored).
+
+## [2026-12-16 18:40] TASK-027: docs/elevenlabs-error-responses.md
+- Why: the maintainer may report the live-versus-documented error mismatches to ElevenLabs, by email or through this public repository.
+- Sources checked (fetched 2026-12-16): the API reference's [Errors](https://elevenlabs.io/docs/eleven-api/resources/errors) page and the help-centre article [API - Error Code 400 or 401](https://elevenlabs.io/docs/help-center/technical/api-error-code-400-or-401). Key facts from them:
+  - `invalid_api_key` is `authentication_error`, 401.
+  - `insufficient_permissions` is `authorization_error`, 403.
+  - `unauthorized` is documented as "Authentication is required".
+  - `insufficient_credits` is `payment_required`, 402.
+  - `quota_exceeded` isn't in the Errors page, only in help-centre prose without a status.
+  - `missing_permissions` isn't documented at all.
+  - `status` is "a legacy field that is no longer used", although the page's own example still includes it.
+- Content:
+  - a summary table, then one section per case: documented, sent (the recorded bodies with full request ids), why it matters, suggested fix;
+  - smaller observations: the legacy `status` field, the account's 0.4 rate against `character_cost_multiplier` 1.0, the `character-cost` / `x-character-count` naming in the docs, and neighbour text not being billed;
+  - curl reproduction commands with placeholders;
+  - how Readout handles each case.
+  - Linked from `backend/README.md`.
+- What it leaves out: no key, no email address, no account details beyond the key's display name, which appears in the API's own quota message.
+- Checked: reproduction command 1 run as written gave 400 `invalid_api_key`. Cases 2 and 3 need a configured restricted key and were recorded during TASK-025 and FIX-012.
+
+## [2026-12-16 19:20] TASK-026: server-driven text-prep A/B flag
+- What changed:
+  - `app/experiments.py`: `assign_variant(install_id)` takes `sha256("text_prep:" + install_id)` and returns `api` when the first byte is odd, else `rules`. Salting with the experiment name keeps a future experiment's split independent of this one.
+  - `GET /v1/config?install_id=…` returns `{"text_prep_variant": ...}`. It needs no key, since it costs nothing. `install_id` is required and 1 to 128 characters; otherwise 422.
+  - `POST /v1/documents` takes an optional `install_id`, with the same length limits. With one, the install's variant is used; without one, `rules`. The client can't choose a variant directly, so the split stays the server's.
+  - The variant was already part of `prep_version` (`rules-1` or `api-1`), so it is already in the cache key. The `api` variant's specs set `upstream_normalization`, which becomes `apply_text_normalization=on`.
+  - The README API table gained `/v1/config` and `install_id`, plus a paragraph on the experiment and its metric (chunk listen-through rate, measured in the app).
+- Tests, `tests/test_experiments.py` (7):
+  - the assignment is stable, and splits 45–55% over 1,000 fixed install ids (deterministic, so CI can't flake);
+  - `/v1/config` returns each install's variant, and needs an install id;
+  - documents follow the install's variant (`prep_version`, spoken text, `upstream_normalization` on the stored spec);
+  - no install id means `rules`;
+  - the same plain text gets different hashes per variant.
+  - Three passed against the stub, which always returned `rules`: stable, needs an id, no id means rules. A mutation kills each one.
+  - The module-level lookup of an install per variant crashed collection against the stub, so it became a lazy `install_for(variant)` helper.
+- Mutation results: TASK-026 8 of 8 killed, including the planned "variant left out of prep_version". Every other spec was re-anchored and is killed; TASK-021's `/me` except is still on the right duplicate line.
+- Checked by hand under uvicorn: install-0, 2 and 3 got `api`, install-1 `rules`. An `api` install's document kept "Version 2.1 shipped in 2024." as written, with `prep_version` `api-1`.
+
+## [2026-12-16 20:30] REVIEW-004 findings and FIX-014: character-cost parsed as ASCII digits only
+- REVIEW-004 verdict: PASS-WITH-FIXES. 0 P0, 0 P1, 1 P2, 11 P3. The report is `review-report-hardening.md`. Every Implementation Decision in prd.md is covered. CI passed on draft PR 4 before the review.
+- I verified the reviewer's claims before acting:
+  - `'²'.isdigit()` is True, and `int('²')` raises.
+  - uvicorn 0.56's `proxy_headers.py` (lines 176–177) returns the leftmost `X-Forwarded-For` entry when trusting `'*'`.
+  - The two new limiter tests fail under the mutations they target: budget checked before the key; the limit moved above the late lookup (5 runs out of 5).
+- The maintainer's plan, one item and one commit each:
+  - FIX-014: the cost header;
+  - FIX-015: the keyless-budget test;
+  - FIX-016: the joiner test;
+  - FIX-017: sweep once per window;
+  - FIX-018: `documents_budget` as `async def`;
+  - FIX-019: wording.
+  - The hand-off notes (the corrected proxy note, `install_id` on every post) go in the review-close commit. The design doc's `install_id` is edited without a commit, because the file is gitignored.
+- FIX-014 (the reviewer's fix):
+  - `character-cost` must satisfy `isascii()` as well as `isdigit()`. Otherwise a header such as `"²"` (Latin-1 `\xb2`) reached `int()` and the chunk request became a 500.
+  - Test: a new `b"\xb2"` case in `test_speech_carries_the_credits_elevenlabs_charged`. I confirmed it raises `ValueError` without the fix.
+  - Mutation spec `FIX-014.json`: 1 of 1 killed. The reviewer had re-anchored FIX-010's three cost mutations by hand; all eight are still killed, and the client specs were re-anchored.
+
+## [2026-12-16 20:45] FIX-015: test that keyless posts spend no document budget
+- The reviewer's test (REVIEW-004), re-applied on its own: with a budget of 1, three keyless POSTs get 401, and a keyed POST still gets 200.
+- It guards the order that TASK-022 chose (`documents_budget` depends on `required_key`), which had no test of its own.
+- Mutation spec `FIX-015.json`: one two-edit mutation (the budget no longer depends on the key, and the route checks the key after it) is killed. Test-only change.
+
+## [2026-12-16 21:00] FIX-016: test that joiners are never rate-limited
+- The reviewer's test (REVIEW-004), re-applied on its own. With a miss budget of 1 and a slow fake, two simultaneous requests for one chunk with the same key both get 200, and ElevenLabs is called once.
+- It guards TASK-022's choice to apply the miss limit only after the late in-flight lookup. TASK-022's "hits limited too" mutation covered hits but not joiners.
+- Mutation spec `FIX-016.json`: one two-edit mutation (the limiter block moved above the late lookup) is killed. The test passed 3 runs out of 3; the reviewer reported 5 out of 5 failures under the mutation, and so did my own check. Test-only change.
+
+## [2026-12-16 21:20] FIX-017: the limiter sweeps idle names at most once per window
+- Root cause (REVIEW-004, P3): above 10,000 names, every allowed request ran `_sweep`, a scan of the whole map. The reviewer measured about 1.66 ms per request, against 0.8 µs normally. Made-up keys are free, so one client could create the names.
+- Fix: `SlidingWindow` remembers `_last_sweep` (starting at −∞), and sweeps only when it's above the threshold and a whole window has passed since the last sweep. Memory is still bounded: an idle name lasts at most two windows.
+- Test: `test_many_names_are_swept_at_most_once_per_window` wraps `_sweep` to count calls. That looks inside the limiter, as the existing sweep test does, because the sweep's only effects are memory and time. With 100 names it now sweeps once, again 60 s later, and not at 59 s. RED first: one sweep per request. 265 tests pass.
+- Mutation spec `FIX-017.json`: 2 of 2 killed (sweep on every request; sweep only once ever). TASK-022's spec is still killed.
+
+## [2026-12-16 21:35] FIX-018: documents_budget is an async dependency
+- Why (REVIEW-004, P3): FastAPI runs a plain `def` dependency in a worker thread. The document limiter was then used from threads while the miss limiter ran on the event loop, so `SlidingWindow` would only be safe with a lock. The reviewer couldn't make a race happen, so this is hardening, not a fixed bug.
+- Fix: `async def documents_budget`, so every limiter call runs on the event loop and needs no lock. The comment says why.
+- Tests: no new test, because which thread runs the dependency isn't observable through the API. The existing limit tests (TASK-022, FIX-015) all pass, 265 in total.
+- Re-anchoring: FIX-015's two-edit mutation now anchors on the signature's second line. TASK-016's "key not required" still targets line 93, and TASK-021's `/me` except is on 171. All the `main.py` specs are killed.
+
+## [2026-12-16 21:55] FIX-019: comments and docs match the code
+- Four P3 wording findings from REVIEW-004:
+  - `app/eleven.py`: the comment and the `HttpElevenLabs` docstring no longer call `missing_permissions` and `quota_exceeded` "a precaution". They name what the live API sends (400 `invalid_api_key`, 401 `quota_exceeded`, 401 with `missing_permissions` in `status`) and point to `docs/elevenlabs-error-responses.md`.
+  - `backend/README.md`: the code map gained `app/config.py` and `app/experiments.py`.
+  - `docs/elevenlabs-error-responses.md`: the restricted-key bullet now says it means "valid, credits unknown" only on the subscription endpoint (`/v1/me`). Elsewhere the same refusal is a rejected key (401), which is what `_error_for` does.
+  - `app/chunks.py`: the reviewer's reflow of the `serve` docstring, which broke mid-sentence.
+- No behaviour change: 265 tests pass. All `eleven.py` and `chunks.py` specs were re-anchored and are killed, and the duplicate-line targets were checked (TASK-019 on 175, 177 and 235; FIX-007 on 162).
+
+## [2026-12-16 22:15] REVIEW-004 closed: hand-off for the hosting and Android features
+- The cycle and the feature are complete: every item is done, and the review report is in its final state (`review-report-hardening.md`).
+- **Hosting (Cloud Run):**
+  - **Client IP for the per-IP document limit.** Run uvicorn with `--proxy-headers`, trusting only Cloud Run's front-end peer address range. Find it by logging `request.client.host` and `X-Forwarded-For` once on the deployed service; it is often in `169.254.0.0/16`. uvicorn then reads `X-Forwarded-For` from the right, where Cloud Run appends the real client IP. `'*'` is wrong: it takes the leftmost entry, which the client controls (uvicorn 0.56, `proxy_headers.py` lines 176–187).
+  - **CPU allocation** (REVIEW-003): a generation that keeps running after its client disconnects runs outside any request. Use instance-based CPU allocation (CPU always allocated), or accept that it is throttled.
+  - **Shutdown:** `ChunkService.aclose` waits up to 8 s for running generations, inside Cloud Run's 10 s SIGTERM grace period.
+  - **Storage:** the R2 store needs the same write-then-rename guarantee as `DiskStore` (store on completion only), streaming ranged reads for hits, and the 90-day lifecycle rule the README's privacy note promises.
+  - **Never set `ELEVENLABS_KEY`** on the hosted service.
+- **Android:**
+  - Send `install_id` on **every** `POST /v1/documents`, including re-posts after a 404. Without it the server uses `rules`, which would split an `api` install's cache and its experiment group.
+  - `X-Readout-Credits` on a miss is what ElevenLabs actually charged; the manifest's `estimated_credits` is an upper bound.
+  - Error statuses: 401 for a rejected key, 402 for no credits for this key, 429 with `Retry-After`. A restricted key is valid on `/v1/me` with `remaining_credits: null`.

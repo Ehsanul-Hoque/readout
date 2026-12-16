@@ -1,0 +1,85 @@
+{
+  "tests": [
+    "tests/test_limits.py",
+    "tests/test_api_limits.py"
+  ],
+  "mutations": [
+    {
+      "name": "miss budget shared by every key",
+      "file": "backend/app/chunks.py",
+      "line": 181,
+      "old": "self.misses.take(key_fingerprint(api_key))",
+      "new": "self.misses.take(\"everyone\")"
+    },
+    {
+      "name": "misses never limited",
+      "file": "backend/app/chunks.py",
+      "line": 180,
+      "old": "if self.misses is not None:",
+      "new": "if False:"
+    },
+    {
+      "name": "document budget per key, not per IP",
+      "file": "backend/app/main.py",
+      "line": 97,
+      "old": "documents_per_ip.take(request.client.host if request.client else \"unknown\")",
+      "new": "documents_per_ip.take(_key)"
+    },
+    {
+      "name": "documents never limited",
+      "file": "backend/app/main.py",
+      "line": 99,
+      "old": "raise _too_many(wait)",
+      "new": "pass"
+    },
+    {
+      "name": "no Retry-After header",
+      "file": "backend/app/main.py",
+      "line": 64,
+      "old": "headers={\"Retry-After\": str(math.ceil(retry_after))}",
+      "new": "headers={}"
+    },
+    {
+      "name": "refused requests counted",
+      "file": "backend/app/limits.py",
+      "line": 36,
+      "old": "return times[0] + self.window - now",
+      "new": "times.append(now); return times[0] + self.window - now"
+    },
+    {
+      "name": "window edge kept",
+      "file": "backend/app/limits.py",
+      "line": 33,
+      "old": "while times and times[0] <= now - self.window:",
+      "new": "while times and times[0] < now - self.window:"
+    },
+    {
+      "name": "one request too many allowed",
+      "file": "backend/app/limits.py",
+      "line": 35,
+      "old": "if len(times) >= self.limit:",
+      "new": "if len(times) > self.limit:"
+    },
+    {
+      "name": "wait not measured from the oldest request",
+      "file": "backend/app/limits.py",
+      "line": 36,
+      "old": "return times[0] + self.window - now",
+      "new": "return self.window"
+    },
+    {
+      "name": "idle names never forgotten",
+      "file": "backend/app/limits.py",
+      "line": 39,
+      "old": "self._sweep(now)",
+      "new": "pass"
+    },
+    {
+      "name": "hits limited too",
+      "file": "backend/app/chunks.py",
+      "line": 165,
+      "old": "size = await self.store.audio_size(key)",
+      "new": "wait = self.misses and self.misses.take(key_fingerprint(api_key or ''))\n        if wait:\n            raise TooManyMisses(wait)\n        size = await self.store.audio_size(key)"
+    }
+  ]
+}

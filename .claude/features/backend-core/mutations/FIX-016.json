@@ -1,0 +1,24 @@
+{
+  "tests": [
+    "tests/test_api_limits.py"
+  ],
+  "mutations": [
+    {
+      "name": "miss limit applied before the late in-flight lookup",
+      "edits": [
+        {
+          "file": "backend/app/chunks.py",
+          "line": 173,
+          "old": "        # Checked again after the awaits above",
+          "new": "        # Only a generation this request starts is limited: hits and joiners spend nothing.\n        # The limiter sees a hash of the key, never the key itself.\n        if self.misses is not None:\n            wait = self.misses.take(key_fingerprint(api_key))\n            if wait is not None:\n                raise TooManyMisses(wait)\n        # Checked again after the awaits above"
+        },
+        {
+          "file": "backend/app/chunks.py",
+          "line": 178,
+          "old": "        # Only a generation this request starts is limited: hits and joiners spend nothing.\n        # The limiter sees a hash of the key, never the key itself.\n        if self.misses is not None:\n            wait = self.misses.take(key_fingerprint(api_key))\n            if wait is not None:\n                raise TooManyMisses(wait)\n",
+          "new": ""
+        }
+      ]
+    }
+  ]
+}

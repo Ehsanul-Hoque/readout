@@ -1,8 +1,9 @@
 """Talking to ElevenLabs: the client protocol, its typed errors, and a fake for dev and tests."""
 
 import asyncio
+import math
 import re
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Protocol
@@ -41,10 +42,31 @@ class Subscription(BaseModel):
     resets_at: datetime | None
 
 
+class Speech:
+    """One generation's MP3 pieces, plus what ElevenLabs charged for it.
+
+    Iterate it for the audio. `cost` is the credits ElevenLabs reported for the request, known
+    once the response has started (before the first piece), or None if it wasn't reported.
+    """
+
+    def __init__(self, stream: Callable[["Speech"], AsyncIterator[bytes]]) -> None:
+        self.cost: int | None = None
+        self._pieces = stream(self)
+
+    def __aiter__(self) -> "Speech":
+        return self
+
+    async def __anext__(self) -> bytes:
+        return await anext(self._pieces)
+
+    async def aclose(self) -> None:
+        await self._pieces.aclose()
+
+
 class ElevenLabsClient(Protocol):
     """Text to speech for one chunk, streamed; and the caller's credit balance."""
 
-    def stream_speech(self, spec: ChunkSpec, key: str) -> AsyncIterator[bytes]:
+    def stream_speech(self, spec: ChunkSpec, key: str) -> Speech:
         """MP3 bytes as they are generated. Raises an ElevenLabsError, before or mid-stream."""
         ...
 
@@ -59,7 +81,8 @@ class FakeElevenLabs:
     """Plays a bundled one-second MP3 instead of calling ElevenLabs: no network, no credits.
 
     The default client in development and tests. Knobs let tests make it slow, fail at a
-    chosen piece (0 = before the first byte), or reject particular keys. `calls` counts
+    chosen piece (0 = before the first byte), reject particular keys, or treat keys as restricted
+    (allowed to speak but not to read the account). `calls` counts
     generations so tests can prove a chunk was generated exactly once, `requests` keeps each
     generation's spec and key, `peak` is the most generations that ever streamed at once, and
     `closed` shows that aclose ran.
@@ -73,6 +96,8 @@ class FakeElevenLabs:
         fail_after: int | None = None,
         error: ElevenLabsError | None = None,
         invalid_keys: frozenset[str] = frozenset(),
+        restricted_keys: frozenset[str] = frozenset(),
+        cost_per_char: float | None = 1.0,
     ) -> None:
         self.audio = FAKE_SPEECH.read_bytes() if audio is None else audio
         self.piece_size = piece_size
@@ -80,17 +105,24 @@ class FakeElevenLabs:
         self.fail_after = fail_after
         self.error = error or UpstreamError("fake failure")
         self.invalid_keys = invalid_keys
+        self.restricted_keys = restricted_keys
+        self.cost_per_char = cost_per_char  # None: report no cost, like a missing header
         self.calls = 0
         self.requests: list[tuple[ChunkSpec, str]] = []
         self.active = 0  # generations streaming right now
         self.peak = 0  # the most that ever streamed at once
         self.closed = False
 
-    async def stream_speech(self, spec: ChunkSpec, key: str) -> AsyncIterator[bytes]:
+    def stream_speech(self, spec: ChunkSpec, key: str) -> Speech:
+        return Speech(lambda speech: self._pieces(spec, key, speech))
+
+    async def _pieces(self, spec: ChunkSpec, key: str, speech: Speech) -> AsyncIterator[bytes]:
         if key in self.invalid_keys:
             raise InvalidKey("invalid API key")
         self.calls += 1
         self.requests.append((spec, key))
+        if self.cost_per_char is not None:
+            speech.cost = math.ceil(len(spec.spoken_text) * self.cost_per_char)
         self.active += 1
         self.peak = max(self.peak, self.active)
         try:
@@ -108,6 +140,8 @@ class FakeElevenLabs:
     async def subscription(self, key: str) -> Subscription:
         if key in self.invalid_keys:
             raise InvalidKey("invalid API key")
+        if key in self.restricted_keys:
+            return Subscription(valid=True, remaining_credits=None, resets_at=None)
         return Subscription(
             valid=True, remaining_credits=10_000, resets_at=datetime(2027, 1, 1, tzinfo=UTC)
         )
@@ -118,7 +152,8 @@ class FakeElevenLabs:
 
 # Generous read timeout: a long chunk can take a while between pieces; connecting should be quick.
 _TIMEOUT = httpx.Timeout(connect=5.0, read=60.0, write=10.0, pool=5.0)
-# insufficient_permissions is documented; missing_permissions is accepted as a precaution.
+# insufficient_permissions is documented; missing_permissions is what the live API sends, in
+# the "status" field (see docs/elevenlabs-error-responses.md).
 _RESTRICTED_KEY_CODES = {"insufficient_permissions", "missing_permissions"}
 # ElevenLabs voice ids are letters and digits (e.g. nPczCjzI2devNBz1zQrb). The id goes into the URL
 # path, so anything else is refused: quoting alone would let ".." through and change the endpoint.
@@ -129,8 +164,10 @@ class HttpElevenLabs:
     """The real client: ElevenLabs' REST API over one shared async HTTP connection pool.
 
     Error responses look like {"detail": {"type", "code", "message", "request_id"}} and are
-    mapped by HTTP status first. As a precaution, two codes that are not in the current docs are
-    also accepted: quota_exceeded (out of credits) and missing_permissions (restricted key).
+    mapped by HTTP status, except where the live API differs from the docs. It sends a wrong key
+    as 400 invalid_api_key, a key over its credit limit as 401 quota_exceeded, and a restricted
+    key as 401 with missing_permissions in "status"; each is recognised by its code, whatever the
+    status. See docs/elevenlabs-error-responses.md.
     """
 
     def __init__(
@@ -139,7 +176,10 @@ class HttpElevenLabs:
         self.client = client or httpx.AsyncClient(timeout=_TIMEOUT)
         self.base_url = base_url
 
-    async def stream_speech(self, spec: ChunkSpec, key: str) -> AsyncIterator[bytes]:
+    def stream_speech(self, spec: ChunkSpec, key: str) -> Speech:
+        return Speech(lambda speech: self._pieces(spec, key, speech))
+
+    async def _pieces(self, spec: ChunkSpec, key: str, speech: Speech) -> AsyncIterator[bytes]:
         if not _VOICE_ID.fullmatch(spec.voice_id):
             raise ValueError(f"not an ElevenLabs voice id: {spec.voice_id!r}")
         body = {
@@ -164,6 +204,10 @@ class HttpElevenLabs:
                 if response.is_error:
                     await response.aread()
                     raise _error_for(response)
+                # What ElevenLabs actually charged; it can differ from the listed per-model rate.
+                cost = response.headers.get("character-cost", "")
+                # isascii: isdigit() also accepts digits such as "²", which int() refuses.
+                speech.cost = int(cost) if cost.isascii() and cost.isdigit() else None
                 async for piece in response.aiter_bytes():
                     yield piece
         except httpx.HTTPError as error:
@@ -178,7 +222,7 @@ class HttpElevenLabs:
             raise UpstreamError(f"ElevenLabs request failed: {type(error).__name__}") from None
         if response.is_error:
             # A restricted key may generate speech without being allowed to read the account.
-            if _error_code(response) in _RESTRICTED_KEY_CODES:
+            if _RESTRICTED_KEY_CODES & set(_error_codes(response)):
                 return Subscription(valid=True, remaining_credits=None, resets_at=None)
             raise _error_for(response)
         data = response.json()
@@ -193,27 +237,32 @@ class HttpElevenLabs:
         await self.client.aclose()
 
 
-def _error_code(response: httpx.Response) -> str | None:
+def _error_codes(response: httpx.Response) -> list[str]:
+    """The error's "code" and "status" fields, in that order, skipping absent ones.
+
+    The docs call "status" a legacy field, but the live API still uses it, sometimes for the more
+    specific reason: a restricted key is code "unauthorized" with status "missing_permissions".
+    """
     try:
         body = response.json()
     except ValueError:
-        return None
+        return []
     # A proxy in between may answer with any JSON at all, not only ElevenLabs' {"detail": ...}.
     detail = body.get("detail") if isinstance(body, dict) else None
-    if isinstance(detail, dict):
-        # The docs call "status" a legacy field: read it only when "code" is missing.
-        return detail.get("code") or detail.get("status")
-    return None
+    if not isinstance(detail, dict):
+        return []
+    return [value for value in (detail.get("code"), detail.get("status")) if isinstance(value, str)]
 
 
 def _error_for(response: httpx.Response) -> ElevenLabsError:
     """Map an error response to a typed error. Messages never include the API key."""
-    code = _error_code(response)
-    message = f"ElevenLabs returned {response.status_code} ({code or 'no code'})"
+    codes = _error_codes(response)
+    message = f"ElevenLabs returned {response.status_code} ({codes[0] if codes else 'no code'})"
     status = response.status_code
-    if status == 402 or code in {"insufficient_credits", "quota_exceeded"}:
+    if status == 402 or {"insufficient_credits", "quota_exceeded"} & set(codes):
         return OutOfCredits(message)
-    if status in (401, 403):
+    # A wrong key comes back as 400 invalid_api_key from the live API, not the documented 401.
+    if status in (401, 403) or "invalid_api_key" in codes:
         return InvalidKey(message)
     if status == 429:
         return RateLimited(message)

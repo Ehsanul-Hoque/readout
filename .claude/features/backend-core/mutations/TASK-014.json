@@ -6,77 +6,77 @@
     {
       "name": "previous_text left out of the request",
       "file": "backend/app/eleven.py",
-      "line": 153,
+      "line": 193,
       "old": "body[\"previous_text\"] = spec.previous_text",
       "new": "pass"
     },
     {
       "name": "402 not mapped to out-of-credits",
       "file": "backend/app/eleven.py",
-      "line": 214,
+      "line": 262,
       "old": "status == 402 or ",
       "new": ""
     },
     {
       "name": "quota_exceeded precaution not recognised",
       "file": "backend/app/eleven.py",
-      "line": 214,
+      "line": 262,
       "old": "{\"insufficient_credits\", \"quota_exceeded\"}",
       "new": "{\"insufficient_credits\"}"
     },
     {
       "name": "429 not mapped to rate-limited",
       "file": "backend/app/eleven.py",
-      "line": 218,
+      "line": 267,
       "old": "if status == 429:",
       "new": "if False:"
     },
     {
       "name": "normalization flag inverted",
       "file": "backend/app/eleven.py",
-      "line": 149,
+      "line": 189,
       "old": "\"on\" if spec.upstream_normalization else \"off\"",
       "new": "\"off\" if spec.upstream_normalization else \"on\""
     },
     {
       "name": "wrong output format",
       "file": "backend/app/eleven.py",
-      "line": 160,
+      "line": 200,
       "old": "mp3_44100_128",
       "new": "mp3_22050_32"
     },
     {
       "name": "key sent under the wrong header",
       "file": "backend/app/eleven.py",
-      "line": 161,
+      "line": 201,
       "old": "\"xi-api-key\"",
       "new": "\"x-api-key\""
     },
     {
       "name": "restricted key treated as invalid",
       "file": "backend/app/eleven.py",
-      "line": 181,
-      "old": "if _error_code(response) in _RESTRICTED_KEY_CODES:",
+      "line": 225,
+      "old": "if _RESTRICTED_KEY_CODES & set(_error_codes(response)):",
       "new": "if False:"
     },
     {
       "name": "network errors not wrapped (stream)",
       "file": "backend/app/eleven.py",
-      "line": 169,
+      "line": 213,
       "old": "except httpx.HTTPError as error:",
       "new": "except ZeroDivisionError as error:"
     },
     {
       "name": "remaining credits miscomputed",
       "file": "backend/app/eleven.py",
-      "line": 188,
+      "line": 232,
       "old": "data[\"character_limit\"] - data[\"character_count\"]",
       "new": "data[\"character_limit\"]"
     },
     {
       "name": "absent neighbour sent as null",
       "file": "backend/app/eleven.py",
-      "line": 152,
+      "line": 192,
       "old": "if spec.previous_text is not None:",
       "new": "if True:"
     }
