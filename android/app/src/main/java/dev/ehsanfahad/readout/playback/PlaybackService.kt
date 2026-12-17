@@ -60,15 +60,11 @@ class PlaybackService : MediaSessionService() {
 
         fun saveResume() {
             val chunk = ChunkRef.of(player.currentMediaItem?.mediaId) ?: return
-            // A finished chunk resumes at the next one; past the last, Play all starts over (Queue.all).
             val (index, positionMs) =
-                if (player.playbackState ==
-                    Player.STATE_ENDED
-                ) {
-                    chunk.index + 1 to 0L
-                } else {
-                    chunk.index to player.currentPosition
-                }
+                chunk.resumePoint(
+                    player.playbackState == Player.STATE_ENDED,
+                    player.currentPosition,
+                )
             container.scope.launch(saves) { container.repository.saveResume(chunk.documentId, index, positionMs) }
         }
         // The chunk last re-created after a 404, so a second 404 on it stops instead of looping.

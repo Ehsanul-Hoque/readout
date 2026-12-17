@@ -15,6 +15,15 @@ data class ChunkRef(
 ) {
     val mediaId: String get() = "$documentId:$index"
 
+    /**
+     * Where to resume after this chunk, as (chunk index, position): the next chunk from its start once this one
+     * has [ended] (past the last chunk, [Queue.all] starts over), otherwise here at [positionMs].
+     */
+    fun resumePoint(
+        ended: Boolean,
+        positionMs: Long,
+    ): Pair<Int, Long> = if (ended) index + 1 to 0L else index to positionMs
+
     companion object {
         fun of(mediaId: String?): ChunkRef? {
             val (documentId, index) = mediaId?.split(':')?.takeIf { it.size == 2 } ?: return null

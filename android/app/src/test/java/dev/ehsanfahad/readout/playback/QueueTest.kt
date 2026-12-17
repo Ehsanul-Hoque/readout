@@ -55,6 +55,20 @@ class QueueTest {
     }
 
     @Test
+    fun aStoppedChunkResumesWhereItStands() {
+        assertEquals(1 to 4200L, ChunkRef(7, 1).resumePoint(ended = false, positionMs = 4200))
+    }
+
+    @Test
+    fun aFinishedChunkResumesAtTheNextOneAndTheLastStartsTheDocumentOver() {
+        assertEquals(2 to 0L, ChunkRef(7, 1).resumePoint(ended = true, positionMs = 1044))
+
+        val (index, positionMs) = ChunkRef(7, 2).resumePoint(ended = true, positionMs = 1044)
+        val queue = Queue.all(document(index, positionMs), base)
+        assertEquals(0 to 0L, queue.startIndex to queue.startPositionMs)
+    }
+
+    @Test
     fun aMediaIdLeadsBackToItsChunk() {
         assertEquals(ChunkRef(7, 2), ChunkRef.of(ChunkRef(7, 2).mediaId))
         assertNull(ChunkRef.of(null))

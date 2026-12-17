@@ -253,3 +253,10 @@
 - Test: `generatingAChunkAgainAddsToWhatItCost` (miss at 253, re-post reporting it not cached, miss at 253): RED "expected (FRESH, 506) but was (FRESH, 253)"; GREEN, checks the chunk and `spentCredits`. Mutation (replace instead of add) killed; FIX-016, FIX-001 and TASK-009 specs re-anchored, all killed.
 - Note: a miss is recorded once per chunk response; the device runs showed one GET per play, and a second request for a chunk the server now has is a hit, which records no credits.
 - Files modified: `data/Db.kt`, test `data/RepositoryTest.kt`, `mutations/FIX-018.json` (new).
+
+## [2026-12-17 23:55] REFACTOR-001: the resume rule is tested beside the queue
+- What changed: the rule for where to resume, which was inline in `PlaybackService.saveResume`, is now `ChunkRef.resumePoint(ended, positionMs)` in `Queue.kt`: a chunk that ended resumes at the next index from 0, otherwise at its own index and position. The service passes `playbackState == STATE_ENDED` and `currentPosition`. Behaviour unchanged.
+- Why: it pairs with `Queue.all`'s start-over rule (a resume point past the last chunk starts the document over); the two are only right together, which is the kind of cross-rule logic FIX-016 showed needs a test, not only a device run.
+- Tests: `aStoppedChunkResumesWhereItStands`; `aFinishedChunkResumesAtTheNextOneAndTheLastStartsTheDocumentOver` (feeds the last chunk's resume point into `Queue.all` and expects 0/0). No RED, since the behaviour already existed; mutations: 5 of 5 killed (resume at itself, keep the position, restart a stopped chunk, skip ahead, ignore the end). TASK-018's spec re-anchored, all killed.
+- Device: not run separately; TASK-022's resume-after-kill check covers the service call.
+- Files modified: `playback/Queue.kt`, `playback/PlaybackService.kt`, test `playback/QueueTest.kt`, `mutations/REFACTOR-001.json` (new).
