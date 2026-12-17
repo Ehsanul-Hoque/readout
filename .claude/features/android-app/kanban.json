@@ -652,13 +652,14 @@
             "LibraryScreen (takes the view model like Home): LazyColumn of document cards (Lora title, chunk count with singular, ~credits to play from uncachedCredits, spent, variant chip, Play all disabled until the playback cycle, delete with a confirm dialog, show/hide chunks; the Generate target opens expanded); chunk rows (number, first line, status line, disabled play button) that reveal 'Spoken as' text on tap; empty state with the illustration.",
             "Device check on the Pixel 7 Pro with the fake backend: a four-paragraph text made 3 chunks (title merged into the first, under 200 chars); spoken text shows numbers and O(n log n) read out; delete dialog removes only the chosen document; empty state checked in light and dark (illustration reads fine on espresso, no backing circle needed).",
             "Fixed during the device check: '1 chunks' -> '1 chunk'; a not-fetched chunk no longer repeats its size (its estimate is its size); dark cards were darker than the page (M3 surfaceContainerLowest is the darkest in dark), so cards use surfaceContainerLow, set to white in Paper and #201B16 in Warm night (text on it 8.25-13.75:1).",
-            "Device-check mishap, not an app bug: my script's Back key closed the app from Home; logcat had no crash. Later checks hide the keyboard only when it is shown."
+            "Device-check mishap, not an app bug: my script's Back key closed the app from Home; logcat had no crash. Later checks hide the keyboard only when it is shown.",
+            "Committed feat(android): add the Library screen."
         ],
-        "commit": null,
+        "commit": "e8210a1",
         "verify": [
             "device"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-16"
     },
     {
@@ -677,13 +678,167 @@
             "Record results and screenshots notes in progress.md; add FIX items for anything broken",
             "No commit unless fixes are needed"
         ],
+        "actual_steps": [
+            "Local backend with the fake ElevenLabs client, run outside the repo (backend/.env and its real key never loaded); adb reverse tcp:8000 on each device.",
+            "Scripted the run (scratchpad screens_run.sh, uiautomator + input): fresh install, malformed key refused, key saved and checked, voice and speed chosen, live estimate, Generate opens the Library expanded, spoken text on tap, light and dark screenshots, restart keeps voice, speed and key, delete via dialog leaves the empty state.",
+            "Results: Pixel 7 Pro (Android 17) 10/10; Poco X3 (Android 12) 10/10; HONOR Pad X9 (Android 13, landscape tablet) 10/10 after fixing the script's scroll (it swiped inside the text field); emulator readout-test (API 36 Google APIs arm64, installed by sdkmanager; data partition cut to 4 GB for the Mac's free space) 9/10 scripted, the voice/speed-after-restart check re-done by hand: both show about 4 s after launch, once /v1/voices answers - a script timing issue.",
+            "Seen: the A/B split works across installs (the Poco got 'api', whose spoken text keeps '2024' because ElevenLabs normalises it; the others 'rules'); FIX-004's darker amber looks right; no app crash in any run. No commit (device run)."
+        ],
+        "commit": null,
+        "verify": [
+            "device"
+        ],
+        "status": "done",
+        "created": "2026-12-16"
+    },
+    {
+        "id": "FIX-008",
+        "category": "fix",
+        "priority": 15,
+        "cycle": "screens",
+        "depends_on": "TASK-012",
+        "description": "Keep the typed key out of the saved-state Bundle: the key field uses remember, not rememberSaveable.",
+        "steps": [
+            "Keep the reviewer's change and its comment",
+            "Check the key field on a device",
+            "Commit the change with a scoped fix(android): keep the key out of saved state message"
+        ],
+        "actual_steps": [
+            "Kept the reviewer's change alone (its tidy-ups set aside for FIX-009): the key field uses remember with a comment; the decrypted key no longer goes into the saved-state Bundle.",
+            "Device: Pixel 7 Pro shows the stored key masked after launch and again after rotating to landscape (the LaunchedEffect refills it)."
+        ],
+        "commit": null,
+        "verify": [
+            "device"
+        ],
+        "found_in": "REVIEW-002",
+        "status": "to-be-tested",
+        "created": "2026-12-17"
+    },
+    {
+        "id": "FIX-009",
+        "category": "fix",
+        "priority": 15,
+        "cycle": "screens",
+        "depends_on": [
+            "TASK-013",
+            "TASK-014"
+        ],
+        "description": "Tidy three over-wrapped expressions and comment the dropdown workaround (no behaviour change).",
+        "steps": [
+            "Keep the reviewer's edits",
+            "Commit the change with a scoped style(android): tidy screens code from the review message"
+        ],
         "actual_steps": [],
         "commit": null,
         "verify": [
             "device"
         ],
+        "found_in": "REVIEW-002",
         "status": "todo",
-        "created": "2026-12-16"
+        "created": "2026-12-17"
+    },
+    {
+        "id": "FIX-010",
+        "category": "fix",
+        "priority": 15,
+        "cycle": "screens",
+        "depends_on": "TASK-013",
+        "description": "Navigate to a new document from state the screen observes, not from a callback held by a view-model coroutine, so rotation during Generate neither loses navigation nor leaks the Activity.",
+        "steps": [
+            "Expose the created document id as state; the screen navigates and consumes it",
+            "Check Generate and rotation on a device",
+            "Commit the change with a scoped fix(android): survive rotation while generating message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "device"
+        ],
+        "found_in": "REVIEW-002",
+        "status": "todo",
+        "created": "2026-12-17"
+    },
+    {
+        "id": "FIX-011",
+        "category": "fix",
+        "priority": 15,
+        "cycle": "screens",
+        "depends_on": "TASK-013",
+        "description": "Let Retry re-check the key as well as the voices, and show it whenever Home has an error.",
+        "steps": [
+            "Retry calls a refresh that reloads voices and re-checks a stored key",
+            "Check with the server stopped, then started",
+            "Commit the change with a scoped fix(android): retry the key check too message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "device"
+        ],
+        "found_in": "REVIEW-002",
+        "status": "todo",
+        "created": "2026-12-17"
+    },
+    {
+        "id": "FIX-012",
+        "category": "fix",
+        "priority": 15,
+        "cycle": "screens",
+        "depends_on": "TASK-014",
+        "description": "Start the Library flow eagerly so opening the Library doesn't flash the empty state.",
+        "steps": [
+            "SharingStarted.Eagerly for library",
+            "Commit the change with a scoped fix(android): load the library before it opens message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "device"
+        ],
+        "found_in": "REVIEW-002",
+        "status": "todo",
+        "created": "2026-12-17"
+    },
+    {
+        "id": "FIX-013",
+        "category": "fix",
+        "priority": 15,
+        "cycle": "screens",
+        "depends_on": "TASK-013",
+        "description": "Always show why Generate is disabled, including the blank-text hint.",
+        "steps": [
+            "Show the blocker message even for blank text",
+            "Commit the change with a scoped fix(android): show the generate hint on blank text message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "device"
+        ],
+        "found_in": "REVIEW-002",
+        "status": "todo",
+        "created": "2026-12-17"
+    },
+    {
+        "id": "FIX-014",
+        "category": "fix",
+        "priority": 15,
+        "cycle": "screens",
+        "depends_on": "TASK-007",
+        "description": "Turn off Android backup so the encrypted key file stays on the device, as the trust copy says.",
+        "steps": [
+            "android:allowBackup=false in the manifest",
+            "Commit the change with a scoped fix(android): keep app data out of backups message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "device"
+        ],
+        "found_in": "REVIEW-002",
+        "status": "todo",
+        "created": "2026-12-17"
     },
     {
         "id": "REVIEW-002",
@@ -691,7 +846,14 @@
         "priority": 17,
         "cycle": "screens",
         "depends_on": [
-            "TASK-015"
+            "TASK-015",
+            "FIX-008",
+            "FIX-009",
+            "FIX-010",
+            "FIX-011",
+            "FIX-012",
+            "FIX-013",
+            "FIX-014"
         ],
         "description": "Review cycle screens with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
         "steps": [

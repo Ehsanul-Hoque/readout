@@ -238,7 +238,9 @@ private fun KeySection(
     onSave: (String) -> Unit,
     onClear: () -> Unit,
 ) {
-    var input by rememberSaveable { mutableStateOf("") }
+    // Plain remember, not rememberSaveable: the saved-state Bundle would hold the key in plaintext, and the
+    // effect below refills the field from the stored key whenever the screen is recreated anyway.
+    var input by remember { mutableStateOf("") }
     var visible by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(storedKey) { input = storedKey.orEmpty() }
 
