@@ -1,5 +1,26 @@
 package dev.ehsanfahad.readout
 
 import android.app.Application
+import android.content.Context
+import dev.ehsanfahad.readout.data.ReadoutDb
+import dev.ehsanfahad.readout.data.Repository
+import dev.ehsanfahad.readout.data.Settings
+import dev.ehsanfahad.readout.data.createApi
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 
-class ReadoutApp : Application()
+class ReadoutApp : Application() {
+    val container by lazy { AppContainer(this) }
+}
+
+/** The app's objects, created once and shared by hand (no DI framework). */
+class AppContainer(
+    context: Context,
+) {
+    /** Lives as long as the process: for work that must outlast a screen, such as keeping the key in memory. */
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    val settings = Settings(context, scope)
+    val api = createApi(BuildConfig.BASE_URL) { settings.apiKey.value }
+    val repository = Repository(api, ReadoutDb.create(context).library(), settings::installId)
+}

@@ -117,3 +117,10 @@
   - The backend answers 401 for a missing, malformed or rejected key alike: the UI should check whether a key is stored before showing "rejected" (PRD stories 16 and 40).
   - `Settings.apiKey` is null until DataStore's first read; anything that calls the API at cold start should wait for the first value.
   - FIX-004's darker amber gets its visual check in TASK-015.
+
+## [2026-12-17 15:20] TASK-011: container, view model and navigation
+- What changed: `ReadoutApp` creates one `AppContainer` (a process-long coroutine scope on `Dispatchers.Default`, `Settings`, the API client reading `settings.apiKey` per request, and the `Repository` on the Room DAO). `ui/ReadoutViewModel` is shared by both screens and for now exposes the Library as a `StateFlow`. `MainActivity` hosts Navigation Compose with type-safe `@Serializable` routes: `Home` and `Library(expand: Long?)`, the id being the document to open expanded after Generate. `HomeScreen` and `LibraryScreen` are placeholders with their top bars (Library button; back arrow), to be filled by TASK-012 to TASK-014.
+- Assets (requested at the start of this item): 13 Material Symbols Rounded vector drawables (`ic_expand_mode.xml` held the expand-more chevron and was renamed `ic_expand_more.xml`) and the empty-state illustration, downscaled from the generated 3328 px PNG (1.8 MB) to a 720 px WebP with alpha (41 KB) in `drawable-nodpi` (shown at about 180 dp, so 720 px covers xxxhdpi). Its ink outlines may be faint on the dark theme; checked in TASK-014.
+- Device: Pixel 7 Pro over wireless adb. Home -> Library -> back works; the Library reads 0 documents from Room. Lora titles and Work Sans text render.
+- Lint: new `UnusedResources` warning for icons that TASK-012 to TASK-014 use. The Compose ktlint rules require a `modifier` parameter on screens; added.
+- Files modified: `ReadoutApp.kt`, `MainActivity.kt`, `ui/ReadoutViewModel.kt`, `ui/HomeScreen.kt`, `ui/LibraryScreen.kt` (new), `res/drawable/` (13 icons), `res/drawable-nodpi/library_empty.webp`, `app/build.gradle.kts` (lifecycle compose, navigation).
