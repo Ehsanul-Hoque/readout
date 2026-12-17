@@ -1127,14 +1127,106 @@
         "actual_steps": [
             "Library content is now a Column: the error banner (ErrorBanner, errorContainer, ic_close button 'Close error') sits between the top bar and the LazyColumn, outside the scrolling list; closing calls ReadoutViewModel.dismissPlaybackError (ChunkSource.report(null)); the next play still clears it.",
             "Device check on the Pixel 7 Pro with a 402 stub behind adb reverse: with the list at the top and again scrolled down (first card's title cut off), the banner showed at the same place under the toolbar (y 438-606); Close hid it; after restoring the backend, a working play cleared it.",
-            "Added at the maintainer's request: an 8 dp bottom margin under the banner, so scrolled cards stop short of it; checked on the Pixel with the list scrolled (the cut-off card ends below the banner with a gap)."
+            "Added at the maintainer's request: an 8 dp bottom margin under the banner, so scrolled cards stop short of it; checked on the Pixel with the list scrolled (the cut-off card ends below the banner with a gap).",
+            "Committed fix(android): pin the playback error under the toolbar."
         ],
-        "commit": null,
+        "commit": "51df0e4",
         "verify": [
             "device"
         ],
         "found_in": "maintainer",
-        "status": "to-be-tested",
+        "status": "done",
+        "created": "2026-12-17"
+    },
+    {
+        "id": "FIX-018",
+        "category": "fix",
+        "priority": 22,
+        "cycle": "playback",
+        "depends_on": "FIX-016",
+        "description": "Count every generation in 'spent': a miss adds what ElevenLabs charged to the chunk's credits instead of replacing them, so a chunk generated again after the server's copy expired shows both charges.",
+        "steps": [
+            "Repository test (RED): a chunk generated (253), re-posted as not cached, then generated again (253) holds 506 credits and the document's spent is 506",
+            "LibraryDao.recordFresh adds :credits to the stored credits",
+            "Mutation spec in mutations/FIX-018.json; every mutation killed",
+            "Commit the change with a scoped fix(android): count every generation of a chunk in spent message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "found_in": "maintainer",
+        "status": "todo",
+        "created": "2026-12-17"
+    },
+    {
+        "id": "REFACTOR-001",
+        "category": "refactor",
+        "priority": 22,
+        "cycle": "playback",
+        "depends_on": "TASK-020",
+        "description": "Move the resume-point rule (a finished chunk resumes at the next index from 0, otherwise the current index and position) out of PlaybackService into a pure function next to Queue, and test it together with Queue.all's start-over rule.",
+        "steps": [
+            "Add a pure function for the resume point in Queue.kt; PlaybackService calls it (no behaviour change)",
+            "QueueTest: a paused chunk saves its index and position; a finished chunk saves the next index at 0; finishing the last chunk then Queue.all starts over",
+            "Mutation spec in mutations/REFACTOR-001.json; every mutation killed",
+            "Commit the change with a scoped refactor(android): test the resume rule next to the queue message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "status": "todo",
+        "created": "2026-12-17"
+    },
+    {
+        "id": "TASK-027",
+        "category": "task",
+        "priority": 22,
+        "cycle": "playback",
+        "depends_on": [
+            "FIX-016",
+            "FIX-018"
+        ],
+        "description": "Add a credits-lifecycle repository test: one chunk through create, miss, hit, re-post (cached), hit, re-post (not cached), miss, checking status, credits and spent after every step.",
+        "steps": [
+            "RepositoryTest: the lifecycle as one readable table of steps and expected (status, credits, spent)",
+            "Mutation spec in mutations/TASK-027.json over recordFresh, recordCached and repost's credit keeping; every mutation killed",
+            "Commit the change with a scoped test(android): replay a chunk's credit lifecycle message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "status": "todo",
+        "created": "2026-12-17"
+    },
+    {
+        "id": "TASK-028",
+        "category": "task",
+        "priority": 22,
+        "cycle": "playback",
+        "depends_on": "TASK-020",
+        "description": "Add ChunkSource tests against MockWebServer: hit/miss headers are recorded for the chunk in the URL, error statuses become the app's messages (401 with no key says to add one), and an HTTP error status is never retried.",
+        "steps": [
+            "ChunkSourceTest: a response's X-Readout-Cache and X-Readout-Credits reach the Library for that hash; 402, 429 with Retry-After, and 401 with and without a key give their messages",
+            "Test that the load-error policy returns no retry for an HTTP status error and keeps retries for a network error",
+            "Mutation spec in mutations/TASK-028.json; every mutation killed",
+            "Commit the change with a scoped test(android): cover chunk downloads message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "status": "todo",
         "created": "2026-12-17"
     },
     {
@@ -1195,7 +1287,11 @@
         "depends_on": [
             "TASK-022",
             "FIX-016",
-            "FIX-017"
+            "FIX-017",
+            "FIX-018",
+            "REFACTOR-001",
+            "TASK-027",
+            "TASK-028"
         ],
         "description": "Review cycle playback with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
         "steps": [
