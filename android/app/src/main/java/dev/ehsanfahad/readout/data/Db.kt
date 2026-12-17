@@ -117,8 +117,11 @@ interface LibraryDao {
         credits: Int,
     )
 
-    /** A chunk served from the server's cache. A FRESH chunk keeps its status, so what it cost stays counted. */
-    @Query("UPDATE chunks SET status = 'CACHED', credits = 0 WHERE hash = :hash AND status != 'FRESH'")
+    /**
+     * A chunk served from the server's cache. Credits are never touched: a chunk this device paid for keeps them
+     * whether it is still FRESH or was marked CACHED by a re-post, so "spent" stays true.
+     */
+    @Query("UPDATE chunks SET status = 'CACHED' WHERE hash = :hash AND status != 'FRESH'")
     suspend fun recordCached(hash: String)
 
     @Update

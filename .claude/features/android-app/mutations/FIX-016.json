@@ -1,0 +1,12 @@
+{
+  "tests": ["*RepositoryTest"],
+  "mutations": [
+    {
+      "name": "a cache hit resets what the chunk cost",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Db.kt",
+      "line": 124,
+      "old": "SET status = 'CACHED' WHERE",
+      "new": "SET status = 'CACHED', credits = 0 WHERE"
+    }
+  ]
+}

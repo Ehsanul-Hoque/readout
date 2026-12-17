@@ -1074,14 +1074,63 @@
             "PlaybackService.onPlayerError: a 404 (InvalidResponseCodeException, intact in the service's process) re-posts the document via repository.repost on the serial save lane (after the resume point taken at the error), then reloads the same kind of queue (Queue.one for a single chunk, Queue.all from the saved, clamped resume point) and plays. A second 404 on the same chunk stops with the mapped message; 'reposted' resets once playback is under way. A failed re-post shows its mapped message (ChunkSource.clearError became report(message)).",
             "Repository.repost now returns the updated document (amended, so the service can rebuild the queue without another lookup). Deleting the loaded document stops and clears the player first (PlayerConnection.stop).",
             "Device check on the Pixel 7 Pro, expiring chunk 2 by deleting its spec and audio from the fake backend's .audio-cache: single-chunk play and Play all both went 404, POST /v1/documents, 200 and played on; with a stub answering every chunk 404 (POSTs passed through), exactly one re-post, then a stop with the banner; deleting the loaded document left the session at NONE and removed the mini player. Re-anchored the TASK-009, FIX-001 and FIX-003 mutation specs; all killed.",
-            "Found while checking (not fixed here): recordCached sets credits to 0, so a chunk this device paid for, turned CACHED by a re-post (FIX-003 rule), loses its credits on the next cache hit ('1,686 spent' fell to '764'). Raised with the maintainer as a FIX item."
+            "Found while checking (not fixed here): recordCached sets credits to 0, so a chunk this device paid for, turned CACHED by a re-post (FIX-003 rule), loses its credits on the next cache hit ('1,686 spent' fell to '764'). Raised with the maintainer as a FIX item.",
+            "Committed feat(android): re-create expired chunks during playback."
         ],
+        "commit": "38816b1",
+        "verify": [
+            "device"
+        ],
+        "status": "done",
+        "created": "2026-12-16"
+    },
+    {
+        "id": "FIX-016",
+        "category": "fix",
+        "priority": 22,
+        "cycle": "playback",
+        "depends_on": "TASK-020",
+        "description": "Keep a chunk's recorded credits when the server's cache serves it: recordCached no longer resets credits to 0, so a chunk this device paid for, marked CACHED by a re-post, still counts in 'spent'.",
+        "steps": [
+            "Repository test (RED): a chunk generated here (FRESH, with credits) is re-posted with the server reporting it cached, then served as a cache hit; its credits and the document's spent total are kept",
+            "Drop 'credits = 0' from LibraryDao.recordCached (a chunk never fetched has no credits to clear)",
+            "Mutation spec in mutations/FIX-016.json; every mutation killed",
+            "Commit the change with a scoped fix(android): keep paid credits when a chunk is served from cache message"
+        ],
+        "actual_steps": [
+            "RED: RepositoryTest.aCacheHitAfterARepostKeepsWhatTheChunkCost (miss 253, re-post with the chunk cached, then a hit) failed with expected (CACHED, 253) but was (CACHED, 0).",
+            "GREEN: LibraryDao.recordCached no longer sets credits = 0; all 24 tests pass.",
+            "Mutation spec mutations/FIX-016.json (re-adding the reset): killed by the new test. Re-anchored FIX-001 and TASK-009 (Db.kt lines moved); all killed."
+        ],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "found_in": "TASK-020",
+        "status": "to-be-tested",
+        "created": "2026-12-17"
+    },
+    {
+        "id": "FIX-017",
+        "category": "fix",
+        "priority": 22,
+        "cycle": "playback",
+        "depends_on": "FIX-016",
+        "description": "Pin the Library's playback error banner under the toolbar, outside the scrolling list, with a close button, so the error is visible whatever the scroll position.",
+        "steps": [
+            "Move the error banner out of the LazyColumn into a fixed slot between the top bar and the list; add a close button (ic_close) that clears the error",
+            "Check on a device: scrolled down, a failing play shows the banner at once; close hides it; the next play clears it",
+            "Commit the change with a scoped fix(android): pin the playback error under the toolbar message"
+        ],
+        "actual_steps": [],
         "commit": null,
         "verify": [
             "device"
         ],
-        "status": "to-be-tested",
-        "created": "2026-12-16"
+        "found_in": "maintainer",
+        "status": "todo",
+        "created": "2026-12-17"
     },
     {
         "id": "TASK-021",
@@ -1139,7 +1188,9 @@
         "priority": 25,
         "cycle": "playback",
         "depends_on": [
-            "TASK-022"
+            "TASK-022",
+            "FIX-016",
+            "FIX-017"
         ],
         "description": "Review cycle playback with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
         "steps": [

@@ -148,6 +148,24 @@ class RepositoryTest {
         }
 
     @Test
+    fun aCacheHitAfterARepostKeepsWhatTheChunkCost() =
+        runTest {
+            val repository = repository()
+            server.enqueue(manifest("aaaa" to false))
+            val id = repository.createDocument("Doc", "voice-1")
+            repository.recordChunkResult("aaaa", cache = "miss", credits = "253")
+            // The re-post marks the chunk CACHED (the server has it now), keeping the 253 it cost here.
+            server.enqueue(manifest("aaaa" to true))
+            repository.repost(id)
+
+            repository.recordChunkResult("aaaa", cache = "hit", credits = "0")
+
+            val doc = db.library().document(id)!!
+            assertEquals(ChunkStatus.CACHED to 253, doc.chunks.single().let { it.status to it.credits })
+            assertEquals(253, doc.spentCredits)
+        }
+
+    @Test
     fun repostTakesStatusFromTheServerKeepsCreditsAndMovesTheResumePointInside() =
         runTest {
             val repository = repository()
