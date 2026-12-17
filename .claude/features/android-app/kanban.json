@@ -1238,14 +1238,15 @@
         "actual_steps": [
             "ChunkSource exposes dataSourceFactory() (mediaSourceFactory uses it) and NoHttpRetry is internal, so tests drive the real Media3 OkHttpDataSource and the policy; no behaviour change.",
             "ChunkSourceTest (Robolectric, MockWebServer, in-memory Room on direct executors with an unconfined scope so recording finishes before open returns): a miss and a hit recorded for the chunk in the URL with the key sent; 402, 429 with Retry-After, 502 and 401 give their messages; 401 with no key stored asks for one (and sends no key); a success clears the last error; an unreachable server says so; an HTTP error is never retried but a network error is. 6 tests; behaviour already existed, so no RED.",
-            "Mutation spec mutations/TASK-028.json: 12 of 12 killed on the first run. No device check: only a factory was exposed."
+            "Mutation spec mutations/TASK-028.json: 12 of 12 killed on the first run. No device check: only a factory was exposed.",
+            "Committed test(android): cover chunk downloads."
         ],
-        "commit": null,
+        "commit": "e169c67",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-17"
     },
     {
@@ -1262,14 +1263,20 @@
             "Mutation spec in mutations/TASK-021.json; every mutation killed",
             "Commit the change with a scoped feat(android): measure time to first audio message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Added playback/FirstAudio.kt (pure, synchronized): tapped() starts the clock, served(cache) tags it with the first response after the tap, cancel() drops it, audioStarted() returns one reading per tap. Wired: PlayerConnection calls onLoad only for taps that load a queue (not pause/resume); ChunkSource reports each served X-Readout-Cache; the service cancels on any failure except a 404 being re-created; a pause before audio cancels.",
+            "Added playback/Measurements.kt (ExoPlayer.logMeasurements): onAudioPositionAdvancing closes the reading, logs Log.i(\"TTFA\", ...) with hit/miss and the variant, and saves it (Settings: last fresh and cached ms and the variant); Home shows 'Time to first audio: fresh N ms · cached N ms · variant X'. The variant travels in the media item's metadata extras.",
+            "Amended: listen-through logs a chunk heard to its end without a seek (not a 90% position check; reaching the end without a seek covers it with no threshold maths) and a replay of the last heard chunk, as Log.i(\"Experiment\", ...).",
+            "FirstAudioTest (5 tests; 'a response before the tap does not tag it' passed against the stub). Mutations: first run 8 of 10, two survivors showed served()'s tappedAt guard was redundant (tapped() already clears the tag); the guard was removed and its mutation dropped: 9 of 9 killed. TASK-018, REFACTOR-001 and TASK-028 specs re-anchored, all killed.",
+            "Device check on the Pixel 7 Pro: miss 626 ms then hit 303 ms logged with variant rules; 'heard chunk 6:0', 'replayed chunk 6:0'; Play all with a skip after 250 ms logged no 'heard' for the skipped chunk 5:0 and 'heard' for 5:1 and 5:2; a pause right after the tap gave no TTFA line; Home showed the line. Details in progress.md."
+        ],
         "commit": null,
         "verify": [
             "host-test",
             "mutation-checked",
             "device"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-16"
     },
     {

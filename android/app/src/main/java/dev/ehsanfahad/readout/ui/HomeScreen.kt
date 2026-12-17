@@ -46,6 +46,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.ehsanfahad.readout.R
+import dev.ehsanfahad.readout.data.FirstAudioTimes
 import dev.ehsanfahad.readout.data.estimateCredits
 import java.text.NumberFormat
 
@@ -58,6 +59,7 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
 ) {
     val storedKey by model.storedKey.collectAsStateWithLifecycle()
+    val firstAudio by model.firstAudioTimes.collectAsStateWithLifecycle()
     val keyStatus by model.keyStatus.collectAsStateWithLifecycle()
     val voices by model.voices.collectAsStateWithLifecycle()
     val voiceId by model.voiceId.collectAsStateWithLifecycle()
@@ -158,6 +160,7 @@ fun HomeScreen(
             if (error != null || keyStatus is KeyStatus.Problem) {
                 TextButton(onClick = model::refresh) { Text("Retry") }
             }
+            FirstAudioLine(firstAudio)
         }
     }
 }
@@ -360,4 +363,18 @@ private fun KeyPermissions() {
             )
         }
     }
+}
+
+/** How fast audio started on the last plays: a freshly generated first chunk, and a cached one. */
+@Composable
+private fun FirstAudioLine(times: FirstAudioTimes) {
+    if (times.freshMs == null && times.cachedMs == null) return
+    val format = NumberFormat.getIntegerInstance()
+    val fresh = times.freshMs?.let { "${format.format(it)} ms" } ?: "–"
+    val cached = times.cachedMs?.let { "${format.format(it)} ms" } ?: "–"
+    Text(
+        "Time to first audio: fresh $fresh · cached $cached" + (times.variant?.let { " · variant $it" } ?: ""),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }

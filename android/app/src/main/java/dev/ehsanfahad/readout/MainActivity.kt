@@ -38,7 +38,7 @@ class MainActivity : ComponentActivity() {
                     viewModel {
                         ReadoutViewModel(
                             container,
-                            PlayerConnection(applicationContext),
+                            PlayerConnection(applicationContext, container.firstAudio::tapped),
                         )
                     }
                 val navController = rememberNavController()

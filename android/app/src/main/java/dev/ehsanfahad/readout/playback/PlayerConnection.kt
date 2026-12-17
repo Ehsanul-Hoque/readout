@@ -23,6 +23,8 @@ data class NowPlaying(
  */
 class PlayerConnection(
     context: Context,
+    /** Called when a tap loads audio (not when it pauses or resumes): starts the time-to-first-audio clock. */
+    private val onLoad: () -> Unit,
 ) {
     private val _nowPlaying = MutableStateFlow<NowPlaying?>(null)
     val nowPlaying: StateFlow<NowPlaying?> = _nowPlaying.asStateFlow()
@@ -70,6 +72,7 @@ class PlayerConnection(
             toggle()
             return
         }
+        onLoad()
         player.setMediaItems(queue.items, queue.startIndex, queue.startPositionMs)
         player.prepare()
         player.play()

@@ -6,84 +6,84 @@
     {
       "name": "key never seen as sent",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
-      "line": 53,
+      "line": 55,
       "old": "header(KEY_HEADER) != null",
       "new": "header(KEY_HEADER) == null"
     },
     {
       "name": "unreachable not reported",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
-      "line": 70,
+      "line": 72,
       "old": "_error.value = ApiError.Unreachable.message",
       "new": "Unit"
     },
     {
       "name": "hash keeps the extension",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
-      "line": 76,
+      "line": 78,
       "old": ".removeSuffix(\".mp3\")",
       "new": ""
     },
     {
       "name": "every response treated as success",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
-      "line": 77,
+      "line": 79,
       "old": "if (response.isSuccessful)",
       "new": "if (true)"
     },
     {
       "name": "success keeps the old error",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
-      "line": 78,
+      "line": 80,
       "old": "_error.value = null",
       "new": "Unit"
     },
     {
       "name": "cache header not read",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
-      "line": 79,
+      "line": 81,
       "old": "response.header(\"X-Readout-Cache\")",
       "new": "null"
     },
     {
       "name": "credits header not read",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
-      "line": 80,
+      "line": 82,
       "old": "response.header(\"X-Readout-Credits\")",
       "new": "null"
     },
     {
       "name": "no-key message for every 401",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
-      "line": 84,
+      "line": 87,
       "old": "response.code == 401 && !keySent",
       "new": "response.code == 401"
     },
     {
       "name": "no-key message never shown",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
-      "line": 84,
+      "line": 87,
       "old": "response.code == 401 && !keySent",
       "new": "false"
     },
     {
       "name": "Retry-After ignored",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
-      "line": 87,
+      "line": 90,
       "old": "response.header(\"Retry-After\")",
       "new": "null"
     },
     {
       "name": "HTTP errors retried",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
-      "line": 99,
+      "line": 102,
       "old": "if (info.exception is HttpDataSource.InvalidResponseCodeException)",
       "new": "if (false)"
     },
     {
       "name": "network errors not retried",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
-      "line": 99,
+      "line": 102,
       "old": "if (info.exception is HttpDataSource.InvalidResponseCodeException)",
       "new": "if (true)"
     }

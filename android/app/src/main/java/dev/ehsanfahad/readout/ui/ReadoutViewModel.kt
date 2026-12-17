@@ -6,6 +6,7 @@ import dev.ehsanfahad.readout.AppContainer
 import dev.ehsanfahad.readout.BuildConfig
 import dev.ehsanfahad.readout.data.Chunk
 import dev.ehsanfahad.readout.data.DocumentWithChunks
+import dev.ehsanfahad.readout.data.FirstAudioTimes
 import dev.ehsanfahad.readout.data.VoiceDto
 import dev.ehsanfahad.readout.data.toApiError
 import dev.ehsanfahad.readout.playback.NowPlaying
@@ -55,6 +56,14 @@ class ReadoutViewModel(
     /** The chosen voice, or null until the user picks one (the screen then shows the first voice). */
     val voiceId: StateFlow<String?> = container.settings.voiceId.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val speed: StateFlow<Float> = container.settings.speed.stateIn(viewModelScope, SharingStarted.Eagerly, 1f)
+
+    /** The last time-to-first-audio readings, for Home's measurement line. */
+    val firstAudioTimes: StateFlow<FirstAudioTimes> =
+        container.settings.firstAudioTimes.stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            FirstAudioTimes(null, null, null),
+        )
 
     /** Home's message for a failed Generate or voice list, or null. */
     private val _homeError = MutableStateFlow<String?>(null)

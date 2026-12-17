@@ -1,5 +1,6 @@
 package dev.ehsanfahad.readout.playback
 
+import androidx.core.os.bundleOf
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import dev.ehsanfahad.readout.data.Chunk
@@ -31,6 +32,9 @@ data class ChunkRef(
         }
     }
 }
+
+/** The media metadata extra holding the document's A/B variant, for the measurement logs. */
+const val VARIANT = "variant"
 
 /** What to hand the player: the items, and where to start. */
 data class Queue(
@@ -74,6 +78,7 @@ data class Queue(
                     .Builder()
                     .setTitle(doc.document.title)
                     .setArtist("Chunk ${index + 1} of ${doc.chunks.size}")
+                    .setExtras(bundleOf(VARIANT to doc.document.variant))
                     .build(),
             ).build()
     }

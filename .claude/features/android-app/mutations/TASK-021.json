@@ -1,0 +1,70 @@
+{
+  "tests": [
+    "*FirstAudioTest"
+  ],
+  "mutations": [
+    {
+      "name": "tap does not start the clock",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/FirstAudio.kt",
+      "line": 24,
+      "old": "tappedAt = now()",
+      "new": "tappedAt = 0"
+    },
+    {
+      "name": "tap keeps the last play's tag",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/FirstAudio.kt",
+      "line": 25,
+      "old": "firstCache = null",
+      "new": "Unit"
+    },
+    {
+      "name": "a later chunk overwrites the tag",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/FirstAudio.kt",
+      "line": 31,
+      "old": "if (firstCache == null) firstCache = cache",
+      "new": "firstCache = cache"
+    },
+    {
+      "name": "cancel does nothing",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/FirstAudio.kt",
+      "line": 37,
+      "old": "tappedAt = null",
+      "new": "Unit"
+    },
+    {
+      "name": "a reading without a tap",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/FirstAudio.kt",
+      "line": 43,
+      "old": "val start = tappedAt ?: return null",
+      "new": "val start = tappedAt ?: 0L"
+    },
+    {
+      "name": "more than one reading per tap",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/FirstAudio.kt",
+      "line": 44,
+      "old": "tappedAt = null",
+      "new": "Unit"
+    },
+    {
+      "name": "measured from the wrong end",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/FirstAudio.kt",
+      "line": 45,
+      "old": "now() - start",
+      "new": "now()"
+    },
+    {
+      "name": "hit never tagged",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/FirstAudio.kt",
+      "line": 45,
+      "old": "hit = firstCache == \"hit\"",
+      "new": "hit = false"
+    },
+    {
+      "name": "miss tagged as hit",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/FirstAudio.kt",
+      "line": 45,
+      "old": "hit = firstCache == \"hit\"",
+      "new": "hit = firstCache != null"
+    }
+  ]
+}

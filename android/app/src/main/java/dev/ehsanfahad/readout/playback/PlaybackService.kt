@@ -110,7 +110,8 @@ class PlaybackService : MediaSessionService() {
                 override fun onPlayerError(error: PlaybackException) {
                     val status = (error.cause as? HttpDataSource.InvalidResponseCodeException)?.responseCode
                     val chunk = ChunkRef.of(player.currentMediaItem?.mediaId) ?: return
-                    if (status == 404 && reposted != chunk) recreate(chunk)
+                    // A 404 is re-created and keeps its time-to-first-audio clock; any other failure ends it.
+                    if (status == 404 && reposted != chunk) recreate(chunk) else container.firstAudio.cancel()
                 }
             },
         )
@@ -121,6 +122,9 @@ class PlaybackService : MediaSessionService() {
             }
         }
         scope.launch { container.settings.speed.collect { player.setPlaybackSpeed(it) } }
+        player.logMeasurements(container.firstAudio) { reading, variant ->
+            container.scope.launch { container.settings.saveFirstAudio(reading.ms, reading.hit, variant) }
+        }
 
         // Tapping the notification opens the app.
         val openApp =
