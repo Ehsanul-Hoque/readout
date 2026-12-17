@@ -184,3 +184,13 @@
 - Device: `dumpsys package` on the Pixel no longer lists `ALLOW_BACKUP`; the app opens with its stored key.
 - Note: one build failed with "Number of loaded files in snapshots differs" in `kspDebugKotlin`, a stale KSP incremental snapshot; `./gradlew clean` fixed it.
 - Files modified: `AndroidManifest.xml`, `res/xml/data_extraction_rules.xml` (new).
+
+## [2026-12-17 18:15] REVIEW-002 closed: screens cycle
+- All eight findings fixed (FIX-008 to FIX-014, one commit each); `review-report-screens.md` shows the fix per finding and a Resolution section.
+- Hand-off to the playback cycle: the Library's Play all and chunk play buttons are in place but disabled; `consentForPlayAll()`, `statusLine` and `recordChunkResult` are ready to be wired. The fake backend's audio is a bundled one-second MP3, so playback checks will hear short clips. The local fake backend runs from the scratchpad (`ELEVENLABS_FAKE=1 ELEVENLABS_KEY=`), never from `backend/` with its `.env`.
+
+## [2026-12-17 19:40] FIX-015: the text field stays above the keyboard
+- Reported by the maintainer: tapping the text field scrolled it above the keyboard, then every keystroke flicked the layout back to the top and back.
+- Reproduced on the Pixel by reading the field's bounds: after the tap the whole window panned up about 640 px; after the first keystroke it snapped back, leaving the field's lower part behind the keyboard. Cause: with edge-to-edge drawing and nothing in the layout consuming the IME inset, Compose's scroll area still spanned the whole screen, so bring-into-view saw nothing to do and the system fell back to panning the window, which each recomposition reset.
+- Fix: `Modifier.imePadding()` on Home's scrolling column (the keyboard shrinks the scroll area, and the focused field is scrolled into view by Compose) and `windowSoftInputMode="adjustResize"` on `MainActivity` (no window pan). Re-measured: the field stays at y 876-1688 above the keyboard (top at 1772) through five words and line breaks; the top bar stays.
+- Files modified: `ui/HomeScreen.kt`, `AndroidManifest.xml`.

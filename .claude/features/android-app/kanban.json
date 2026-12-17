@@ -854,13 +854,40 @@
         "actual_steps": [
             "Manifest: android:allowBackup=false (Android 11 and older) plus dataExtractionRules excluding every domain from cloud backup and device-to-device transfer (Android 12+, where allowBackup alone no longer stops device transfer); tools:ignore for lint's fullBackupContent suggestion, which allowBackup=false makes moot, with a comment.",
             "A stale KSP incremental snapshot failed one build; a clean build passed all checks.",
-            "Device: the Pixel's package flags no longer include ALLOW_BACKUP; the app still opens with the stored key."
+            "Device: the Pixel's package flags no longer include ALLOW_BACKUP; the app still opens with the stored key.",
+            "Committed fix(android): keep app data out of backups."
+        ],
+        "commit": "45bd751",
+        "verify": [
+            "device"
+        ],
+        "found_in": "REVIEW-002",
+        "status": "done",
+        "created": "2026-12-17"
+    },
+    {
+        "id": "FIX-015",
+        "category": "fix",
+        "priority": 15,
+        "cycle": "screens",
+        "depends_on": "TASK-013",
+        "description": "Stop Home from jumping while typing: the scrolling content pads itself by the keyboard (imePadding) and the window resizes instead of panning.",
+        "steps": [
+            "Reproduce on a device: read the text field's position after the tap and after each keystroke",
+            "Add Modifier.imePadding() to Home's scrolling column and windowSoftInputMode=adjustResize to MainActivity",
+            "Re-measure on the device",
+            "Commit the change with a scoped fix(android): keep the text field above the keyboard while typing message"
+        ],
+        "actual_steps": [
+            "Reproduced on the Pixel: after the tap the whole window panned up (the field at y 960-1772 moved up ~640 px); after the first keystroke it snapped back to y 1604-2416, the field's lower part behind the keyboard (top at 1772), and so on for each key.",
+            "Home's scrolling column gets Modifier.imePadding() (with a comment) and MainActivity windowSoftInputMode=adjustResize, so Compose shrinks the scroll area above the keyboard and brings the focused field into view, and the window no longer pans.",
+            "Re-measured: the field sits at y 876-1688, fully above the keyboard (top at 1772), unchanged through five words and line breaks; the top bar stays visible."
         ],
         "commit": null,
         "verify": [
             "device"
         ],
-        "found_in": "REVIEW-002",
+        "found_in": "maintainer",
         "status": "to-be-tested",
         "created": "2026-12-17"
     },
@@ -877,7 +904,8 @@
             "FIX-011",
             "FIX-012",
             "FIX-013",
-            "FIX-014"
+            "FIX-014",
+            "FIX-015"
         ],
         "description": "Review cycle screens with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
         "steps": [
@@ -891,12 +919,17 @@
             "Close with the kanban commit; maintainer runs gh pr ready, then gh pr merge --merge --delete-branch, and checks every recorded SHA is reachable from main",
             "No commit from this item beyond the review-close docs commit: suggest a scoped docs(android-app): ... message for the maintainer"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Ran the full Android checks; the maintainer pushed the branch and opened draft PR 6; CI passed before the review.",
+            "Dispatched readout-code-reviewer (base 4c01f37; no .env, no real API, no devices): review-report-screens.md, PASS-WITH-FIXES, 0 P0, 0 P1, 2 P2, 6 P3; hard rules and the REVIEW-001 hand-off all hold.",
+            "Verified each claim against the code; the maintainer accepted all recommendations (2026-12-17); FIX-008 to FIX-014, one commit each (bbdcef4, 0cb8d92, 10e1283, 312c710, 42d11b2, 9382a73, 45bd751), each checked on the Pixel.",
+            "Report brought to its final state (fix status per finding, Resolution). Closed with the review-close docs commit; no commit of its own. The maintainer marks PR 6 ready and merges with --merge."
+        ],
         "commit": null,
         "verify": [
             "review"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-16"
     },
     {
