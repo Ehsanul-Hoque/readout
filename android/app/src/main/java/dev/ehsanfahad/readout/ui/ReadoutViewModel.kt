@@ -78,7 +78,13 @@ class ReadoutViewModel(
         viewModelScope.launch { container.settings.clearApiKey() }
     }
 
-    fun loadVoices() {
+    /** Retry after a failure: reload the voices and check the stored key again (it may have failed offline). */
+    fun refresh() {
+        loadVoices()
+        if (storedKey.value != null) viewModelScope.launch { checkKey() }
+    }
+
+    private fun loadVoices() {
         viewModelScope.launch {
             try {
                 _voices.value = container.api.voices()

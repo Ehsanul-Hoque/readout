@@ -756,14 +756,15 @@
         ],
         "actual_steps": [
             "ReadoutViewModel exposes created: StateFlow<Long?> and openedCreated(); generate() no longer takes a callback. HomeScreen opens the document from a LaunchedEffect on created, clearing it first; rememberUpdatedState for onOpenDocument (Compose lint rule lambda-param-in-effect).",
-            "Device: on the Pixel, tapped Generate and rotated to landscape in the same shell command; the Library opened on the new document (expanded), and one Back returned to Home (navigated once)."
+            "Device: on the Pixel, tapped Generate and rotated to landscape in the same shell command; the Library opened on the new document (expanded), and one Back returned to Home (navigated once).",
+            "Committed fix(android): survive rotation while generating."
         ],
-        "commit": null,
+        "commit": "10e1283",
         "verify": [
             "device"
         ],
         "found_in": "REVIEW-002",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-17"
     },
     {
@@ -778,13 +779,16 @@
             "Check with the server stopped, then started",
             "Commit the change with a scoped fix(android): retry the key check too message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "ReadoutViewModel.refresh() reloads voices and re-checks a stored key; loadVoices is now private. Home shows Retry whenever there is a Home error or the key status is a problem.",
+            "Device: Pixel launched with adb reverse removed shows 'Can't reach the Readout server.' for the key and the voices; with reverse restored, Retry turns the key line into '10,000 credits left' and loads the voices (Daniel)."
+        ],
         "commit": null,
         "verify": [
             "device"
         ],
         "found_in": "REVIEW-002",
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-17"
     },
     {

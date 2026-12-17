@@ -164,3 +164,8 @@
 - Fix: the view model publishes the new id as `created: StateFlow<Long?>`; `HomeScreen` reacts in a `LaunchedEffect(created)`, clears it with `openedCreated()` and navigates, through `rememberUpdatedState` so the newest callback is used. A recreated screen sees the pending id and navigates once.
 - Device: Generate tapped and the Pixel rotated in the same command; the Library opened on the new document, expanded; one Back returned Home.
 - Files modified: `ui/ReadoutViewModel.kt`, `ui/HomeScreen.kt`.
+
+## [2026-12-17 17:35] FIX-011: Retry re-checks the key too
+- REVIEW-002 #5: a key check that failed at launch (server unreachable) stayed failed for the session: Save was disabled because the key hadn't changed, and Retry only reloaded voices and only showed when the voice list was empty. `refresh()` now reloads the voices and re-checks a stored key, and Retry shows whenever Home has an error or the key status is a problem.
+- Device: launched with `adb reverse` removed, both the key line and Home said "Can't reach the Readout server."; after restoring it, Retry brought "10,000 credits left" and the voices.
+- Files modified: `ui/ReadoutViewModel.kt`, `ui/HomeScreen.kt`.

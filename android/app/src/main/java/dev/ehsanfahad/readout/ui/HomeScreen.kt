@@ -151,8 +151,8 @@ fun HomeScreen(
                     color = if (error != null) colors.error else colors.onSurfaceVariant,
                 )
             }
-            if (voices.isEmpty() && error != null) {
-                TextButton(onClick = model::loadVoices) { Text("Retry") }
+            if (error != null || keyStatus is KeyStatus.Problem) {
+                TextButton(onClick = model::refresh) { Text("Retry") }
             }
         }
     }
