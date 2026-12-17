@@ -1015,15 +1015,16 @@
             "PlaybackService saves the resume point on pause, on each chunk transition and every 5 s while playing, on one serial IO lane; a finished chunk saves the next index at 0. Amended: saving lives in the service, not the UI connection, so it keeps working with no screen open. The service applies the speed setting by collecting it.",
             "PlayerConnection.play(queue) loads the queue or, for the same queue and chunk, pauses/resumes; toggle() for the mini player. Library: Play all (Pause while the document plays), the now-playing chunk shows the equaliser icon, and a mini player bar shows the title, 'Chunk n of m' and play/pause. Added: until TASK-019's consent sheet, Play all is enabled only when it can't spend credits.",
             "QueueTest (4 tests); TASK-018 mutation spec: 2 of 10 survived the first run (a finished document's position and a malformed id were untested), tests strengthened, all 10 killed.",
-            "Device check on the Pixel 7 Pro: a 3-chunk document; Play all locked while chunks were unfetched; paused in chunk 2 at 47 ms, force-stopped (new pid, session gone), relaunched, Play all started at chunk 2 from 47 ms; speed 1.5 applied. The 5 s tick could not be observed with one-second fake chunks. Details in progress.md."
+            "Device check on the Pixel 7 Pro: a 3-chunk document; Play all locked while chunks were unfetched; paused in chunk 2 at 47 ms, force-stopped (new pid, session gone), relaunched, Play all started at chunk 2 from 47 ms; speed 1.5 applied. The 5 s tick could not be observed with one-second fake chunks. Details in progress.md.",
+            "Committed feat(android): play documents with resume."
         ],
-        "commit": null,
+        "commit": "4a0022e",
         "verify": [
             "host-test",
             "mutation-checked",
             "device"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-16"
     },
     {
@@ -1042,12 +1043,16 @@
             "Check on a device",
             "Commit the change with a scoped feat(android): ask before spending credits on Play all message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Library: Play all on a document with chunks not fetched opens a ModalBottomSheet '<N> chunk(s) not cached · ~<X> credits' with an explanation, Cancel and Play; Play plays the whole document. A fully cached or fresh document, and Pause on the playing one, act at once. Single-chunk play stays sheet-free. Play all is enabled again for every document (TASK-018's temporary lock removed).",
+            "The sheet looks the document up by id in the current Library, so it shows the current cost and does not show once nothing would cost credits.",
+            "No unit tests (PRD; the consent logic is consentForPlayAll, tested in TASK-010). Device check on the Pixel 7 Pro: the sheet showed '1 chunk not cached · ~622 credits'; Cancel left the card at ~622 and the player untouched; Play generated it (card '~0 cr to play · 622 spent'); Play all on the fully fetched 3-chunk document played with no sheet."
+        ],
         "commit": null,
         "verify": [
             "device"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-16"
     },
     {

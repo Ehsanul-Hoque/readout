@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -27,6 +28,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -47,6 +49,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.ehsanfahad.readout.R
 import dev.ehsanfahad.readout.data.Chunk
 import dev.ehsanfahad.readout.data.ChunkStatus
+import dev.ehsanfahad.readout.data.Consent
 import dev.ehsanfahad.readout.data.DocumentWithChunks
 import dev.ehsanfahad.readout.data.consentForPlayAll
 import dev.ehsanfahad.readout.data.spentCredits
@@ -69,6 +72,9 @@ fun LibraryScreen(
     val playing by model.playing.collectAsStateWithLifecycle()
     val playbackError by model.playbackError.collectAsStateWithLifecycle()
     var deleting by rememberSaveable { mutableStateOf<Long?>(null) }
+
+    // The document whose Play all is waiting for the user to accept its cost.
+    var confirming by rememberSaveable { mutableStateOf<Long?>(null) }
 
     Scaffold(
         modifier = modifier,
@@ -110,13 +116,28 @@ fun LibraryScreen(
                         startExpanded = id == expandedId,
                         current = nowPlaying?.chunk,
                         playing = playing,
-                        onPlayAll = { model.playAll(doc) },
+                        onPlayAll = { needsConsent ->
+                            if (needsConsent) confirming = id else model.playAll(doc)
+                        },
                         onPlayChunk = { chunk -> model.playChunk(doc, chunk) },
                         onDelete = { deleting = id },
                     )
                 }
             }
         }
+    }
+
+    // Looked up by id, so the sheet shows the document's current cost (and none once all of it is free).
+    val toConfirm = confirming?.let { id -> documents.find { it.document.id == id } }
+    toConfirm?.consentForPlayAll()?.let { consent ->
+        ConsentSheet(
+            consent,
+            onPlay = {
+                confirming = null
+                model.playAll(toConfirm)
+            },
+            onDismiss = { confirming = null },
+        )
     }
 
     deleting?.let { id ->
@@ -141,7 +162,7 @@ private fun DocumentCard(
     startExpanded: Boolean,
     current: ChunkRef?,
     playing: Boolean,
-    onPlayAll: () -> Unit,
+    onPlayAll: (needsConsent: Boolean) -> Unit,
     onPlayChunk: (Chunk) -> Unit,
     onDelete: () -> Unit,
 ) {
@@ -175,8 +196,8 @@ private fun DocumentCard(
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val docPlaying = playing && current?.documentId == doc.document.id
-                // Until the consent sheet arrives, Play all only runs when it can't spend credits.
-                FilledTonalButton(onClick = onPlayAll, enabled = docPlaying || doc.consentForPlayAll() == null) {
+                // Pausing is free; starting asks first when some chunks would be generated.
+                FilledTonalButton(onClick = { onPlayAll(!docPlaying && doc.consentForPlayAll() != null) }) {
                     Icon(
                         painterResource(if (docPlaying) R.drawable.ic_pause else R.drawable.ic_play_arrow),
                         contentDescription = null,
@@ -283,6 +304,38 @@ private fun ChunkRow(
                     )
                     Text(chunk.spokenText, style = MaterialTheme.typography.bodyMedium)
                 }
+            }
+        }
+    }
+}
+
+/** Asks before Play all spends credits: how many chunks would be generated, and about what they cost. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ConsentSheet(
+    consent: Consent,
+    onPlay: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val format = NumberFormat.getIntegerInstance()
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            Modifier.padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            val chunks = if (consent.chunks == 1) "1 chunk" else "${consent.chunks} chunks"
+            Text(
+                "$chunks not cached · ~${format.format(consent.credits)} credits",
+                style = MaterialTheme.typography.titleLarge,
+            )
+            Text(
+                "Playing all of this document generates them with your ElevenLabs key, using up to about this many " +
+                    "credits. Chunks already generated or cached play for free.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)) {
+                TextButton(onClick = onDismiss) { Text("Cancel") }
+                Button(onClick = onPlay) { Text("Play") }
             }
         }
     }
