@@ -246,3 +246,10 @@
 - Device check (Pixel 7 Pro, stub answering 402 on 8001): banner at y 438-606 under the toolbar both with the list at the top and scrolled down (first card's title cut off); Close removed it; with the backend restored, a play cleared it.
 - Follow-up from the maintainer: an 8 dp bottom margin under the banner so scrolled cards stop short of it instead of touching it; checked on the Pixel with the list scrolled.
 - Files modified: `ui/LibraryScreen.kt`, `ui/ReadoutViewModel.kt`.
+
+## [2026-12-17 23:40] FIX-018: spent counts every generation of a chunk
+- Maintainer's decision (2026-12-17, while reviewing why FIX-016 was missed): when the server's copy of a chunk expires and it is generated again, "spent" should show both charges, because the user really paid twice. Before, `recordFresh` replaced the chunk's credits with the newest charge.
+- Fix: `recordFresh` adds the charge to the stored credits. A first generation starts from 0 (a chunk never fetched has no credits), so nothing else changes.
+- Test: `generatingAChunkAgainAddsToWhatItCost` (miss at 253, re-post reporting it not cached, miss at 253): RED "expected (FRESH, 506) but was (FRESH, 253)"; GREEN, checks the chunk and `spentCredits`. Mutation (replace instead of add) killed; FIX-016, FIX-001 and TASK-009 specs re-anchored, all killed.
+- Note: a miss is recorded once per chunk response; the device runs showed one GET per play, and a second request for a chunk the server now has is a hit, which records no credits.
+- Files modified: `data/Db.kt`, test `data/RepositoryTest.kt`, `mutations/FIX-018.json` (new).

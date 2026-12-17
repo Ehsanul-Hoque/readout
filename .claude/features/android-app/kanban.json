@@ -1151,14 +1151,18 @@
             "Mutation spec in mutations/FIX-018.json; every mutation killed",
             "Commit the change with a scoped fix(android): count every generation of a chunk in spent message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "RED: RepositoryTest.generatingAChunkAgainAddsToWhatItCost (miss 253, re-post reporting it not cached, miss 253) failed with expected (FRESH, 506) but was (FRESH, 253).",
+            "GREEN: LibraryDao.recordFresh sets credits = credits + :credits; all 29 tests pass.",
+            "Mutation spec mutations/FIX-018.json (back to replacing): killed. Re-anchored FIX-016, FIX-001 and TASK-009 (Db.kt lines moved); all killed."
+        ],
         "commit": null,
         "verify": [
             "host-test",
             "mutation-checked"
         ],
         "found_in": "maintainer",
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-17"
     },
     {

@@ -166,6 +166,24 @@ class RepositoryTest {
         }
 
     @Test
+    fun generatingAChunkAgainAddsToWhatItCost() =
+        runTest {
+            val repository = repository()
+            server.enqueue(manifest("aaaa" to false))
+            val id = repository.createDocument("Doc", "voice-1")
+            repository.recordChunkResult("aaaa", cache = "miss", credits = "253")
+            // The server's copy expired: the re-post reports it not cached, and playing it generates it again.
+            server.enqueue(manifest("aaaa" to false))
+            repository.repost(id)
+
+            repository.recordChunkResult("aaaa", cache = "miss", credits = "253")
+
+            val doc = db.library().document(id)!!
+            assertEquals(ChunkStatus.FRESH to 506, doc.chunks.single().let { it.status to it.credits })
+            assertEquals(506, doc.spentCredits)
+        }
+
+    @Test
     fun repostTakesStatusFromTheServerKeepsCreditsAndMovesTheResumePointInside() =
         runTest {
             val repository = repository()

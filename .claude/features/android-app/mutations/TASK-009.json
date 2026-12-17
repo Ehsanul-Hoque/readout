@@ -56,7 +56,7 @@
     {
       "name": "miss recorded as cached",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Db.kt",
-      "line": 114,
+      "line": 117,
       "old": "SET status = 'FRESH'",
       "new": "SET status = 'CACHED'"
     },
