@@ -5,13 +5,21 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -24,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -33,19 +42,29 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.ehsanfahad.readout.R
+import dev.ehsanfahad.readout.data.estimateCredits
 import java.text.NumberFormat
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
-    storedKey: String?,
-    keyStatus: KeyStatus,
-    onSaveKey: (String) -> Unit,
-    onClearKey: () -> Unit,
+    model: ReadoutViewModel,
     onOpenLibrary: () -> Unit,
+    onOpenDocument: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val storedKey by model.storedKey.collectAsStateWithLifecycle()
+    val keyStatus by model.keyStatus.collectAsStateWithLifecycle()
+    val voices by model.voices.collectAsStateWithLifecycle()
+    val voiceId by model.voiceId.collectAsStateWithLifecycle()
+    val speed by model.speed.collectAsStateWithLifecycle()
+    val generating by model.generating.collectAsStateWithLifecycle()
+    val error by model.homeError.collectAsStateWithLifecycle()
+    var text by rememberSaveable { mutableStateOf("") }
+    val voice = voices.firstOrNull { it.id == voiceId } ?: voices.firstOrNull()
+
     Scaffold(
         modifier = modifier,
         topBar = {
@@ -64,9 +83,150 @@ fun HomeScreen(
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            KeySection(storedKey, keyStatus, onSaveKey, onClearKey)
+            KeySection(storedKey, keyStatus, model::saveKey, model::clearKey)
+            HorizontalDivider()
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Choice(
+                    label = "Voice",
+                    selected = voice?.name ?: "…",
+                    options = voices.map { it.name to it.description },
+                    onSelect = { i -> model.selectVoice(voices[i].id) },
+                    modifier = Modifier.weight(2f),
+                )
+                Choice(
+                    label = "Speed",
+                    selected = speedLabel(speed),
+                    options = ReadoutViewModel.SPEEDS.map { speedLabel(it) to null },
+                    onSelect = { i -> model.selectSpeed(ReadoutViewModel.SPEEDS[i]) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            TextSection(text, onTextChange = { text = it })
+            val blocker =
+                when {
+                    text.isBlank() -> {
+                        "Paste some text to narrate."
+                    }
+
+                    text.codePointCount(0, text.length) > ReadoutViewModel.MAX_DOCUMENT_CHARS -> {
+                        "The text is over 10,000 characters; shorten it to generate."
+                    }
+
+                    storedKey == null -> {
+                        "Add your ElevenLabs key to generate."
+                    }
+
+                    voice == null -> {
+                        "Waiting for the voice list."
+                    }
+
+                    else -> {
+                        null
+                    }
+                }
+            Button(
+                onClick = { voice?.let { model.generate(text, it.id, onOpenDocument) } },
+                enabled = blocker == null && !generating,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) {
+                Text(if (generating) "Generating…" else "Generate")
+            }
+            val message = error ?: blocker.takeIf { text.isNotBlank() }
+            if (message != null) {
+                Text(
+                    message,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color =
+                        if (error !=
+                            null
+                        ) {
+                            MaterialTheme.colorScheme.error
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                )
+            }
+            if (voices.isEmpty() && error != null) {
+                TextButton(onClick = model::loadVoices) { Text("Retry") }
+            }
+        }
+    }
+}
+
+private fun speedLabel(speed: Float) = "${speed.toString().removeSuffix(".0")}×"
+
+@Composable
+private fun TextSection(
+    text: String,
+    onTextChange: (String) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        OutlinedTextField(
+            value = text,
+            onValueChange = onTextChange,
+            label = { Text("Text to narrate") },
+            minLines = 8,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        val chars = text.codePointCount(0, text.length)
+        val format = NumberFormat.getIntegerInstance()
+        Text(
+            "${format.format(chars)} chars · ~${format.format(estimateCredits(text))} credits",
+            style = MaterialTheme.typography.labelLarge,
+        )
+        Text(
+            "Don't paste personal or sensitive information. Text and generated audio are cached on the server " +
+                "for up to 90 days and replay for anyone who submits the same text.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/** A labelled dropdown; [options] are (name, optional description) pairs. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun Choice(
+    label: String,
+    selected: String,
+    options: List<Pair<String, String?>>,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var open by remember { mutableStateOf(false) }
+    ExposedDropdownMenuBox(expanded = open, onExpandedChange = { open = it }, modifier = modifier) {
+        OutlinedTextField(
+            value = selected,
+            onValueChange = {},
+            readOnly = true,
+            singleLine = true,
+            label = { Text(label) },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = open) },
+            modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
+        )
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }, modifier = Modifier.exposedDropdownSize()) {
+            options.forEachIndexed { i, (name, description) ->
+                DropdownMenuItem(
+                    text = {
+                        Column {
+                            Text(name, style = MaterialTheme.typography.bodyLarge)
+                            if (description != null) {
+                                Text(
+                                    description,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    },
+                    onClick = {
+                        onSelect(i)
+                        open = false
+                    },
+                )
+            }
         }
     }
 }

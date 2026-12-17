@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.ehsanfahad.readout.AppContainer
 import dev.ehsanfahad.readout.data.DocumentWithChunks
+import dev.ehsanfahad.readout.data.VoiceDto
 import dev.ehsanfahad.readout.data.toApiError
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -41,7 +42,22 @@ class ReadoutViewModel(
     private val _keyStatus = MutableStateFlow<KeyStatus>(KeyStatus.None)
     val keyStatus: StateFlow<KeyStatus> = _keyStatus.asStateFlow()
 
+    private val _voices = MutableStateFlow<List<VoiceDto>>(emptyList())
+    val voices: StateFlow<List<VoiceDto>> = _voices.asStateFlow()
+
+    /** The chosen voice, or null until the user picks one (the screen then shows the first voice). */
+    val voiceId: StateFlow<String?> = container.settings.voiceId.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val speed: StateFlow<Float> = container.settings.speed.stateIn(viewModelScope, SharingStarted.Eagerly, 1f)
+
+    /** Home's message for a failed Generate or voice list, or null. */
+    private val _homeError = MutableStateFlow<String?>(null)
+    val homeError: StateFlow<String?> = _homeError.asStateFlow()
+
+    private val _generating = MutableStateFlow(false)
+    val generating: StateFlow<Boolean> = _generating.asStateFlow()
+
     init {
+        loadVoices()
         // Check the key whenever it changes, including the stored one arriving at start-up.
         viewModelScope.launch {
             storedKey.collectLatest { key -> if (key == null) _keyStatus.value = KeyStatus.None else checkKey() }
@@ -62,6 +78,45 @@ class ReadoutViewModel(
         viewModelScope.launch { container.settings.clearApiKey() }
     }
 
+    fun loadVoices() {
+        viewModelScope.launch {
+            try {
+                _voices.value = container.api.voices()
+                _homeError.value = null
+            } catch (e: Exception) {
+                _homeError.value = e.toApiError().message
+            }
+        }
+    }
+
+    fun selectVoice(id: String) {
+        viewModelScope.launch { container.settings.setVoiceId(id) }
+    }
+
+    fun selectSpeed(speed: Float) {
+        viewModelScope.launch { container.settings.setSpeed(speed) }
+    }
+
+    /** Posts the text (free: no audio is made yet) and hands the new document's id to [onCreated]. */
+    fun generate(
+        text: String,
+        voiceId: String,
+        onCreated: (Long) -> Unit,
+    ) {
+        if (_generating.value) return
+        viewModelScope.launch {
+            _generating.value = true
+            _homeError.value = null
+            try {
+                onCreated(container.repository.createDocument(text, voiceId))
+            } catch (e: Exception) {
+                _homeError.value = e.toApiError().message
+            } finally {
+                _generating.value = false
+            }
+        }
+    }
+
     private suspend fun checkKey() {
         _keyStatus.value = KeyStatus.Checking
         _keyStatus.value =
@@ -72,8 +127,12 @@ class ReadoutViewModel(
             }
     }
 
-    private companion object {
+    companion object {
         // The shape the backend accepts (backend/app/keys.py).
-        val KEY_SHAPE = Regex("[A-Za-z0-9_-]{16,128}")
+        private val KEY_SHAPE = Regex("[A-Za-z0-9_-]{16,128}")
+
+        /** The backend's cap on pasted text, counted as it counts: in Unicode code points (backend/app/textprep.py). */
+        const val MAX_DOCUMENT_CHARS = 10_000
+        val SPEEDS = listOf(0.75f, 1f, 1.25f, 1.5f, 2f)
     }
 }

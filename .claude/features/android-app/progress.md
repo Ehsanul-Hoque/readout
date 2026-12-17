@@ -131,3 +131,9 @@
 - Not checked: the restricted-key "credits hidden" line (the default fake has no restricted keys).
 - Notes for next developer: at cold start the status reads "No key saved" for a moment before the stored key loads; acceptable. The local fake backend is started from `/private/tmp/.../scratchpad/backend-run` (see the command in this session); it may still be running.
 - Files modified: `ui/ReadoutViewModel.kt`, `ui/HomeScreen.kt`, `MainActivity.kt`.
+
+## [2026-12-17 15:45] TASK-013: voice, speed, text and Generate on Home
+- What changed: the view model loads the voices once (Retry on failure), keeps voice and speed in Settings, and `generate()` posts the text and hands the new id to the screen, which opens `Library(expand = id)`. Home now has Voice and Speed dropdowns (voice descriptions in the menu), the text field with a live "N chars · ~N credits" line, the PRD's privacy warning, and Generate, which says why it's disabled (blank text; over 10,000 characters, counted in code points like the backend's `len()`; no key; no voices yet). Server errors show under the button with the shared `ApiError` wording.
+- Decisions: `HomeScreen` takes the view model and collects its own state, instead of a dozen parameters and callbacks; screens are the only composables that see the view model. `ExposedDropdownMenu` (a member of the box scope) is reported unresolved by Kotlin 2.4.21 against material3 1.5.0 even though `javap` shows it in the jar; `DropdownMenu` with `Modifier.exposedDropdownSize()` does the same job.
+- Device (Pixel 7 Pro, fake backend): no-key reason shown; estimate updates; Daniel and 1.5× survive a force-stop; Generate opened the Library on the new document ("1 documents (open: 1)" on the placeholder); with `adb reverse` removed, "Can't reach the Readout server." The 10,000-character limit was not typed on the device.
+- Files modified: `ui/ReadoutViewModel.kt`, `ui/HomeScreen.kt`, `MainActivity.kt`.
