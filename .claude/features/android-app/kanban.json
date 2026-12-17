@@ -881,14 +881,15 @@
         "actual_steps": [
             "Reproduced on the Pixel: after the tap the whole window panned up (the field at y 960-1772 moved up ~640 px); after the first keystroke it snapped back to y 1604-2416, the field's lower part behind the keyboard (top at 1772), and so on for each key.",
             "Home's scrolling column gets Modifier.imePadding() (with a comment) and MainActivity windowSoftInputMode=adjustResize, so Compose shrinks the scroll area above the keyboard and brings the focused field into view, and the window no longer pans.",
-            "Re-measured: the field sits at y 876-1688, fully above the keyboard (top at 1772), unchanged through five words and line breaks; the top bar stays visible."
+            "Re-measured: the field sits at y 876-1688, fully above the keyboard (top at 1772), unchanged through five words and line breaks; the top bar stays visible.",
+            "Committed fix(android): keep the text field above the keyboard while typing."
         ],
-        "commit": null,
+        "commit": "87c41ee",
         "verify": [
             "device"
         ],
         "found_in": "maintainer",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-17"
     },
     {
@@ -923,7 +924,8 @@
             "Ran the full Android checks; the maintainer pushed the branch and opened draft PR 6; CI passed before the review.",
             "Dispatched readout-code-reviewer (base 4c01f37; no .env, no real API, no devices): review-report-screens.md, PASS-WITH-FIXES, 0 P0, 0 P1, 2 P2, 6 P3; hard rules and the REVIEW-001 hand-off all hold.",
             "Verified each claim against the code; the maintainer accepted all recommendations (2026-12-17); FIX-008 to FIX-014, one commit each (bbdcef4, 0cb8d92, 10e1283, 312c710, 42d11b2, 9382a73, 45bd751), each checked on the Pixel.",
-            "Report brought to its final state (fix status per finding, Resolution). Closed with the review-close docs commit; no commit of its own. The maintainer marks PR 6 ready and merges with --merge."
+            "Report brought to its final state (fix status per finding, Resolution). Closed with the review-close docs commit; no commit of its own. The maintainer marks PR 6 ready and merges with --merge.",
+            "Also closed FIX-015 (found by the maintainer on a phone, after the review): typing made Home jump; fixed in 87c41ee."
         ],
         "commit": null,
         "verify": [
