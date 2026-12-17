@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -47,9 +48,12 @@ import dev.ehsanfahad.readout.R
 import dev.ehsanfahad.readout.data.Chunk
 import dev.ehsanfahad.readout.data.ChunkStatus
 import dev.ehsanfahad.readout.data.DocumentWithChunks
+import dev.ehsanfahad.readout.data.consentForPlayAll
 import dev.ehsanfahad.readout.data.spentCredits
 import dev.ehsanfahad.readout.data.statusLine
 import dev.ehsanfahad.readout.data.uncachedCredits
+import dev.ehsanfahad.readout.playback.ChunkRef
+import dev.ehsanfahad.readout.playback.NowPlaying
 import java.text.NumberFormat
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -78,6 +82,7 @@ fun LibraryScreen(
                 },
             )
         },
+        bottomBar = { nowPlaying?.let { MiniPlayer(it, playing, onToggle = model::togglePlayback) } },
     ) { padding ->
         if (documents.isEmpty()) {
             EmptyLibrary(Modifier.padding(padding))
@@ -103,10 +108,10 @@ fun LibraryScreen(
                     DocumentCard(
                         doc,
                         startExpanded = id == expandedId,
-                        playingHash = nowPlaying.takeIf { playing },
-                        onToggleChunk = { chunk ->
-                            model.toggleChunk(chunk.hash, "${doc.document.title} · ${chunk.index + 1}")
-                        },
+                        current = nowPlaying?.chunk,
+                        playing = playing,
+                        onPlayAll = { model.playAll(doc) },
+                        onPlayChunk = { chunk -> model.playChunk(doc, chunk) },
                         onDelete = { deleting = id },
                     )
                 }
@@ -134,8 +139,10 @@ fun LibraryScreen(
 private fun DocumentCard(
     doc: DocumentWithChunks,
     startExpanded: Boolean,
-    playingHash: String?,
-    onToggleChunk: (Chunk) -> Unit,
+    current: ChunkRef?,
+    playing: Boolean,
+    onPlayAll: () -> Unit,
+    onPlayChunk: (Chunk) -> Unit,
     onDelete: () -> Unit,
 ) {
     var expanded by rememberSaveable(doc.document.id) { mutableStateOf(startExpanded) }
@@ -167,10 +174,14 @@ private fun DocumentCard(
                 VariantChip(doc.document.variant)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                // Playback arrives in the playback cycle; the button is in place so the layout is final.
-                FilledTonalButton(onClick = {}, enabled = false) {
-                    Icon(painterResource(R.drawable.ic_play_arrow), contentDescription = null)
-                    Text(" Play all")
+                val docPlaying = playing && current?.documentId == doc.document.id
+                // Until the consent sheet arrives, Play all only runs when it can't spend credits.
+                FilledTonalButton(onClick = onPlayAll, enabled = docPlaying || doc.consentForPlayAll() == null) {
+                    Icon(
+                        painterResource(if (docPlaying) R.drawable.ic_pause else R.drawable.ic_play_arrow),
+                        contentDescription = null,
+                    )
+                    Text(if (docPlaying) " Pause" else " Play all")
                 }
                 Spacer(Modifier.weight(1f))
                 TextButton(onClick = { expanded = !expanded }) {
@@ -185,7 +196,8 @@ private fun DocumentCard(
                 Column {
                     doc.sortedChunks.forEach { chunk ->
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        ChunkRow(chunk, playing = chunk.hash == playingHash, onToggle = { onToggleChunk(chunk) })
+                        val isCurrent = current == ChunkRef(chunk.documentId, chunk.index)
+                        ChunkRow(chunk, isCurrent, playing = isCurrent && playing, onToggle = { onPlayChunk(chunk) })
                     }
                 }
             }
@@ -209,6 +221,7 @@ private fun VariantChip(variant: String) {
 @Composable
 private fun ChunkRow(
     chunk: Chunk,
+    isCurrent: Boolean,
     playing: Boolean,
     onToggle: () -> Unit,
 ) {
@@ -225,11 +238,20 @@ private fun ChunkRow(
                 Modifier.size(28.dp).background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    "${chunk.index + 1}",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                )
+                if (isCurrent) {
+                    Icon(
+                        painterResource(R.drawable.ic_graphic_eq),
+                        contentDescription = "Now playing",
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.size(18.dp),
+                    )
+                } else {
+                    Text(
+                        "${chunk.index + 1}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    )
+                }
             }
             Column(Modifier.weight(1f)) {
                 Text(chunk.sourceText.lineSequence().first(), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -261,6 +283,42 @@ private fun ChunkRow(
                     )
                     Text(chunk.spokenText, style = MaterialTheme.typography.bodyMedium)
                 }
+            }
+        }
+    }
+}
+
+/** The bar under the Library while something is loaded: what it is, and play/pause. */
+@Composable
+private fun MiniPlayer(
+    nowPlaying: NowPlaying,
+    playing: Boolean,
+    onToggle: () -> Unit,
+) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+        Row(
+            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(
+                painterResource(R.drawable.ic_graphic_eq),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+            )
+            Column(Modifier.weight(1f)) {
+                Text(nowPlaying.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    nowPlaying.detail,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            IconButton(onClick = onToggle) {
+                Icon(
+                    painterResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play_arrow),
+                    contentDescription = if (playing) "Pause" else "Play",
+                )
             }
         }
     }

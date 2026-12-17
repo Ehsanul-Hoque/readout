@@ -1,0 +1,71 @@
+package dev.ehsanfahad.readout.playback
+
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import dev.ehsanfahad.readout.data.Chunk
+import dev.ehsanfahad.readout.data.DocumentWithChunks
+
+/**
+ * A chunk's place in the Library. It is the media item's id ("<documentId>:<index>"), so the player's current
+ * item always leads back to its document, even for a controller that connects while playback is under way.
+ */
+data class ChunkRef(
+    val documentId: Long,
+    val index: Int,
+) {
+    val mediaId: String get() = "$documentId:$index"
+
+    companion object {
+        fun of(mediaId: String?): ChunkRef? {
+            val (documentId, index) = mediaId?.split(':')?.takeIf { it.size == 2 } ?: return null
+            return ChunkRef(documentId.toLongOrNull() ?: return null, index.toIntOrNull() ?: return null)
+        }
+    }
+}
+
+/** What to hand the player: the items, and where to start. */
+data class Queue(
+    val items: List<MediaItem>,
+    val startIndex: Int,
+    val startPositionMs: Long,
+) {
+    companion object {
+        /** Every chunk of [doc] in order, from its resume point; a resume point past the end starts over. */
+        fun all(
+            doc: DocumentWithChunks,
+            baseUrl: String,
+        ): Queue {
+            val chunks = doc.sortedChunks
+            val resume = doc.document
+            val inside = resume.resumeIndex in chunks.indices
+            return Queue(
+                chunks.map { it.mediaItem(doc, baseUrl) },
+                startIndex = if (inside) resume.resumeIndex else 0,
+                startPositionMs = if (inside) resume.resumePositionMs else 0,
+            )
+        }
+
+        /** Just [chunk], from its start. */
+        fun one(
+            doc: DocumentWithChunks,
+            chunk: Chunk,
+            baseUrl: String,
+        ): Queue = Queue(listOf(chunk.mediaItem(doc, baseUrl)), 0, 0)
+
+        // The title and "Chunk n of m" are what the notification and the mini player show.
+        private fun Chunk.mediaItem(
+            doc: DocumentWithChunks,
+            baseUrl: String,
+        ) = MediaItem
+            .Builder()
+            .setMediaId(ChunkRef(documentId, index).mediaId)
+            .setUri("$baseUrl/v1/chunks/$hash.mp3")
+            .setMediaMetadata(
+                MediaMetadata
+                    .Builder()
+                    .setTitle(doc.document.title)
+                    .setArtist("Chunk ${index + 1} of ${doc.chunks.size}")
+                    .build(),
+            ).build()
+    }
+}

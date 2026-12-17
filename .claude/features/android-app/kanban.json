@@ -984,13 +984,14 @@
             "Added (not planned): a load-error policy that never retries an HTTP error status, since Media3's default retries would repeat a 402/429 and re-ask ElevenLabs on a 502; network errors keep the default retries.",
             "Extracted keyInterceptor from createApi in Api.kt so the API and the chunk downloads send the key the same way. ChunkSource lives in AppContainer; PlaybackService uses its media source factory; the Library shows its error in a banner, cleared when a play starts. Toggling a chunk after a failure now reloads it.",
             "No unit tests (PRD). Device check on the Pixel 7 Pro: a miss became 'fresh · 22 cr' (22 spent); a server hit became 'cache · 0 cr'; a replay of the fresh chunk kept its credits (FIX-001 rule); a scratch stub on port 8001 behind adb reverse produced each error with one request and no retry: 402, 429 ('in 7 s'), 502, 401, 401 with no key, and unreachable. Details in progress.md.",
-            "Re-anchored the TASK-009, FIX-002 and TASK-006 mutation specs after moving the key interceptor in Api.kt (--update); all still killed."
+            "Re-anchored the TASK-009, FIX-002 and TASK-006 mutation specs after moving the key interceptor in Api.kt (--update); all still killed.",
+            "Committed feat(android): capture chunk cache and credits from playback."
         ],
-        "commit": null,
+        "commit": "5c612aa",
         "verify": [
             "device"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-16"
     },
     {
@@ -1009,14 +1010,20 @@
             "Check on a device: resume after killing the app",
             "Commit the change with a scoped feat(android): play documents with resume message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Added playback/Queue.kt: Queue.all (every chunk in order from the resume point; a resume point past the end starts over) and Queue.one (one chunk from its start). Amended: the media id is ChunkRef '<documentId>:<index>' rather than the hash, so the current item leads back to its document and chunk (for resume saving and the now-playing row), even after the UI reconnects; ChunkSource still reads the hash from the URL.",
+            "PlaybackService saves the resume point on pause, on each chunk transition and every 5 s while playing, on one serial IO lane; a finished chunk saves the next index at 0. Amended: saving lives in the service, not the UI connection, so it keeps working with no screen open. The service applies the speed setting by collecting it.",
+            "PlayerConnection.play(queue) loads the queue or, for the same queue and chunk, pauses/resumes; toggle() for the mini player. Library: Play all (Pause while the document plays), the now-playing chunk shows the equaliser icon, and a mini player bar shows the title, 'Chunk n of m' and play/pause. Added: until TASK-019's consent sheet, Play all is enabled only when it can't spend credits.",
+            "QueueTest (4 tests); TASK-018 mutation spec: 2 of 10 survived the first run (a finished document's position and a malformed id were untested), tests strengthened, all 10 killed.",
+            "Device check on the Pixel 7 Pro: a 3-chunk document; Play all locked while chunks were unfetched; paused in chunk 2 at 47 ms, force-stopped (new pid, session gone), relaunched, Play all started at chunk 2 from 47 ms; speed 1.5 applied. The 5 s tick could not be observed with one-second fake chunks. Details in progress.md."
+        ],
         "commit": null,
         "verify": [
             "host-test",
             "mutation-checked",
             "device"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-16"
     },
     {

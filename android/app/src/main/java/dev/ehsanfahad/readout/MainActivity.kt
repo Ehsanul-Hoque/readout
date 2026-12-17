@@ -38,7 +38,7 @@ class MainActivity : ComponentActivity() {
                     viewModel {
                         ReadoutViewModel(
                             container,
-                            PlayerConnection(applicationContext, BuildConfig.BASE_URL),
+                            PlayerConnection(applicationContext),
                         )
                     }
                 val navController = rememberNavController()

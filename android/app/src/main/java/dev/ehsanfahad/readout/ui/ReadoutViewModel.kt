@@ -3,10 +3,14 @@ package dev.ehsanfahad.readout.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.ehsanfahad.readout.AppContainer
+import dev.ehsanfahad.readout.BuildConfig
+import dev.ehsanfahad.readout.data.Chunk
 import dev.ehsanfahad.readout.data.DocumentWithChunks
 import dev.ehsanfahad.readout.data.VoiceDto
 import dev.ehsanfahad.readout.data.toApiError
+import dev.ehsanfahad.readout.playback.NowPlaying
 import dev.ehsanfahad.readout.playback.PlayerConnection
+import dev.ehsanfahad.readout.playback.Queue
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -140,19 +144,27 @@ class ReadoutViewModel(
         viewModelScope.launch { container.repository.delete(id) }
     }
 
-    /** The hash of the chunk in the player, and whether it is playing: for the Library's play buttons. */
-    val nowPlaying: StateFlow<String?> = player.nowPlaying
+    /** The chunk in the player and whether it is playing: for the Library and its mini player. */
+    val nowPlaying: StateFlow<NowPlaying?> = player.nowPlaying
     val playing: StateFlow<Boolean> = player.playing
 
     /** Why the last chunk failed to load (no key, out of credits, ...), or null. */
     val playbackError: StateFlow<String?> = container.chunks.error
 
-    fun toggleChunk(
-        hash: String,
-        title: String,
-    ) {
+    /** Plays the whole document from where it was left, or pauses/resumes it. */
+    fun playAll(doc: DocumentWithChunks) = play(Queue.all(doc, BuildConfig.BASE_URL))
+
+    /** Plays one chunk (its row shows what it costs), or pauses/resumes it. */
+    fun playChunk(
+        doc: DocumentWithChunks,
+        chunk: Chunk,
+    ) = play(Queue.one(doc, chunk, BuildConfig.BASE_URL))
+
+    fun togglePlayback() = player.toggle()
+
+    private fun play(queue: Queue) {
         container.chunks.clearError()
-        player.toggle(hash, title)
+        player.play(queue)
     }
 
     override fun onCleared() = player.release()

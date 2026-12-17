@@ -3,8 +3,6 @@ package dev.ehsanfahad.readout.playback
 import android.content.ComponentName
 import android.content.Context
 import androidx.core.content.ContextCompat
-import androidx.media3.common.MediaItem
-import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
@@ -12,17 +10,22 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
+/** What the player holds: the chunk, and the lines the notification shows. */
+data class NowPlaying(
+    val chunk: ChunkRef,
+    val title: String,
+    val detail: String,
+)
+
 /**
  * The UI's handle on [PlaybackService]: a MediaController that connects on creation. Call [release] when the
  * owner goes away; playback itself lives in the service and keeps going.
  */
 class PlayerConnection(
     context: Context,
-    private val baseUrl: String,
 ) {
-    /** The hash of the chunk loaded in the player, or null. */
-    private val _nowPlaying = MutableStateFlow<String?>(null)
-    val nowPlaying: StateFlow<String?> = _nowPlaying.asStateFlow()
+    private val _nowPlaying = MutableStateFlow<NowPlaying?>(null)
+    val nowPlaying: StateFlow<NowPlaying?> = _nowPlaying.asStateFlow()
 
     /** True while playback is wanted and not finished (including buffering), so the UI shows Pause. */
     private val _playing = MutableStateFlow(false)
@@ -53,35 +56,57 @@ class PlayerConnection(
         }, ContextCompat.getMainExecutor(context))
     }
 
-    /** Plays one chunk, or pauses/resumes it when it is already the one loaded. */
-    fun toggle(
-        hash: String,
-        title: String,
-    ) {
+    /**
+     * Plays [queue]. If the player already holds the same queue at the same chunk, and has not finished or
+     * failed, this pauses or resumes it instead of starting again.
+     */
+    fun play(queue: Queue) {
         val player = controller ?: return
-        // Loaded and not finished or failed: pause or resume. Otherwise (re)load it from the start.
-        if (player.currentMediaItem?.mediaId == hash && player.playbackState in ACTIVE) {
-            if (player.playWhenReady) player.pause() else player.play()
+        val same =
+            player.currentMediaItem?.mediaId == queue.items[queue.startIndex].mediaId &&
+                player.mediaItemCount == queue.items.size &&
+                player.playbackState in ACTIVE
+        if (same) {
+            toggle()
             return
         }
-        val item =
-            MediaItem
-                .Builder()
-                .setMediaId(hash)
-                .setUri("$baseUrl/v1/chunks/$hash.mp3")
-                .setMediaMetadata(MediaMetadata.Builder().setTitle(title).build())
-                .build()
-        player.setMediaItem(item)
+        player.setMediaItems(queue.items, queue.startIndex, queue.startPositionMs)
         player.prepare()
         player.play()
+    }
+
+    /** Pauses or resumes whatever is loaded (the mini player's button). */
+    fun toggle() {
+        val player = controller ?: return
+        when {
+            player.playWhenReady && player.playbackState in ACTIVE -> player.pause()
+            player.playbackState == Player.STATE_IDLE -> player.prepare().also { player.play() }
+            player.playbackState == Player.STATE_ENDED -> player.seekTo(0, 0).also { player.play() }
+            else -> player.play()
+        }
     }
 
     fun release() = MediaController.releaseFuture(connecting)
 
     private fun sync(player: Player) {
-        _nowPlaying.value = player.currentMediaItem?.mediaId
-        _playing.value =
-            player.playWhenReady && player.playbackState in ACTIVE
+        val item = player.currentMediaItem
+        _nowPlaying.value =
+            ChunkRef.of(item?.mediaId)?.let {
+                NowPlaying(
+                    it,
+                    item
+                        ?.mediaMetadata
+                        ?.title
+                        ?.toString()
+                        .orEmpty(),
+                    item
+                        ?.mediaMetadata
+                        ?.artist
+                        ?.toString()
+                        .orEmpty(),
+                )
+            }
+        _playing.value = player.playWhenReady && player.playbackState in ACTIVE
     }
 
     private companion object {
