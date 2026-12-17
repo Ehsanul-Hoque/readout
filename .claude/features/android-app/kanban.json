@@ -781,14 +781,15 @@
         ],
         "actual_steps": [
             "ReadoutViewModel.refresh() reloads voices and re-checks a stored key; loadVoices is now private. Home shows Retry whenever there is a Home error or the key status is a problem.",
-            "Device: Pixel launched with adb reverse removed shows 'Can't reach the Readout server.' for the key and the voices; with reverse restored, Retry turns the key line into '10,000 credits left' and loads the voices (Daniel)."
+            "Device: Pixel launched with adb reverse removed shows 'Can't reach the Readout server.' for the key and the voices; with reverse restored, Retry turns the key line into '10,000 credits left' and loads the voices (Daniel).",
+            "Committed fix(android): retry the key check too."
         ],
-        "commit": null,
+        "commit": "312c710",
         "verify": [
             "device"
         ],
         "found_in": "REVIEW-002",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-17"
     },
     {
@@ -802,13 +803,16 @@
             "SharingStarted.Eagerly for library",
             "Commit the change with a scoped fix(android): load the library before it opens message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "library uses SharingStarted.Eagerly (with a comment), so it is loaded while Home is open.",
+            "Device: a screenshot 150 ms after tapping Library, mid-transition, already shows the document card; no empty state."
+        ],
         "commit": null,
         "verify": [
             "device"
         ],
         "found_in": "REVIEW-002",
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-17"
     },
     {

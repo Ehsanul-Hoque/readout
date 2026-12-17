@@ -169,3 +169,8 @@
 - REVIEW-002 #5: a key check that failed at launch (server unreachable) stayed failed for the session: Save was disabled because the key hadn't changed, and Retry only reloaded voices and only showed when the voice list was empty. `refresh()` now reloads the voices and re-checks a stored key, and Retry shows whenever Home has an error or the key status is a problem.
 - Device: launched with `adb reverse` removed, both the key line and Home said "Can't reach the Readout server."; after restoring it, Retry brought "10,000 credits left" and the voices.
 - Files modified: `ui/ReadoutViewModel.kt`, `ui/HomeScreen.kt`.
+
+## [2026-12-17 17:45] FIX-012: the Library loads before it opens
+- REVIEW-002 #6: `library` used `WhileSubscribed`, so its first collector (the Library screen) saw the `emptyList()` initial value and flashed "Nothing here yet" before Room answered. It is now `SharingStarted.Eagerly`: the view model starts with Home, so the list is ready before the Library opens.
+- Device: a screenshot taken 150 ms after tapping Library (mid-transition) already shows the document card.
+- Files modified: `ui/ReadoutViewModel.kt`.

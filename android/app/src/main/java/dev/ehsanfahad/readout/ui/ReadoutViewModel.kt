@@ -35,7 +35,8 @@ class ReadoutViewModel(
     private val container: AppContainer,
 ) : ViewModel() {
     val library: StateFlow<List<DocumentWithChunks>> =
-        container.repository.library().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        // Eagerly: loaded while Home is open, so the Library never flashes its empty state on the way in.
+        container.repository.library().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     val storedKey: StateFlow<String?> = container.settings.apiKey
 
