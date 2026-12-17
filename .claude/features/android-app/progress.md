@@ -155,3 +155,6 @@
 ## [2026-12-17 17:00] REVIEW-002 findings; FIX-008: the key stays out of saved state
 - REVIEW-002 (readout-code-reviewer, base 4c01f37, report `review-report-screens.md`): PASS-WITH-FIXES, 0 P0, 0 P1, 2 P2, 6 P3. CI on draft PR 6 passed. Every claim checked against the code. Maintainer decisions (2026-12-17, "all recommended"): FIX-008 key field (#1), FIX-009 tidy-ups (#3, #4), FIX-010 navigation from state (#2), FIX-011 Retry re-checks the key (#5), FIX-012 eager Library (#6), FIX-013 the blank-text hint (#7), FIX-014 no backup (#8).
 - FIX-008 root cause (P2): the key field's text was `rememberSaveable`, so the decrypted key would be written in plaintext into the saved-state Bundle, which Android keeps outside the app process. It bought nothing: `LaunchedEffect(storedKey)` refills the field on every recreation. Now `remember`. Device: masked key present after launch and after a rotation (Pixel 7 Pro).
+
+## [2026-12-17 17:10] FIX-009: tidy-ups from the screens review
+- REVIEW-002 #3 and #4: three expressions ktlint had wrapped across several lines (the message colour on Home, the delete lambda and the card summary in the Library) are one line each, building the same text; a comment explains why the voice and speed menus use `DropdownMenu` with `exposedDropdownSize()`. No behaviour change.

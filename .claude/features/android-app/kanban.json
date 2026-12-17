@@ -705,14 +705,15 @@
         ],
         "actual_steps": [
             "Kept the reviewer's change alone (its tidy-ups set aside for FIX-009): the key field uses remember with a comment; the decrypted key no longer goes into the saved-state Bundle.",
-            "Device: Pixel 7 Pro shows the stored key masked after launch and again after rotating to landscape (the LaunchedEffect refills it)."
+            "Device: Pixel 7 Pro shows the stored key masked after launch and again after rotating to landscape (the LaunchedEffect refills it).",
+            "Committed fix(android): keep the key out of saved state."
         ],
-        "commit": null,
+        "commit": "bbdcef4",
         "verify": [
             "device"
         ],
         "found_in": "REVIEW-002",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-17"
     },
     {
@@ -729,13 +730,15 @@
             "Keep the reviewer's edits",
             "Commit the change with a scoped style(android): tidy screens code from the review message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Restored the reviewer's tidy-ups on top of FIX-008: the error colour, the delete lambda and the card summary on one line each (same text), and a comment on the DropdownMenu workaround. Builds; installed on the Pixel; the strings are built from the same values, so the rendered text is unchanged."
+        ],
         "commit": null,
         "verify": [
             "device"
         ],
         "found_in": "REVIEW-002",
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-17"
     },
     {

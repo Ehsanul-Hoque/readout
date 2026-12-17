@@ -135,17 +135,11 @@ fun HomeScreen(
             }
             val message = error ?: blocker.takeIf { text.isNotBlank() }
             if (message != null) {
+                val colors = MaterialTheme.colorScheme
                 Text(
                     message,
                     style = MaterialTheme.typography.bodyMedium,
-                    color =
-                        if (error !=
-                            null
-                        ) {
-                            MaterialTheme.colorScheme.error
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
+                    color = if (error != null) colors.error else colors.onSurfaceVariant,
                 )
             }
             if (voices.isEmpty() && error != null) {
@@ -206,6 +200,8 @@ private fun Choice(
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = open) },
             modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
         )
+        // DropdownMenu sized to the field: Kotlin 2.4.21 reports the scope's ExposedDropdownMenu unresolved
+        // against material3 1.5.0, though the jar has it.
         DropdownMenu(expanded = open, onDismissRequest = { open = false }, modifier = Modifier.exposedDropdownSize()) {
             options.forEachIndexed { i, (name, description) ->
                 DropdownMenuItem(

@@ -85,10 +85,8 @@ fun LibraryScreen(
                 modifier = Modifier.padding(padding),
             ) {
                 items(documents, key = { it.document.id }) { doc ->
-                    DocumentCard(doc, startExpanded = doc.document.id == expandedId, onDelete = {
-                        deleting =
-                            doc.document.id
-                    })
+                    val id = doc.document.id
+                    DocumentCard(doc, startExpanded = id == expandedId, onDelete = { deleting = id })
                 }
             }
         }
@@ -132,12 +130,12 @@ private fun DocumentCard(
                     Icon(painterResource(R.drawable.ic_delete), contentDescription = "Delete document")
                 }
             }
+            val chunks = if (doc.chunks.size == 1) "1 chunk" else "${doc.chunks.size} chunks"
+            val toPlay = format.format(doc.uncachedCredits)
+            val spent = format.format(doc.spentCredits)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    "${doc.chunks.size} ${if (doc.chunks.size == 1) "chunk" else "chunks"} · ~${format.format(
-                        doc.uncachedCredits,
-                    )} cr to play · " +
-                        "${format.format(doc.spentCredits)} spent",
+                    "$chunks · ~$toPlay cr to play · $spent spent",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
