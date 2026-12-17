@@ -142,7 +142,7 @@ fun HomeScreen(
             ) {
                 Text(if (generating) "Generating…" else "Generate")
             }
-            val message = error ?: blocker.takeIf { text.isNotBlank() }
+            val message = error ?: blocker
             if (message != null) {
                 val colors = MaterialTheme.colorScheme
                 Text(

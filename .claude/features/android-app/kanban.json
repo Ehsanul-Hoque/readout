@@ -805,14 +805,15 @@
         ],
         "actual_steps": [
             "library uses SharingStarted.Eagerly (with a comment), so it is loaded while Home is open.",
-            "Device: a screenshot 150 ms after tapping Library, mid-transition, already shows the document card; no empty state."
+            "Device: a screenshot 150 ms after tapping Library, mid-transition, already shows the document card; no empty state.",
+            "Committed fix(android): load the library before it opens."
         ],
-        "commit": null,
+        "commit": "42d11b2",
         "verify": [
             "device"
         ],
         "found_in": "REVIEW-002",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-17"
     },
     {
@@ -826,13 +827,16 @@
             "Show the blocker message even for blank text",
             "Commit the change with a scoped fix(android): show the generate hint on blank text message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Home shows the Generate blocker whatever the text: message = error ?: blocker.",
+            "Device: with an empty text field the Pixel shows 'Paste some text to narrate.' under Generate."
+        ],
         "commit": null,
         "verify": [
             "device"
         ],
         "found_in": "REVIEW-002",
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-17"
     },
     {

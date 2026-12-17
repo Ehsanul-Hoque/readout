@@ -174,3 +174,7 @@
 - REVIEW-002 #6: `library` used `WhileSubscribed`, so its first collector (the Library screen) saw the `emptyList()` initial value and flashed "Nothing here yet" before Room answered. It is now `SharingStarted.Eagerly`: the view model starts with Home, so the list is ready before the Library opens.
 - Device: a screenshot taken 150 ms after tapping Library (mid-transition) already shows the document card.
 - Files modified: `ui/ReadoutViewModel.kt`.
+
+## [2026-12-17 17:50] FIX-013: the blank-text hint shows
+- REVIEW-002 #7: the message under Generate was `error ?: blocker.takeIf { text.isNotBlank() }`, so the "Paste some text to narrate." blocker could never appear; a first-time user saw a disabled button with no reason. Now `error ?: blocker`. Device: the hint shows under Generate with an empty text field (Pixel 7 Pro).
+- Files modified: `ui/HomeScreen.kt`.
