@@ -6,6 +6,7 @@ import dev.ehsanfahad.readout.data.ReadoutDb
 import dev.ehsanfahad.readout.data.Repository
 import dev.ehsanfahad.readout.data.Settings
 import dev.ehsanfahad.readout.data.createApi
+import dev.ehsanfahad.readout.playback.ChunkSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -23,4 +24,7 @@ class AppContainer(
     val settings = Settings(context, scope)
     val api = createApi(BuildConfig.BASE_URL) { settings.apiKey.value }
     val repository = Repository(api, ReadoutDb.create(context).library(), settings::installId)
+
+    /** Chunk downloads for the player; shared so the screens can show its errors. */
+    val chunks = ChunkSource({ settings.apiKey.value }, repository, scope)
 }

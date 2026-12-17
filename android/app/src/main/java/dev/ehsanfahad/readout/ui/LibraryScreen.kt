@@ -63,6 +63,7 @@ fun LibraryScreen(
     val documents by model.library.collectAsStateWithLifecycle()
     val nowPlaying by model.nowPlaying.collectAsStateWithLifecycle()
     val playing by model.playing.collectAsStateWithLifecycle()
+    val playbackError by model.playbackError.collectAsStateWithLifecycle()
     var deleting by rememberSaveable { mutableStateOf<Long?>(null) }
 
     Scaffold(
@@ -86,6 +87,17 @@ fun LibraryScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.padding(padding),
             ) {
+                playbackError?.let { message ->
+                    item(key = "error") {
+                        Surface(color = MaterialTheme.colorScheme.errorContainer, shape = MaterialTheme.shapes.medium) {
+                            Text(
+                                message,
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                            )
+                        }
+                    }
+                }
                 items(documents, key = { it.document.id }) { doc ->
                     val id = doc.document.id
                     DocumentCard(

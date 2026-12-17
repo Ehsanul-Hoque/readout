@@ -953,13 +953,14 @@
             "Added playback/PlaybackService.kt: MediaSessionService owning one ExoPlayer (speech audio attributes with audio focus, pause on becoming noisy), a session activity that opens the app, default Media3 notification; manifest declares the service (mediaPlayback type) and FOREGROUND_SERVICE(_MEDIA_PLAYBACK) permissions; media3-exoplayer and media3-session dependencies.",
             "Added playback/PlayerConnection.kt: connects a MediaController, toggle(hash, title) plays /v1/chunks/<hash>.mp3 or pauses/resumes the loaded chunk, exposes nowPlaying and playing flows; created in MainActivity, owned by ReadoutViewModel (released in onCleared).",
             "Added (not planned): the Library's chunk play buttons are enabled and show Pause for the playing chunk, so the device check plays a real row. The chunk URL is built from the hash (the manifest URL is /v1/chunks/<hash>.mp3 and is not stored). No key header yet; that is TASK-017.",
-            "Device check on the Pixel 7 Pro: a server-cached chunk plays (buffering, playing, ended at 1,055 ms); the service runs in the foreground with type mediaPlayback and a MediaStyle notification titled with the chunk; a media-button pause (the notification and headphone path) paused it at 87 ms, the row flipped back to Play, and play resumed it. Details in progress.md."
+            "Device check on the Pixel 7 Pro: a server-cached chunk plays (buffering, playing, ended at 1,055 ms); the service runs in the foreground with type mediaPlayback and a MediaStyle notification titled with the chunk; a media-button pause (the notification and headphone path) paused it at 87 ms, the row flipped back to Play, and play resumed it. Details in progress.md.",
+            "Committed feat(android): add playback service."
         ],
-        "commit": null,
+        "commit": "587fc2f",
         "verify": [
             "device"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-16"
     },
     {
@@ -978,12 +979,18 @@
             "No unit tests (PRD): check on a device that a miss shows fresh with credits, a replay shows cache, and each error message appears",
             "Commit the change with a scoped feat(android): capture chunk cache and credits from playback message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Added playback/ChunkSource.kt: Media3's OkHttp data source over a client with the shared key interceptor plus a recording interceptor (amended: an OkHttp interceptor instead of a DataSource wrapper; it sees the status, headers and whether a key was sent in one place). A success records X-Readout-Cache and X-Readout-Credits through repository.recordChunkResult; a failure sets an error message from the shared apiError mapper, or 'Add your ElevenLabs key to generate this chunk.' for a 401 with no key sent.",
+            "Added (not planned): a load-error policy that never retries an HTTP error status, since Media3's default retries would repeat a 402/429 and re-ask ElevenLabs on a 502; network errors keep the default retries.",
+            "Extracted keyInterceptor from createApi in Api.kt so the API and the chunk downloads send the key the same way. ChunkSource lives in AppContainer; PlaybackService uses its media source factory; the Library shows its error in a banner, cleared when a play starts. Toggling a chunk after a failure now reloads it.",
+            "No unit tests (PRD). Device check on the Pixel 7 Pro: a miss became 'fresh · 22 cr' (22 spent); a server hit became 'cache · 0 cr'; a replay of the fresh chunk kept its credits (FIX-001 rule); a scratch stub on port 8001 behind adb reverse produced each error with one request and no retry: 402, 429 ('in 7 s'), 502, 401, 401 with no key, and unreachable. Details in progress.md.",
+            "Re-anchored the TASK-009, FIX-002 and TASK-006 mutation specs after moving the key interceptor in Api.kt (--update); all still killed."
+        ],
         "commit": null,
         "verify": [
             "device"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-16"
     },
     {

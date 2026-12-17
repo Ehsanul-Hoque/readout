@@ -59,7 +59,8 @@ class PlayerConnection(
         title: String,
     ) {
         val player = controller ?: return
-        if (player.currentMediaItem?.mediaId == hash && player.playbackState != Player.STATE_ENDED) {
+        // Loaded and not finished or failed: pause or resume. Otherwise (re)load it from the start.
+        if (player.currentMediaItem?.mediaId == hash && player.playbackState in ACTIVE) {
             if (player.playWhenReady) player.pause() else player.play()
             return
         }
@@ -80,6 +81,10 @@ class PlayerConnection(
     private fun sync(player: Player) {
         _nowPlaying.value = player.currentMediaItem?.mediaId
         _playing.value =
-            player.playWhenReady && player.playbackState in setOf(Player.STATE_BUFFERING, Player.STATE_READY)
+            player.playWhenReady && player.playbackState in ACTIVE
+    }
+
+    private companion object {
+        val ACTIVE = setOf(Player.STATE_BUFFERING, Player.STATE_READY)
     }
 }

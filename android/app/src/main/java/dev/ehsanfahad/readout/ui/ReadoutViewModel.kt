@@ -144,10 +144,16 @@ class ReadoutViewModel(
     val nowPlaying: StateFlow<String?> = player.nowPlaying
     val playing: StateFlow<Boolean> = player.playing
 
+    /** Why the last chunk failed to load (no key, out of credits, ...), or null. */
+    val playbackError: StateFlow<String?> = container.chunks.error
+
     fun toggleChunk(
         hash: String,
         title: String,
-    ) = player.toggle(hash, title)
+    ) {
+        container.chunks.clearError()
+        player.toggle(hash, title)
+    }
 
     override fun onCleared() = player.release()
 

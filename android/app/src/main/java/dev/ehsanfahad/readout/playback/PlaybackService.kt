@@ -8,6 +8,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import dev.ehsanfahad.readout.MainActivity
+import dev.ehsanfahad.readout.ReadoutApp
 
 /**
  * Owns the one ExoPlayer and its media session. Media3 turns the session into the media notification and
@@ -29,6 +30,7 @@ class PlaybackService : MediaSessionService() {
         val player =
             ExoPlayer
                 .Builder(this)
+                .setMediaSourceFactory((application as ReadoutApp).container.chunks.mediaSourceFactory())
                 .setAudioAttributes(speech, true) // true: request audio focus, pause or duck for other apps
                 .setHandleAudioBecomingNoisy(true) // pause when headphones disconnect
                 .build()
