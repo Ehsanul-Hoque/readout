@@ -178,3 +178,9 @@
 ## [2026-12-17 17:50] FIX-013: the blank-text hint shows
 - REVIEW-002 #7: the message under Generate was `error ?: blocker.takeIf { text.isNotBlank() }`, so the "Paste some text to narrate." blocker could never appear; a first-time user saw a disabled button with no reason. Now `error ?: blocker`. Device: the hint shows under Generate with an empty text field (Pixel 7 Pro).
 - Files modified: `ui/HomeScreen.kt`.
+
+## [2026-12-17 18:05] FIX-014: app data stays on the device
+- REVIEW-002 #8: backups were on by default, so Android Auto Backup (and device-to-device transfer) would copy the DataStore file holding the encrypted key. It can't be decrypted elsewhere, since the Keystore key never leaves the device, but the trust copy says "Stored only on this device". Now `android:allowBackup="false"` for Android 11 and older, plus `dataExtractionRules` that exclude every domain from cloud backup and device transfer for Android 12+, where `allowBackup` alone no longer stops a device transfer. Lint's `DataExtractionRules` suggestion (add `fullBackupContent`) is moot with backup off, so it is ignored with a comment.
+- Device: `dumpsys package` on the Pixel no longer lists `ALLOW_BACKUP`; the app opens with its stored key.
+- Note: one build failed with "Number of loaded files in snapshots differs" in `kspDebugKotlin`, a stale KSP incremental snapshot; `./gradlew clean` fixed it.
+- Files modified: `AndroidManifest.xml`, `res/xml/data_extraction_rules.xml` (new).
