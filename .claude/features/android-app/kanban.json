@@ -731,14 +731,15 @@
             "Commit the change with a scoped style(android): tidy screens code from the review message"
         ],
         "actual_steps": [
-            "Restored the reviewer's tidy-ups on top of FIX-008: the error colour, the delete lambda and the card summary on one line each (same text), and a comment on the DropdownMenu workaround. Builds; installed on the Pixel; the strings are built from the same values, so the rendered text is unchanged."
+            "Restored the reviewer's tidy-ups on top of FIX-008: the error colour, the delete lambda and the card summary on one line each (same text), and a comment on the DropdownMenu workaround. Builds; installed on the Pixel; the strings are built from the same values, so the rendered text is unchanged.",
+            "Committed style(android): tidy screens code from the review."
         ],
-        "commit": null,
+        "commit": "0cb8d92",
         "verify": [
             "device"
         ],
         "found_in": "REVIEW-002",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-17"
     },
     {
@@ -753,13 +754,16 @@
             "Check Generate and rotation on a device",
             "Commit the change with a scoped fix(android): survive rotation while generating message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "ReadoutViewModel exposes created: StateFlow<Long?> and openedCreated(); generate() no longer takes a callback. HomeScreen opens the document from a LaunchedEffect on created, clearing it first; rememberUpdatedState for onOpenDocument (Compose lint rule lambda-param-in-effect).",
+            "Device: on the Pixel, tapped Generate and rotated to landscape in the same shell command; the Library opened on the new document (expanded), and one Back returned to Home (navigated once)."
+        ],
         "commit": null,
         "verify": [
             "device"
         ],
         "found_in": "REVIEW-002",
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-17"
     },
     {

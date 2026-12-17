@@ -158,3 +158,9 @@
 
 ## [2026-12-17 17:10] FIX-009: tidy-ups from the screens review
 - REVIEW-002 #3 and #4: three expressions ktlint had wrapped across several lines (the message colour on Home, the delete lambda and the card summary in the Library) are one line each, building the same text; a comment explains why the voice and speed menus use `DropdownMenu` with `exposedDropdownSize()`. No behaviour change.
+
+## [2026-12-17 17:25] FIX-010: open the new document from state
+- Root cause (REVIEW-002 #2, P2): `generate(text, voiceId, onCreated)` ran `onCreated` from a `viewModelScope` coroutine. The callback closed over the Activity's `NavController`; a rotation during the POST (seconds on a Cloud Run cold start) would navigate a dead controller and keep the old Activity alive until the call returned.
+- Fix: the view model publishes the new id as `created: StateFlow<Long?>`; `HomeScreen` reacts in a `LaunchedEffect(created)`, clears it with `openedCreated()` and navigates, through `rememberUpdatedState` so the newest callback is used. A recreated screen sees the pending id and navigates once.
+- Device: Generate tapped and the Pixel rotated in the same command; the Library opened on the new document, expanded; one Back returned Home.
+- Files modified: `ui/ReadoutViewModel.kt`, `ui/HomeScreen.kt`.

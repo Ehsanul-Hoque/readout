@@ -33,6 +33,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -62,8 +63,16 @@ fun HomeScreen(
     val speed by model.speed.collectAsStateWithLifecycle()
     val generating by model.generating.collectAsStateWithLifecycle()
     val error by model.homeError.collectAsStateWithLifecycle()
+    val created by model.created.collectAsStateWithLifecycle()
     var text by rememberSaveable { mutableStateOf("") }
     val voice = voices.firstOrNull { it.id == voiceId } ?: voices.firstOrNull()
+    val openDocument by rememberUpdatedState(onOpenDocument)
+    LaunchedEffect(created) {
+        created?.let {
+            model.openedCreated()
+            openDocument(it)
+        }
+    }
 
     Scaffold(
         modifier = modifier,
@@ -127,7 +136,7 @@ fun HomeScreen(
                     }
                 }
             Button(
-                onClick = { voice?.let { model.generate(text, it.id, onOpenDocument) } },
+                onClick = { voice?.let { model.generate(text, it.id) } },
                 enabled = blocker == null && !generating,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             ) {

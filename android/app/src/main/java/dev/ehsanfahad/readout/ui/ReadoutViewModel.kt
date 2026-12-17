@@ -97,18 +97,28 @@ class ReadoutViewModel(
         viewModelScope.launch { container.settings.setSpeed(speed) }
     }
 
-    /** Posts the text (free: no audio is made yet) and hands the new document's id to [onCreated]. */
+    /**
+     * The document Generate just created, for the screen to open; cleared with [openedCreated]. State rather
+     * than a callback, so a rotation while the post is in flight neither loses it nor keeps the old screen alive.
+     */
+    private val _created = MutableStateFlow<Long?>(null)
+    val created: StateFlow<Long?> = _created.asStateFlow()
+
+    fun openedCreated() {
+        _created.value = null
+    }
+
+    /** Posts the text (free: no audio is made yet); the new document's id arrives in [created]. */
     fun generate(
         text: String,
         voiceId: String,
-        onCreated: (Long) -> Unit,
     ) {
         if (_generating.value) return
         viewModelScope.launch {
             _generating.value = true
             _homeError.value = null
             try {
-                onCreated(container.repository.createDocument(text, voiceId))
+                _created.value = container.repository.createDocument(text, voiceId)
             } catch (e: Exception) {
                 _homeError.value = e.toApiError().message
             } finally {
