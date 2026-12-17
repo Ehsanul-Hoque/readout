@@ -1211,14 +1211,15 @@
         "actual_steps": [
             "RepositoryTest.aChunksCreditsAreRightThroughItsWholeLifecycle: one chunk through nine steps (created, served from cache generated elsewhere, re-posted expired, generated, replayed, re-posted still cached, replayed, re-posted expired again, generated again), checking (status, credits, spent, to play) after each, written as a table with named actions (miss, hit, repostCached, repostExpired).",
             "Amended: the planned seven steps missed the hit on a never-fetched chunk; the mutation 'hit not recorded' survived, so two steps were added at the start.",
-            "Mutation spec mutations/TASK-027.json, run against this one test only (8 mutations over recordFresh, recordCached, recordChunkResult and repost, including the FIX-001/003/016/018 rules): all killed. TASK-009, FIX-016 and FIX-018 specs still all killed."
+            "Mutation spec mutations/TASK-027.json, run against this one test only (8 mutations over recordFresh, recordCached, recordChunkResult and repost, including the FIX-001/003/016/018 rules): all killed. TASK-009, FIX-016 and FIX-018 specs still all killed.",
+            "Committed test(android): replay a chunk's credit lifecycle."
         ],
-        "commit": null,
+        "commit": "562fd10",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-17"
     },
     {
@@ -1234,13 +1235,17 @@
             "Mutation spec in mutations/TASK-028.json; every mutation killed",
             "Commit the change with a scoped test(android): cover chunk downloads message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "ChunkSource exposes dataSourceFactory() (mediaSourceFactory uses it) and NoHttpRetry is internal, so tests drive the real Media3 OkHttpDataSource and the policy; no behaviour change.",
+            "ChunkSourceTest (Robolectric, MockWebServer, in-memory Room on direct executors with an unconfined scope so recording finishes before open returns): a miss and a hit recorded for the chunk in the URL with the key sent; 402, 429 with Retry-After, 502 and 401 give their messages; 401 with no key stored asks for one (and sends no key); a success clears the last error; an unreachable server says so; an HTTP error is never retried but a network error is. 6 tests; behaviour already existed, so no RED.",
+            "Mutation spec mutations/TASK-028.json: 12 of 12 killed on the first run. No device check: only a factory was exposed."
+        ],
         "commit": null,
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-17"
     },
     {

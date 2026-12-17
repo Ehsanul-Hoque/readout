@@ -1,0 +1,204 @@
+package dev.ehsanfahad.readout.playback
+
+import android.net.Uri
+import androidx.media3.common.C
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.HttpDataSource
+import androidx.media3.exoplayer.source.LoadEventInfo
+import androidx.media3.exoplayer.source.MediaLoadData
+import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
+import androidx.room.Room
+import dev.ehsanfahad.readout.data.ApiError
+import dev.ehsanfahad.readout.data.Chunk
+import dev.ehsanfahad.readout.data.ChunkStatus
+import dev.ehsanfahad.readout.data.Document
+import dev.ehsanfahad.readout.data.KEY_HEADER
+import dev.ehsanfahad.readout.data.ReadoutDb
+import dev.ehsanfahad.readout.data.Repository
+import dev.ehsanfahad.readout.data.createApi
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+
+/** Chunk downloads through Media3's real OkHttp data source, against a MockWebServer standing in for the backend. */
+@androidx.annotation.OptIn(UnstableApi::class)
+@RunWith(RobolectricTestRunner::class)
+class ChunkSourceTest {
+    private val server = MockWebServer()
+    private lateinit var db: ReadoutDb
+    private var key: String? = "sk_test_key_0123456789"
+    private lateinit var chunks: ChunkSource
+
+    @Before
+    fun setUp() {
+        server.start()
+        // Direct executors and an unconfined scope: a response is recorded before open() returns.
+        db =
+            Room
+                .inMemoryDatabaseBuilder(RuntimeEnvironment.getApplication(), ReadoutDb::class.java)
+                .allowMainThreadQueries()
+                .setQueryExecutor { it.run() }
+                .setTransactionExecutor { it.run() }
+                .build()
+        val repository = Repository(createApi(server.url("/").toString()) { key }, db.library(), { "install-1" })
+        chunks = ChunkSource({ key }, repository, CoroutineScope(Dispatchers.Unconfined))
+    }
+
+    @After
+    fun tearDown() {
+        db.close()
+        server.close()
+    }
+
+    private fun library(vararg hashes: String): Long =
+        runBlocking {
+            db.library().insert(
+                Document(
+                    title = "Doc",
+                    text = "text",
+                    voiceId = "voice",
+                    variant = "rules",
+                    prepVersion = "rules-1",
+                    modelId = "m",
+                    estimatedCredits = 0,
+                    createdAt = 0,
+                ),
+                hashes.mapIndexed { i, hash -> Chunk(0, i, hash, "source", "spoken", 100, ChunkStatus.NOT_FETCHED) },
+            )
+        }
+
+    /** Opens the chunk as the player would; an error status throws, as it does for the player. */
+    private fun open(hash: String) {
+        val source = chunks.dataSourceFactory().createDataSource()
+        try {
+            source.open(DataSpec(Uri.parse(server.url("/v1/chunks/$hash.mp3").toString())))
+        } catch (_: HttpDataSource.InvalidResponseCodeException) {
+        } finally {
+            source.close()
+        }
+    }
+
+    private fun answer(
+        status: Int,
+        vararg headers: Pair<String, String>,
+    ) = server.enqueue(
+        MockResponse
+            .Builder()
+            .code(status)
+            .apply {
+                headers.forEach { (k, v) ->
+                    addHeader(k, v)
+                }
+            }.body("mp3")
+            .build(),
+    )
+
+    @Test
+    fun aMissAndAHitAreRecordedForTheChunkInTheUrlWithTheKeySent() {
+        val id = library("aaaa", "bbbb")
+        answer(200, "X-Readout-Cache" to "miss", "X-Readout-Credits" to "253")
+        answer(200, "X-Readout-Cache" to "hit", "X-Readout-Credits" to "0")
+
+        open("aaaa")
+        open("bbbb")
+
+        val stored = runBlocking { db.library().document(id)!!.sortedChunks }
+        assertEquals(listOf(ChunkStatus.FRESH to 253, ChunkStatus.CACHED to 0), stored.map { it.status to it.credits })
+        assertEquals("sk_test_key_0123456789", server.takeRequest(5, TimeUnit.SECONDS)!!.headers[KEY_HEADER])
+        assertNull(chunks.error.value)
+    }
+
+    @Test
+    fun errorStatusesBecomeTheAppsMessages() {
+        val cases =
+            listOf(
+                Triple(402, null, ApiError.OutOfCredits.message),
+                Triple(429, "7", "Too many requests; try again in 7 s."),
+                Triple(502, null, ApiError.UpstreamFailed.message),
+                Triple(401, null, ApiError.KeyRejected.message),
+            )
+        for ((status, retryAfter, message) in cases) {
+            if (retryAfter == null) answer(status) else answer(status, "Retry-After" to retryAfter)
+            open("aaaa")
+            assertEquals("HTTP $status", message, chunks.error.value)
+        }
+    }
+
+    @Test
+    fun aKeyRequiredWithoutAStoredKeyAsksForOne() {
+        key = null
+        answer(401)
+
+        open("aaaa")
+
+        assertNull(server.takeRequest(5, TimeUnit.SECONDS)!!.headers[KEY_HEADER])
+        assertEquals("Add your ElevenLabs key to generate this chunk.", chunks.error.value)
+    }
+
+    @Test
+    fun aSuccessClearsTheLastError() {
+        answer(402)
+        answer(200, "X-Readout-Cache" to "hit")
+        open("aaaa")
+
+        open("aaaa")
+
+        assertNull(chunks.error.value)
+    }
+
+    @Test
+    fun anUnreachableServerSaysSo() {
+        server.close()
+
+        try {
+            chunks.dataSourceFactory().createDataSource().open(
+                DataSpec(Uri.parse(server.url("/v1/chunks/aaaa.mp3").toString())),
+            )
+        } catch (_: IOException) {
+        }
+
+        assertEquals(ApiError.Unreachable.message, chunks.error.value)
+    }
+
+    @Test
+    fun anHttpErrorIsNeverRetriedButANetworkErrorIs() {
+        val spec = DataSpec(Uri.parse("http://localhost/v1/chunks/aaaa.mp3"))
+
+        fun retryDelay(error: IOException) =
+            ChunkSource.NoHttpRetry.getRetryDelayMsFor(
+                LoadErrorHandlingPolicy.LoadErrorInfo(
+                    LoadEventInfo(0, spec, 0),
+                    MediaLoadData(C.DATA_TYPE_MEDIA),
+                    error,
+                    1,
+                ),
+            )
+        val badGateway =
+            HttpDataSource.InvalidResponseCodeException(
+                502,
+                "Bad Gateway",
+                null,
+                emptyMap(),
+                spec,
+                ByteArray(0),
+            )
+
+        // A retried 502 would ask ElevenLabs to generate (and charge for) the chunk again.
+        assertEquals(C.TIME_UNSET, retryDelay(badGateway))
+        assertNotEquals(C.TIME_UNSET, retryDelay(IOException("connection reset")))
+    }
+}

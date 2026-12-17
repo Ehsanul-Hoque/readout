@@ -3,6 +3,7 @@ package dev.ehsanfahad.readout.playback
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
@@ -52,8 +53,11 @@ class ChunkSource(
                 record(chain.request().header(KEY_HEADER) != null) { chain.proceed(chain.request()) }
             }.build()
 
+    /** Opens chunk URLs through [client]: what the player reads with, and what the tests drive. */
+    fun dataSourceFactory(): DataSource.Factory = OkHttpDataSource.Factory(client)
+
     fun mediaSourceFactory(): MediaSource.Factory =
-        DefaultMediaSourceFactory(OkHttpDataSource.Factory(client)).setLoadErrorHandlingPolicy(NoHttpRetry)
+        DefaultMediaSourceFactory(dataSourceFactory()).setLoadErrorHandlingPolicy(NoHttpRetry)
 
     private fun record(
         keySent: Boolean,
@@ -90,7 +94,7 @@ class ChunkSource(
      * An HTTP error status is final: retrying a 402 or 429 can't help, and retrying a 502 would ask
      * ElevenLabs to generate again. Network errors keep Media3's default retries.
      */
-    private object NoHttpRetry : DefaultLoadErrorHandlingPolicy() {
+    internal object NoHttpRetry : DefaultLoadErrorHandlingPolicy() {
         override fun getRetryDelayMsFor(info: LoadErrorHandlingPolicy.LoadErrorInfo): Long =
             if (info.exception is HttpDataSource.InvalidResponseCodeException) {
                 C.TIME_UNSET
