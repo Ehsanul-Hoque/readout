@@ -19,7 +19,7 @@ The app is deliberately **verbose**: it shows how the system works (chunks, cach
 - **Key storage:** the ElevenLabs key encrypted with an Android Keystore AES-GCM key, ciphertext in DataStore (Jetpack security-crypto is deprecated). Never logged.
 - **Install id and A/B variant:** a random install id generated once and kept in DataStore. Fetch the variant from `/v1/config`, and send `install_id` on **every** `POST /v1/documents`, including re-posts after a 404. Show the variant on the document header.
 - **Home screen:**
-  - API key field, checked via `/v1/me`, showing remaining credits. A restricted key without User read access is valid with credits `null`: show "credits hidden" rather than an error.
+  - API key field, checked via `/v1/me`, showing remaining credits. A restricted key without User access is valid with credits `null`: show "credits hidden" rather than an error.
   - Voice dropdown from `/v1/voices`; speed control.
   - Text area with a live character count and credit estimate; Generate; Library button; a small time-to-first-audio readout.
 - **Trust and warning copy** (design §7 wording):
@@ -27,7 +27,7 @@ The app is deliberately **verbose**: it shows how the system works (chunks, cach
   - Under the text field: "Don't paste personal or sensitive information. Text and generated audio are cached on the server for up to 90 days and replay for anyone who submits the same text."
 - **Later decision (2026-12-16): API key permissions.** Next to the key field, tell people which permissions to grant when they create a restricted ElevenLabs key:
   - **Text to Speech: Access** (required).
-  - **Administration → User: Read** (optional; lets the app show remaining credits).
+  - **Administration → User: Access** (optional; lets the app show remaining credits).
   - Nothing else is needed.
   - Suggest setting a per-key credit limit.
 - **Generate:** posts the document (free), saves the manifest to Room, opens the Library with the new document expanded at the top.

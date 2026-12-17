@@ -559,13 +559,14 @@
             "Asked the maintainer for the assets before starting: 13 Material Symbols Rounded vectors (ic_expand_mode.xml renamed ic_expand_more.xml, its content) and the empty-state illustration, downscaled from 3328 px PNG (1.8 MB) to a 720 px WebP with alpha (41 KB) in drawable-nodpi.",
             "ReadoutApp holds an AppContainer (process scope on Dispatchers.Default, Settings, API client reading settings.apiKey, Repository on the Room DAO); ReadoutViewModel (one for both screens) exposes the Library as a StateFlow.",
             "Navigation Compose with type-safe routes: Home, and Library(expand: Long?) for opening a document expanded; placeholder Home and Library screens with top bars (Library button, back arrow); screens take a modifier (Compose ktlint rule).",
-            "Device check on the Pixel 7 Pro: Home opens, the Library button opens the Library (0 documents from Room), back returns Home. Lint now also lists UnusedResources for icons the next items use."
+            "Device check on the Pixel 7 Pro: Home opens, the Library button opens the Library (0 documents from Room), back returns Home. Lint now also lists UnusedResources for icons the next items use.",
+            "Committed feat(android): wire container, view model and navigation."
         ],
-        "commit": null,
+        "commit": "ce68a5a",
         "verify": [
             "device"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-16"
     },
     {
@@ -582,12 +583,18 @@
             "Check on a device with the local backend: valid fake key, malformed key, cleared key",
             "Commit the change with a scoped feat(android): add the API key section to Home message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "ReadoutViewModel: KeyStatus (None, Checking, Valid(credits?), Problem(message)); saveKey trims and checks the backend's shape [A-Za-z0-9_-]{16,128} before storing (REVIEW-001 hand-off); the stored key is re-checked via /v1/me whenever it changes, including when it loads at start-up; clearKey.",
+            "Home key section: password field with show/hide, Save (enabled when the input differs from the stored key) and Clear, a status line (credits formatted, 'Key works · credits hidden' for null, the mapped error), the PRD trust copy, and a collapsible permissions list.",
+            "Device check on the Pixel 7 Pro against the local backend with the fake client (run outside the repo so backend/.env's key is never loaded; ELEVENLABS_KEY empty): fresh install shows 'No key saved'; 'abc' is refused with the shape message; a fake key saves, shows 10,000 credits left; show/hide and the permissions list work; after a force-stop the stored key decrypts (Keystore path) and is re-checked; Clear returns to 'No key saved'. The key appears in no app or server log.",
+            "Not checked: the restricted-key line (the fake has no restricted keys by default); it is a plain null branch.",
+            "Amended (maintainer, 2026-12-17): the permissions copy says 'Administration → User: Access', not 'User: Read'; the ElevenLabs form offers only No Access / Access for User. Same wording fixed in idea.md, prd.md and docs/elevenlabs-error-responses.md (the quoted API message still names user_read)."
+        ],
         "commit": null,
         "verify": [
             "device"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-16"
     },
     {

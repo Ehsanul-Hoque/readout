@@ -66,7 +66,7 @@ comes with 400.
   this resource."
 - `missing_permissions` doesn't appear in either page.
 
-**Sent.** A restricted key with Text to Speech access, but without the User read permission,
+**Sent.** A restricted key with Text to Speech access, but without User access (shown as "User: No Access" when the key is created),
 calling `GET /v1/user/subscription`. The same key generated speech successfully, so it was
 authenticated.
 
@@ -159,7 +159,7 @@ Replace the keys with your own. Cases 2 and 3 need a restricted key set up as de
 curl -s -w '\nHTTP %{http_code}\n' https://api.elevenlabs.io/v1/user/subscription \
   -H "xi-api-key: sk_000000000000000000000000000000000000000000000000"
 
-# 2. A restricted key without "User: Read": 401 unauthorized / missing_permissions
+# 2. A restricted key without "User: Access": 401 unauthorized / missing_permissions
 curl -s -w '\nHTTP %{http_code}\n' https://api.elevenlabs.io/v1/user/subscription \
   -H "xi-api-key: $RESTRICTED_KEY_WITHOUT_USER_READ"
 

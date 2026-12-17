@@ -37,7 +37,15 @@ class MainActivity : ComponentActivity() {
                 val navController = rememberNavController()
                 NavHost(navController, startDestination = Home) {
                     composable<Home> {
-                        HomeScreen(onOpenLibrary = { navController.navigate(Library()) })
+                        val storedKey by model.storedKey.collectAsStateWithLifecycle()
+                        val keyStatus by model.keyStatus.collectAsStateWithLifecycle()
+                        HomeScreen(
+                            storedKey = storedKey,
+                            keyStatus = keyStatus,
+                            onSaveKey = model::saveKey,
+                            onClearKey = model::clearKey,
+                            onOpenLibrary = { navController.navigate(Library()) },
+                        )
                     }
                     composable<Library> { entry ->
                         val documents by model.library.collectAsStateWithLifecycle()

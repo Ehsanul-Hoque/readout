@@ -27,7 +27,7 @@ The look is "Paper": a warm reading app. Light theme on a cream page with ink te
 2. As a reviewer, I want the app to tell me the key is valid and how many credits it has left, so that I know generation will work before I try it.
 3. As a reviewer using a restricted key without account access, I want the app to accept the key and say credits are hidden, so that a key that works for speech isn't shown as broken.
 4. As a reviewer with a mistyped or revoked key, I want a clear "ElevenLabs rejected this key" message next to the field, so that I know what to fix.
-5. As a reviewer creating a new key, I want to see exactly which permissions to grant (Text to Speech: required; User read: optional, for credits; nothing else), so that I neither over-grant nor create a key that fails.
+5. As a reviewer creating a new key, I want to see exactly which permissions to grant (Text to Speech: required; User access: optional, for credits; nothing else), so that I neither over-grant nor create a key that fails.
 6. As a reviewer, I want a suggestion to set a credit limit on the key, so that I can cap what the app could ever spend.
 7. As a reviewer, I want to read, next to the key field, that the key is stored only on this device, encrypted with Android Keystore, sent with each request, and never saved or logged by the server, so that I can decide whether to trust the app.
 8. As a reviewer, I want to clear the stored key, so that I can remove it from the device when I'm done.
@@ -128,7 +128,7 @@ The look is "Paper": a warm reading app. Light theme on a cream page with ink te
 **Copy** (short and honest; the reviewer agent checks it against the code):
 
 - Under the key field: "Stored only on this device, encrypted with Android Keystore. Sent with each request so the server can call ElevenLabs for you; the server never saves or logs it."
-- Key permissions (collapsible, under the key field): grant **Text to Speech: Access** (required) and **Administration → User: Read** (optional, shows your remaining credits); nothing else is needed; consider setting a credit limit on the key.
+- Key permissions (collapsible, under the key field): grant **Text to Speech: Access** (required) and **Administration → User: Access** (optional, shows your remaining credits); nothing else is needed; consider setting a credit limit on the key.
 - Under the text field: "Don't paste personal or sensitive information. Text and generated audio are cached on the server for up to 90 days and replay for anyone who submits the same text."
 - Error and empty-state wording beyond these is the builder's, kept short and specific.
 
