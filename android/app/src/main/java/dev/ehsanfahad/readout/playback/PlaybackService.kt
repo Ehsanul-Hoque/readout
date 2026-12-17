@@ -2,20 +2,27 @@ package dev.ehsanfahad.readout.playback
 
 import android.app.PendingIntent
 import android.content.Intent
+import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
+import dev.ehsanfahad.readout.BuildConfig
 import dev.ehsanfahad.readout.MainActivity
 import dev.ehsanfahad.readout.ReadoutApp
+import dev.ehsanfahad.readout.data.toApiError
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Owns the one ExoPlayer and its media session. Media3 turns the session into the media notification and
@@ -23,6 +30,7 @@ import kotlinx.coroutines.launch
  * the notification and Bluetooth headphones control it through the session. The resume point is saved here,
  * next to the player, so it is kept even when no screen is open.
  */
+@OptIn(UnstableApi::class) // HttpDataSource's response-code exception, to spot an expired chunk
 class PlaybackService : MediaSessionService() {
     private var session: MediaSession? = null
 
@@ -63,6 +71,35 @@ class PlaybackService : MediaSessionService() {
                 }
             container.scope.launch(saves) { container.repository.saveResume(chunk.documentId, index, positionMs) }
         }
+        // The chunk last re-created after a 404, so a second 404 on it stops instead of looping.
+        var reposted: ChunkRef? = null
+
+        /**
+         * The server forgot this chunk (its spec expired): post the document again, which re-creates every
+         * chunk, and play the same queue again. Runs after the resume point taken at the error is saved.
+         */
+        fun recreate(chunk: ChunkRef) {
+            reposted = chunk
+            val single = player.mediaItemCount == 1
+            scope.launch {
+                val doc =
+                    try {
+                        withContext(saves) { container.repository.repost(chunk.documentId) }
+                    } catch (e: Exception) {
+                        container.chunks.report(e.toApiError().message)
+                        return@launch
+                    } ?: return@launch
+                val queue =
+                    if (single) {
+                        doc.chunks.find { it.index == chunk.index }?.let { Queue.one(doc, it, BuildConfig.BASE_URL) }
+                    } else {
+                        Queue.all(doc, BuildConfig.BASE_URL)
+                    } ?: return@launch
+                player.setMediaItems(queue.items, queue.startIndex, queue.startPositionMs)
+                player.prepare()
+                player.play()
+            }
+        }
         player.addListener(
             object : Player.Listener {
                 override fun onEvents(
@@ -71,6 +108,13 @@ class PlaybackService : MediaSessionService() {
                 ) {
                     val paused = events.contains(Player.EVENT_IS_PLAYING_CHANGED) && !player.isPlaying
                     if (paused || events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION)) saveResume()
+                    if (player.isPlaying) reposted = null
+                }
+
+                override fun onPlayerError(error: PlaybackException) {
+                    val status = (error.cause as? HttpDataSource.InvalidResponseCodeException)?.responseCode
+                    val chunk = ChunkRef.of(player.currentMediaItem?.mediaId) ?: return
+                    if (status == 404 && reposted != chunk) recreate(chunk)
                 }
             },
         )

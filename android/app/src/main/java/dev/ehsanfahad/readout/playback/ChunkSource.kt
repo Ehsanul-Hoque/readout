@@ -38,9 +38,9 @@ class ChunkSource(
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error.asStateFlow()
 
-    /** Forgets the last failure, when the user tries again. */
-    fun clearError() {
-        _error.value = null
+    /** Shows [message] as the playback error, or clears it with null (when the user tries again). */
+    fun report(message: String?) {
+        _error.value = message
     }
 
     private val client =

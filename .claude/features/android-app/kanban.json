@@ -1046,13 +1046,14 @@
         "actual_steps": [
             "Library: Play all on a document with chunks not fetched opens a ModalBottomSheet '<N> chunk(s) not cached · ~<X> credits' with an explanation, Cancel and Play; Play plays the whole document. A fully cached or fresh document, and Pause on the playing one, act at once. Single-chunk play stays sheet-free. Play all is enabled again for every document (TASK-018's temporary lock removed).",
             "The sheet looks the document up by id in the current Library, so it shows the current cost and does not show once nothing would cost credits.",
-            "No unit tests (PRD; the consent logic is consentForPlayAll, tested in TASK-010). Device check on the Pixel 7 Pro: the sheet showed '1 chunk not cached · ~622 credits'; Cancel left the card at ~622 and the player untouched; Play generated it (card '~0 cr to play · 622 spent'); Play all on the fully fetched 3-chunk document played with no sheet."
+            "No unit tests (PRD; the consent logic is consentForPlayAll, tested in TASK-010). Device check on the Pixel 7 Pro: the sheet showed '1 chunk not cached · ~622 credits'; Cancel left the card at ~622 and the player untouched; Play generated it (card '~0 cr to play · 622 spent'); Play all on the fully fetched 3-chunk document played with no sheet.",
+            "Committed feat(android): ask before spending credits on Play all."
         ],
-        "commit": null,
+        "commit": "3a1adbd",
         "verify": [
             "device"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-16"
     },
     {
@@ -1069,12 +1070,17 @@
             "Check on a device by deleting the chunk spec from the backend's local store",
             "Commit the change with a scoped feat(android): re-create expired chunks during playback message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "PlaybackService.onPlayerError: a 404 (InvalidResponseCodeException, intact in the service's process) re-posts the document via repository.repost on the serial save lane (after the resume point taken at the error), then reloads the same kind of queue (Queue.one for a single chunk, Queue.all from the saved, clamped resume point) and plays. A second 404 on the same chunk stops with the mapped message; 'reposted' resets once playback is under way. A failed re-post shows its mapped message (ChunkSource.clearError became report(message)).",
+            "Repository.repost now returns the updated document (amended, so the service can rebuild the queue without another lookup). Deleting the loaded document stops and clears the player first (PlayerConnection.stop).",
+            "Device check on the Pixel 7 Pro, expiring chunk 2 by deleting its spec and audio from the fake backend's .audio-cache: single-chunk play and Play all both went 404, POST /v1/documents, 200 and played on; with a stub answering every chunk 404 (POSTs passed through), exactly one re-post, then a stop with the banner; deleting the loaded document left the session at NONE and removed the mini player. Re-anchored the TASK-009, FIX-001 and FIX-003 mutation specs; all killed.",
+            "Found while checking (not fixed here): recordCached sets credits to 0, so a chunk this device paid for, turned CACHED by a re-post (FIX-003 rule), loses its credits on the next cache hit ('1,686 spent' fell to '764'). Raised with the maintainer as a FIX item."
+        ],
         "commit": null,
         "verify": [
             "device"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-16"
     },
     {

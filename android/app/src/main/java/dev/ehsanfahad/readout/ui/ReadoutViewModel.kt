@@ -141,6 +141,8 @@ class ReadoutViewModel(
     }
 
     fun deleteDocument(id: Long) {
+        // Stop first, so the player doesn't go on fetching chunks of a document that no longer exists.
+        if (nowPlaying.value?.chunk?.documentId == id) player.stop()
         viewModelScope.launch { container.repository.delete(id) }
     }
 
@@ -163,7 +165,7 @@ class ReadoutViewModel(
     fun togglePlayback() = player.toggle()
 
     private fun play(queue: Queue) {
-        container.chunks.clearError()
+        container.chunks.report(null)
         player.play(queue)
     }
 

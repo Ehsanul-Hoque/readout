@@ -86,6 +86,14 @@ class PlayerConnection(
         }
     }
 
+    /** Stops and empties the player. */
+    fun stop() {
+        controller?.run {
+            stop()
+            clearMediaItems()
+        }
+    }
+
     fun release() = MediaController.releaseFuture(connecting)
 
     private fun sync(player: Player) {

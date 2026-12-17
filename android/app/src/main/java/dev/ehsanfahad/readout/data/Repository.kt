@@ -66,10 +66,11 @@ class Repository(
      * Posts a document again after the server forgot its chunks (a 404), and replaces its chunk list
      * with the new manifest. Each chunk's status comes from the server (what it still has cached decides what
      * Play all asks consent for); a chunk whose hash is unchanged keeps the credits it already cost. The resume
-     * point is moved back inside the document if it now has fewer chunks.
+     * point is moved back inside the document if it now has fewer chunks. Returns the updated document, or null
+     * if it was deleted.
      */
-    suspend fun repost(documentId: Long) {
-        val old = dao.document(documentId) ?: return
+    suspend fun repost(documentId: Long): DocumentWithChunks? {
+        val old = dao.document(documentId) ?: return null
         val doc = old.document
         val manifest = api.createDocument(DocumentRequest(doc.text, doc.voiceId, installId()))
         val known = old.chunks.associateBy { it.hash }
@@ -90,6 +91,7 @@ class Repository(
             ),
             chunks,
         )
+        return dao.document(documentId)
     }
 
     // documentId 0 for a new document: LibraryDao.insert(document, chunks) fills in the real id.
