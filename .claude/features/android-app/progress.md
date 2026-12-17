@@ -239,3 +239,10 @@
 - Test: `aCacheHitAfterARepostKeepsWhatTheChunkCost` (miss at 253, re-post reporting it cached, then a hit): RED was "expected (CACHED, 253) but was (CACHED, 0)"; it now checks the chunk and the document's `spentCredits`. Mutation: re-adding the reset is killed by that test. FIX-001 and TASK-009 specs re-anchored, all killed.
 - Note: the device's existing data keeps the already-zeroed credits; only new hits are fixed.
 - Files modified: `data/Db.kt`, test `data/RepositoryTest.kt`, `mutations/FIX-016.json` (new).
+
+## [2026-12-17 23:10] FIX-017: the playback error is pinned under the toolbar
+- Reported by the maintainer: the error banner was the first item of the scrolling list, so with the list scrolled it was out of sight and a failed play looked like nothing happened. Options discussed: scroll to the top (loses the user's place, and errors from the notification would jump the list), an overlay (covers the row being used), or a fixed banner; the maintainer chose the pinned banner.
+- What changed: the Library's content is a Column with the banner between the top bar and the list, so the list just gets shorter while it shows. The banner has a close button (`ic_close`, previously unused) that clears the error through `dismissPlaybackError`; starting a play still clears it too.
+- Device check (Pixel 7 Pro, stub answering 402 on 8001): banner at y 438-606 under the toolbar both with the list at the top and scrolled down (first card's title cut off); Close removed it; with the backend restored, a play cleared it.
+- Follow-up from the maintainer: an 8 dp bottom margin under the banner so scrolled cards stop short of it instead of touching it; checked on the Pixel with the list scrolled.
+- Files modified: `ui/LibraryScreen.kt`, `ui/ReadoutViewModel.kt`.

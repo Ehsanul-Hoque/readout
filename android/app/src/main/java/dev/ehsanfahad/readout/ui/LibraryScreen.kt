@@ -90,38 +90,30 @@ fun LibraryScreen(
         },
         bottomBar = { nowPlaying?.let { MiniPlayer(it, playing, onToggle = model::togglePlayback) } },
     ) { padding ->
-        if (documents.isEmpty()) {
-            EmptyLibrary(Modifier.padding(padding))
-        } else {
-            LazyColumn(
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.padding(padding),
-            ) {
-                playbackError?.let { message ->
-                    item(key = "error") {
-                        Surface(color = MaterialTheme.colorScheme.errorContainer, shape = MaterialTheme.shapes.medium) {
-                            Text(
-                                message,
-                                color = MaterialTheme.colorScheme.onErrorContainer,
-                                modifier = Modifier.fillMaxWidth().padding(16.dp),
-                            )
-                        }
+        Column(Modifier.padding(padding)) {
+            // Pinned above the list, so a failure shows wherever the list is scrolled.
+            playbackError?.let { ErrorBanner(it, onClose = model::dismissPlaybackError) }
+            if (documents.isEmpty()) {
+                EmptyLibrary()
+            } else {
+                LazyColumn(
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    items(documents, key = { it.document.id }) { doc ->
+                        val id = doc.document.id
+                        DocumentCard(
+                            doc,
+                            startExpanded = id == expandedId,
+                            current = nowPlaying?.chunk,
+                            playing = playing,
+                            onPlayAll = { needsConsent ->
+                                if (needsConsent) confirming = id else model.playAll(doc)
+                            },
+                            onPlayChunk = { chunk -> model.playChunk(doc, chunk) },
+                            onDelete = { deleting = id },
+                        )
                     }
-                }
-                items(documents, key = { it.document.id }) { doc ->
-                    val id = doc.document.id
-                    DocumentCard(
-                        doc,
-                        startExpanded = id == expandedId,
-                        current = nowPlaying?.chunk,
-                        playing = playing,
-                        onPlayAll = { needsConsent ->
-                            if (needsConsent) confirming = id else model.playAll(doc)
-                        },
-                        onPlayChunk = { chunk -> model.playChunk(doc, chunk) },
-                        onDelete = { deleting = id },
-                    )
                 }
             }
         }
@@ -304,6 +296,35 @@ private fun ChunkRow(
                     )
                     Text(chunk.spokenText, style = MaterialTheme.typography.bodyMedium)
                 }
+            }
+        }
+    }
+}
+
+/** Why playback stopped, until the user closes it or plays again. */
+@Composable
+private fun ErrorBanner(
+    message: String,
+    onClose: () -> Unit,
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.errorContainer,
+        shape = MaterialTheme.shapes.medium,
+        // The bottom gap keeps scrolled cards from running into the banner.
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                message,
+                color = MaterialTheme.colorScheme.onErrorContainer,
+                modifier = Modifier.weight(1f).padding(start = 16.dp, top = 12.dp, bottom = 12.dp),
+            )
+            IconButton(onClick = onClose) {
+                Icon(
+                    painterResource(R.drawable.ic_close),
+                    contentDescription = "Close error",
+                    tint = MaterialTheme.colorScheme.onErrorContainer,
+                )
             }
         }
     }

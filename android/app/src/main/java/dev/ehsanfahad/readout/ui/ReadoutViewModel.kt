@@ -164,6 +164,8 @@ class ReadoutViewModel(
 
     fun togglePlayback() = player.toggle()
 
+    fun dismissPlaybackError() = container.chunks.report(null)
+
     private fun play(queue: Queue) {
         container.chunks.report(null)
         player.play(queue)

@@ -1100,15 +1100,16 @@
         "actual_steps": [
             "RED: RepositoryTest.aCacheHitAfterARepostKeepsWhatTheChunkCost (miss 253, re-post with the chunk cached, then a hit) failed with expected (CACHED, 253) but was (CACHED, 0).",
             "GREEN: LibraryDao.recordCached no longer sets credits = 0; all 24 tests pass.",
-            "Mutation spec mutations/FIX-016.json (re-adding the reset): killed by the new test. Re-anchored FIX-001 and TASK-009 (Db.kt lines moved); all killed."
+            "Mutation spec mutations/FIX-016.json (re-adding the reset): killed by the new test. Re-anchored FIX-001 and TASK-009 (Db.kt lines moved); all killed.",
+            "Committed fix(android): keep paid credits when a chunk is served from cache."
         ],
-        "commit": null,
+        "commit": "5f01eef",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
         "found_in": "TASK-020",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-17"
     },
     {
@@ -1123,13 +1124,17 @@
             "Check on a device: scrolled down, a failing play shows the banner at once; close hides it; the next play clears it",
             "Commit the change with a scoped fix(android): pin the playback error under the toolbar message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Library content is now a Column: the error banner (ErrorBanner, errorContainer, ic_close button 'Close error') sits between the top bar and the LazyColumn, outside the scrolling list; closing calls ReadoutViewModel.dismissPlaybackError (ChunkSource.report(null)); the next play still clears it.",
+            "Device check on the Pixel 7 Pro with a 402 stub behind adb reverse: with the list at the top and again scrolled down (first card's title cut off), the banner showed at the same place under the toolbar (y 438-606); Close hid it; after restoring the backend, a working play cleared it.",
+            "Added at the maintainer's request: an 8 dp bottom margin under the banner, so scrolled cards stop short of it; checked on the Pixel with the list scrolled (the cut-off card ends below the banner with a gap)."
+        ],
         "commit": null,
         "verify": [
             "device"
         ],
         "found_in": "maintainer",
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-17"
     },
     {
