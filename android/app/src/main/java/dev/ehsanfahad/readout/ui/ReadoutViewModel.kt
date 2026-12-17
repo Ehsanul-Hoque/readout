@@ -6,6 +6,7 @@ import dev.ehsanfahad.readout.AppContainer
 import dev.ehsanfahad.readout.data.DocumentWithChunks
 import dev.ehsanfahad.readout.data.VoiceDto
 import dev.ehsanfahad.readout.data.toApiError
+import dev.ehsanfahad.readout.playback.PlayerConnection
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -33,6 +34,7 @@ sealed interface KeyStatus {
 /** One view model for both screens: they share the key, the voice and the Library. */
 class ReadoutViewModel(
     private val container: AppContainer,
+    private val player: PlayerConnection,
 ) : ViewModel() {
     val library: StateFlow<List<DocumentWithChunks>> =
         // Eagerly: loaded while Home is open, so the Library never flashes its empty state on the way in.
@@ -137,6 +139,17 @@ class ReadoutViewModel(
     fun deleteDocument(id: Long) {
         viewModelScope.launch { container.repository.delete(id) }
     }
+
+    /** The hash of the chunk in the player, and whether it is playing: for the Library's play buttons. */
+    val nowPlaying: StateFlow<String?> = player.nowPlaying
+    val playing: StateFlow<Boolean> = player.playing
+
+    fun toggleChunk(
+        hash: String,
+        title: String,
+    ) = player.toggle(hash, title)
+
+    override fun onCleared() = player.release()
 
     private suspend fun checkKey() {
         _keyStatus.value = KeyStatus.Checking

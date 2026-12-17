@@ -61,6 +61,8 @@ fun LibraryScreen(
     modifier: Modifier = Modifier,
 ) {
     val documents by model.library.collectAsStateWithLifecycle()
+    val nowPlaying by model.nowPlaying.collectAsStateWithLifecycle()
+    val playing by model.playing.collectAsStateWithLifecycle()
     var deleting by rememberSaveable { mutableStateOf<Long?>(null) }
 
     Scaffold(
@@ -86,7 +88,15 @@ fun LibraryScreen(
             ) {
                 items(documents, key = { it.document.id }) { doc ->
                     val id = doc.document.id
-                    DocumentCard(doc, startExpanded = id == expandedId, onDelete = { deleting = id })
+                    DocumentCard(
+                        doc,
+                        startExpanded = id == expandedId,
+                        playingHash = nowPlaying.takeIf { playing },
+                        onToggleChunk = { chunk ->
+                            model.toggleChunk(chunk.hash, "${doc.document.title} · ${chunk.index + 1}")
+                        },
+                        onDelete = { deleting = id },
+                    )
                 }
             }
         }
@@ -112,6 +122,8 @@ fun LibraryScreen(
 private fun DocumentCard(
     doc: DocumentWithChunks,
     startExpanded: Boolean,
+    playingHash: String?,
+    onToggleChunk: (Chunk) -> Unit,
     onDelete: () -> Unit,
 ) {
     var expanded by rememberSaveable(doc.document.id) { mutableStateOf(startExpanded) }
@@ -161,7 +173,7 @@ private fun DocumentCard(
                 Column {
                     doc.sortedChunks.forEach { chunk ->
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        ChunkRow(chunk)
+                        ChunkRow(chunk, playing = chunk.hash == playingHash, onToggle = { onToggleChunk(chunk) })
                     }
                 }
             }
@@ -183,7 +195,11 @@ private fun VariantChip(variant: String) {
 }
 
 @Composable
-private fun ChunkRow(chunk: Chunk) {
+private fun ChunkRow(
+    chunk: Chunk,
+    playing: Boolean,
+    onToggle: () -> Unit,
+) {
     var showSpoken by rememberSaveable(chunk.documentId, chunk.index) { mutableStateOf(false) }
     Column(
         Modifier
@@ -216,8 +232,11 @@ private fun ChunkRow(chunk: Chunk) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            IconButton(onClick = {}, enabled = false) {
-                Icon(painterResource(R.drawable.ic_play_arrow), contentDescription = "Play chunk ${chunk.index + 1}")
+            IconButton(onClick = onToggle) {
+                Icon(
+                    painterResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play_arrow),
+                    contentDescription = "${if (playing) "Pause" else "Play"} chunk ${chunk.index + 1}",
+                )
             }
         }
         AnimatedVisibility(showSpoken) {

@@ -948,12 +948,18 @@
             "Check on a device: a cached chunk plays, the notification appears, pause from the notification",
             "Commit the change with a scoped feat(android): add playback service message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Created branch android-app/playback from main.",
+            "Added playback/PlaybackService.kt: MediaSessionService owning one ExoPlayer (speech audio attributes with audio focus, pause on becoming noisy), a session activity that opens the app, default Media3 notification; manifest declares the service (mediaPlayback type) and FOREGROUND_SERVICE(_MEDIA_PLAYBACK) permissions; media3-exoplayer and media3-session dependencies.",
+            "Added playback/PlayerConnection.kt: connects a MediaController, toggle(hash, title) plays /v1/chunks/<hash>.mp3 or pauses/resumes the loaded chunk, exposes nowPlaying and playing flows; created in MainActivity, owned by ReadoutViewModel (released in onCleared).",
+            "Added (not planned): the Library's chunk play buttons are enabled and show Pause for the playing chunk, so the device check plays a real row. The chunk URL is built from the hash (the manifest URL is /v1/chunks/<hash>.mp3 and is not stored). No key header yet; that is TASK-017.",
+            "Device check on the Pixel 7 Pro: a server-cached chunk plays (buffering, playing, ended at 1,055 ms); the service runs in the foreground with type mediaPlayback and a MediaStyle notification titled with the chunk; a media-button pause (the notification and headphone path) paused it at 87 ms, the row flipped back to Play, and play resumed it. Details in progress.md."
+        ],
         "commit": null,
         "verify": [
             "device"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-16"
     },
     {
