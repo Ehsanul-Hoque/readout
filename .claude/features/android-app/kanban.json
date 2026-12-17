@@ -1182,14 +1182,15 @@
         "actual_steps": [
             "Added ChunkRef.resumePoint(ended, positionMs) in Queue.kt (the next chunk from 0 once ended, otherwise the current index and position); PlaybackService.saveResume calls it. No behaviour change.",
             "QueueTest: a stopped chunk resumes where it stands; a finished chunk resumes at the next one, and finishing the last chunk makes Queue.all start over (6 queue tests pass). These describe existing behaviour, so there was no RED; the mutations prove the tests bite.",
-            "Mutation spec mutations/REFACTOR-001.json: 5 of 5 killed; TASK-018 spec re-anchored, all killed. No separate device check: the service wiring is one call, covered by TASK-022's resume-after-kill run."
+            "Mutation spec mutations/REFACTOR-001.json: 5 of 5 killed; TASK-018 spec re-anchored, all killed. No separate device check: the service wiring is one call, covered by TASK-022's resume-after-kill run.",
+            "Committed refactor(android): test the resume rule next to the queue."
         ],
-        "commit": null,
+        "commit": "fee50f4",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-17"
     },
     {
@@ -1207,13 +1208,17 @@
             "Mutation spec in mutations/TASK-027.json over recordFresh, recordCached and repost's credit keeping; every mutation killed",
             "Commit the change with a scoped test(android): replay a chunk's credit lifecycle message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "RepositoryTest.aChunksCreditsAreRightThroughItsWholeLifecycle: one chunk through nine steps (created, served from cache generated elsewhere, re-posted expired, generated, replayed, re-posted still cached, replayed, re-posted expired again, generated again), checking (status, credits, spent, to play) after each, written as a table with named actions (miss, hit, repostCached, repostExpired).",
+            "Amended: the planned seven steps missed the hit on a never-fetched chunk; the mutation 'hit not recorded' survived, so two steps were added at the start.",
+            "Mutation spec mutations/TASK-027.json, run against this one test only (8 mutations over recordFresh, recordCached, recordChunkResult and repost, including the FIX-001/003/016/018 rules): all killed. TASK-009, FIX-016 and FIX-018 specs still all killed."
+        ],
         "commit": null,
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-17"
     },
     {
