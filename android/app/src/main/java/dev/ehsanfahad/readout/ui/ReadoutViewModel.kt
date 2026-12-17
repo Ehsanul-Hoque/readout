@@ -1,0 +1,159 @@
+package dev.ehsanfahad.readout.ui
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dev.ehsanfahad.readout.AppContainer
+import dev.ehsanfahad.readout.data.DocumentWithChunks
+import dev.ehsanfahad.readout.data.VoiceDto
+import dev.ehsanfahad.readout.data.toApiError
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+/** What the app knows about the stored ElevenLabs key. */
+sealed interface KeyStatus {
+    data object None : KeyStatus
+
+    data object Checking : KeyStatus
+
+    /** [credits] is null for a restricted key without account access: it works, but can't see its credits. */
+    data class Valid(
+        val credits: Int?,
+    ) : KeyStatus
+
+    data class Problem(
+        val message: String,
+    ) : KeyStatus
+}
+
+/** One view model for both screens: they share the key, the voice and the Library. */
+class ReadoutViewModel(
+    private val container: AppContainer,
+) : ViewModel() {
+    val library: StateFlow<List<DocumentWithChunks>> =
+        // Eagerly: loaded while Home is open, so the Library never flashes its empty state on the way in.
+        container.repository.library().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val storedKey: StateFlow<String?> = container.settings.apiKey
+
+    private val _keyStatus = MutableStateFlow<KeyStatus>(KeyStatus.None)
+    val keyStatus: StateFlow<KeyStatus> = _keyStatus.asStateFlow()
+
+    private val _voices = MutableStateFlow<List<VoiceDto>>(emptyList())
+    val voices: StateFlow<List<VoiceDto>> = _voices.asStateFlow()
+
+    /** The chosen voice, or null until the user picks one (the screen then shows the first voice). */
+    val voiceId: StateFlow<String?> = container.settings.voiceId.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val speed: StateFlow<Float> = container.settings.speed.stateIn(viewModelScope, SharingStarted.Eagerly, 1f)
+
+    /** Home's message for a failed Generate or voice list, or null. */
+    private val _homeError = MutableStateFlow<String?>(null)
+    val homeError: StateFlow<String?> = _homeError.asStateFlow()
+
+    private val _generating = MutableStateFlow(false)
+    val generating: StateFlow<Boolean> = _generating.asStateFlow()
+
+    init {
+        loadVoices()
+        // Check the key whenever it changes, including the stored one arriving at start-up.
+        viewModelScope.launch {
+            storedKey.collectLatest { key -> if (key == null) _keyStatus.value = KeyStatus.None else checkKey() }
+        }
+    }
+
+    /** Saves a pasted key after a shape check, so an obviously wrong paste is reported rather than stored. */
+    fun saveKey(input: String) {
+        val key = input.trim()
+        if (!KEY_SHAPE.matches(key)) {
+            _keyStatus.value = KeyStatus.Problem("That doesn't look like an ElevenLabs API key.")
+            return
+        }
+        viewModelScope.launch { container.settings.saveApiKey(key) }
+    }
+
+    fun clearKey() {
+        viewModelScope.launch { container.settings.clearApiKey() }
+    }
+
+    /** Retry after a failure: reload the voices and check the stored key again (it may have failed offline). */
+    fun refresh() {
+        loadVoices()
+        if (storedKey.value != null) viewModelScope.launch { checkKey() }
+    }
+
+    private fun loadVoices() {
+        viewModelScope.launch {
+            try {
+                _voices.value = container.api.voices()
+                _homeError.value = null
+            } catch (e: Exception) {
+                _homeError.value = e.toApiError().message
+            }
+        }
+    }
+
+    fun selectVoice(id: String) {
+        viewModelScope.launch { container.settings.setVoiceId(id) }
+    }
+
+    fun selectSpeed(speed: Float) {
+        viewModelScope.launch { container.settings.setSpeed(speed) }
+    }
+
+    /**
+     * The document Generate just created, for the screen to open; cleared with [openedCreated]. State rather
+     * than a callback, so a rotation while the post is in flight neither loses it nor keeps the old screen alive.
+     */
+    private val _created = MutableStateFlow<Long?>(null)
+    val created: StateFlow<Long?> = _created.asStateFlow()
+
+    fun openedCreated() {
+        _created.value = null
+    }
+
+    /** Posts the text (free: no audio is made yet); the new document's id arrives in [created]. */
+    fun generate(
+        text: String,
+        voiceId: String,
+    ) {
+        if (_generating.value) return
+        viewModelScope.launch {
+            _generating.value = true
+            _homeError.value = null
+            try {
+                _created.value = container.repository.createDocument(text, voiceId)
+            } catch (e: Exception) {
+                _homeError.value = e.toApiError().message
+            } finally {
+                _generating.value = false
+            }
+        }
+    }
+
+    fun deleteDocument(id: Long) {
+        viewModelScope.launch { container.repository.delete(id) }
+    }
+
+    private suspend fun checkKey() {
+        _keyStatus.value = KeyStatus.Checking
+        _keyStatus.value =
+            try {
+                KeyStatus.Valid(container.api.me().remainingCredits)
+            } catch (e: Exception) {
+                KeyStatus.Problem(e.toApiError().message)
+            }
+    }
+
+    companion object {
+        // The shape the backend accepts (backend/app/keys.py).
+        private val KEY_SHAPE = Regex("[A-Za-z0-9_-]{16,128}")
+
+        /** The backend's cap on pasted text, counted as it counts: in Unicode code points (backend/app/textprep.py). */
+        const val MAX_DOCUMENT_CHARS = 10_000
+        val SPEEDS = listOf(0.75f, 1f, 1.25f, 1.5f, 2f)
+    }
+}

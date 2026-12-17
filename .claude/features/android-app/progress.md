@@ -117,3 +117,80 @@
   - The backend answers 401 for a missing, malformed or rejected key alike: the UI should check whether a key is stored before showing "rejected" (PRD stories 16 and 40).
   - `Settings.apiKey` is null until DataStore's first read; anything that calls the API at cold start should wait for the first value.
   - FIX-004's darker amber gets its visual check in TASK-015.
+
+## [2026-12-17 15:20] TASK-011: container, view model and navigation
+- What changed: `ReadoutApp` creates one `AppContainer` (a process-long coroutine scope on `Dispatchers.Default`, `Settings`, the API client reading `settings.apiKey` per request, and the `Repository` on the Room DAO). `ui/ReadoutViewModel` is shared by both screens and for now exposes the Library as a `StateFlow`. `MainActivity` hosts Navigation Compose with type-safe `@Serializable` routes: `Home` and `Library(expand: Long?)`, the id being the document to open expanded after Generate. `HomeScreen` and `LibraryScreen` are placeholders with their top bars (Library button; back arrow), to be filled by TASK-012 to TASK-014.
+- Assets (requested at the start of this item): 13 Material Symbols Rounded vector drawables (`ic_expand_mode.xml` held the expand-more chevron and was renamed `ic_expand_more.xml`) and the empty-state illustration, downscaled from the generated 3328 px PNG (1.8 MB) to a 720 px WebP with alpha (41 KB) in `drawable-nodpi` (shown at about 180 dp, so 720 px covers xxxhdpi). Its ink outlines may be faint on the dark theme; checked in TASK-014.
+- Device: Pixel 7 Pro over wireless adb. Home -> Library -> back works; the Library reads 0 documents from Room. Lora titles and Work Sans text render.
+- Lint: new `UnusedResources` warning for icons that TASK-012 to TASK-014 use. The Compose ktlint rules require a `modifier` parameter on screens; added.
+- Files modified: `ReadoutApp.kt`, `MainActivity.kt`, `ui/ReadoutViewModel.kt`, `ui/HomeScreen.kt`, `ui/LibraryScreen.kt` (new), `res/drawable/` (13 icons), `res/drawable-nodpi/library_empty.webp`, `app/build.gradle.kts` (lifecycle compose, navigation).
+
+## [2026-12-17 15:30] TASK-012: Home key section
+- What changed: `ReadoutViewModel` gains `KeyStatus` and the key flow. `saveKey` trims the paste and checks the backend's key shape (`[A-Za-z0-9_-]{16,128}`) before storing, so a bad paste says "That doesn't look like an ElevenLabs API key" instead of being silently not sent (REVIEW-001 hand-off). The stored key is re-checked with `/v1/me` whenever it changes, which also covers the null-then-loaded value at cold start. `HomeScreen` shows the key field (hidden by default, show/hide), Save and Clear, a status line ("10,000 credits left", "Key works · credits hidden", or the mapped error), the PRD's trust copy, and a collapsible "Which permissions does the key need?" list.
+- Device (Pixel 7 Pro, local backend with the fake ElevenLabs client): the server ran from a scratch folder with `ELEVENLABS_FAKE=1 ELEVENLABS_KEY=` so `backend/.env` (with the real key) was never read; `/v1/me` without a header answered 401, proving no fallback. Checked: fresh install shows "No key saved"; "abc" is refused; a fake key saves and shows 10,000 credits; show/hide and the permissions list work; after force-stop the key decrypts from the Keystore and is re-checked; Clear works. `grep` of the server log and logcat: the key appears only in adbd's record of my own `input text` command.
+- Not checked: the restricted-key "credits hidden" line (the default fake has no restricted keys).
+- Notes for next developer: at cold start the status reads "No key saved" for a moment before the stored key loads; acceptable. The local fake backend is started from `/private/tmp/.../scratchpad/backend-run` (see the command in this session); it may still be running.
+- Files modified: `ui/ReadoutViewModel.kt`, `ui/HomeScreen.kt`, `MainActivity.kt`.
+
+## [2026-12-17 15:45] TASK-013: voice, speed, text and Generate on Home
+- What changed: the view model loads the voices once (Retry on failure), keeps voice and speed in Settings, and `generate()` posts the text and hands the new id to the screen, which opens `Library(expand = id)`. Home now has Voice and Speed dropdowns (voice descriptions in the menu), the text field with a live "N chars · ~N credits" line, the PRD's privacy warning, and Generate, which says why it's disabled (blank text; over 10,000 characters, counted in code points like the backend's `len()`; no key; no voices yet). Server errors show under the button with the shared `ApiError` wording.
+- Decisions: `HomeScreen` takes the view model and collects its own state, instead of a dozen parameters and callbacks; screens are the only composables that see the view model. `ExposedDropdownMenu` (a member of the box scope) is reported unresolved by Kotlin 2.4.21 against material3 1.5.0 even though `javap` shows it in the jar; `DropdownMenu` with `Modifier.exposedDropdownSize()` does the same job.
+- Device (Pixel 7 Pro, fake backend): no-key reason shown; estimate updates; Daniel and 1.5× survive a force-stop; Generate opened the Library on the new document ("1 documents (open: 1)" on the placeholder); with `adb reverse` removed, "Can't reach the Readout server." The 10,000-character limit was not typed on the device.
+- Files modified: `ui/ReadoutViewModel.kt`, `ui/HomeScreen.kt`, `MainActivity.kt`.
+
+## [2026-12-17 16:05] TASK-014: Library screen
+- What changed: `LibraryScreen` lists documents newest first as cards: the Lora title, "N chunks · ~X cr to play · Y spent" (`uncachedCredits`, `spentCredits`), the variant chip, Play all (disabled until the playback cycle), delete behind a confirm dialog ("It is removed from this device. Audio cached on the server is not affected."), and show/hide chunks; the document Generate just made opens expanded. Each chunk row shows its number, first line, status line and a (disabled) play button, and tapping it reveals what text preparation produced ("Spoken as"). The empty state uses the illustration.
+- Device (Pixel 7 Pro, fake backend): a four-paragraph text became 3 chunks (the short title merges into the first, as the backend's 200-character minimum intends); the spoken text reads "twenty nineteen", "one thousand", "O of n log n"; deleting the second document left the first; the empty state looks right in both themes, and the illustration's ink outlines read fine on espresso, so no backing circle.
+- Fixed while checking: "1 chunks"; a not-fetched row repeated its size (its estimate already is its size); dark-mode cards were darker than the page because Material 3's `surfaceContainerLowest` is the darkest tone in dark schemes, so cards now use `surfaceContainerLow`, set to white in Paper and `#201B16` in Warm night (text on it 8.25:1 to 13.75:1).
+- Mishap: one test script pressed Back on Home and closed the app; the maintainer asked whether it crashed. Logcat's crash buffer had nothing from Readout; the close was a normal task close. Scripts now press Back only when the keyboard is showing.
+- Files modified: `ui/LibraryScreen.kt`, `ui/ReadoutViewModel.kt` (deleteDocument), `ui/Theme.kt` (surfaceContainerLow), `MainActivity.kt`.
+
+## [2026-12-17 16:40] TASK-015: screens device run
+- Setup: the backend ran from a scratch folder with `ELEVENLABS_FAKE=1 ELEVENLABS_KEY=` (so `backend/.env` and its real key were never loaded; no credits); each device used `adb reverse tcp:8000 tcp:8000`. The emulator image (`system-images;android-36;google_apis;arm64-v8a`) was installed with `sdkmanager`, and the AVD `readout-test` (pixel_7 profile) created with `avdmanager`. Its first boot failed: "Not enough space to create userdata partition. Available: 8459 MB, need 12288 MB"; the AVD's `disk.dataPartition.size` is now 4G. The Mac has about 8 GB free.
+- A script drove each device through the same ten checks (uiautomator dump + `input`): fresh install shows no key; a malformed key is refused; a fake key saves and `/v1/me` shows 10,000 credits; voice Daniel and speed 1.5×; live estimate; Generate opens the Library on the new document, expanded; tapping a chunk shows its spoken text; screenshots light and dark; after a force-stop the voice, speed and key come back (Keystore decrypt and re-check); delete via the dialog leaves the empty state.
+- Results: Pixel 7 Pro (Android 17) 10/10. Poco X3 (Android 12) 10/10. HONOR Pad X9 (Android 13, landscape) 10/10 once the script scrolled from outside the text field (its swipe had scrolled the field itself). Emulator 9/10 scripted; the failing "voice and speed persist" check passed by hand: they appear about 4 s after launch, when the voice list arrives, and the script looked at 4 s.
+- Observations: the A/B split shows up across installs (the Poco got `api`, whose spoken text leaves "2024" for ElevenLabs to normalise; the others `rules`); the darker amber (FIX-004) reads well; the tablet layout simply stretches, which the PRD accepts; the HONOR keyboard autocorrected "LazyColumn" to "Last column" while the script typed (keyboard, not app). No crash on any device.
+- No FIX items: nothing broken.
+
+## [2026-12-17 17:00] REVIEW-002 findings; FIX-008: the key stays out of saved state
+- REVIEW-002 (readout-code-reviewer, base 4c01f37, report `review-report-screens.md`): PASS-WITH-FIXES, 0 P0, 0 P1, 2 P2, 6 P3. CI on draft PR 6 passed. Every claim checked against the code. Maintainer decisions (2026-12-17, "all recommended"): FIX-008 key field (#1), FIX-009 tidy-ups (#3, #4), FIX-010 navigation from state (#2), FIX-011 Retry re-checks the key (#5), FIX-012 eager Library (#6), FIX-013 the blank-text hint (#7), FIX-014 no backup (#8).
+- FIX-008 root cause (P2): the key field's text was `rememberSaveable`, so the decrypted key would be written in plaintext into the saved-state Bundle, which Android keeps outside the app process. It bought nothing: `LaunchedEffect(storedKey)` refills the field on every recreation. Now `remember`. Device: masked key present after launch and after a rotation (Pixel 7 Pro).
+
+## [2026-12-17 17:10] FIX-009: tidy-ups from the screens review
+- REVIEW-002 #3 and #4: three expressions ktlint had wrapped across several lines (the message colour on Home, the delete lambda and the card summary in the Library) are one line each, building the same text; a comment explains why the voice and speed menus use `DropdownMenu` with `exposedDropdownSize()`. No behaviour change.
+
+## [2026-12-17 17:25] FIX-010: open the new document from state
+- Root cause (REVIEW-002 #2, P2): `generate(text, voiceId, onCreated)` ran `onCreated` from a `viewModelScope` coroutine. The callback closed over the Activity's `NavController`; a rotation during the POST (seconds on a Cloud Run cold start) would navigate a dead controller and keep the old Activity alive until the call returned.
+- Fix: the view model publishes the new id as `created: StateFlow<Long?>`; `HomeScreen` reacts in a `LaunchedEffect(created)`, clears it with `openedCreated()` and navigates, through `rememberUpdatedState` so the newest callback is used. A recreated screen sees the pending id and navigates once.
+- Device: Generate tapped and the Pixel rotated in the same command; the Library opened on the new document, expanded; one Back returned Home.
+- Files modified: `ui/ReadoutViewModel.kt`, `ui/HomeScreen.kt`.
+
+## [2026-12-17 17:35] FIX-011: Retry re-checks the key too
+- REVIEW-002 #5: a key check that failed at launch (server unreachable) stayed failed for the session: Save was disabled because the key hadn't changed, and Retry only reloaded voices and only showed when the voice list was empty. `refresh()` now reloads the voices and re-checks a stored key, and Retry shows whenever Home has an error or the key status is a problem.
+- Device: launched with `adb reverse` removed, both the key line and Home said "Can't reach the Readout server."; after restoring it, Retry brought "10,000 credits left" and the voices.
+- Files modified: `ui/ReadoutViewModel.kt`, `ui/HomeScreen.kt`.
+
+## [2026-12-17 17:45] FIX-012: the Library loads before it opens
+- REVIEW-002 #6: `library` used `WhileSubscribed`, so its first collector (the Library screen) saw the `emptyList()` initial value and flashed "Nothing here yet" before Room answered. It is now `SharingStarted.Eagerly`: the view model starts with Home, so the list is ready before the Library opens.
+- Device: a screenshot taken 150 ms after tapping Library (mid-transition) already shows the document card.
+- Files modified: `ui/ReadoutViewModel.kt`.
+
+## [2026-12-17 17:50] FIX-013: the blank-text hint shows
+- REVIEW-002 #7: the message under Generate was `error ?: blocker.takeIf { text.isNotBlank() }`, so the "Paste some text to narrate." blocker could never appear; a first-time user saw a disabled button with no reason. Now `error ?: blocker`. Device: the hint shows under Generate with an empty text field (Pixel 7 Pro).
+- Files modified: `ui/HomeScreen.kt`.
+
+## [2026-12-17 18:05] FIX-014: app data stays on the device
+- REVIEW-002 #8: backups were on by default, so Android Auto Backup (and device-to-device transfer) would copy the DataStore file holding the encrypted key. It can't be decrypted elsewhere, since the Keystore key never leaves the device, but the trust copy says "Stored only on this device". Now `android:allowBackup="false"` for Android 11 and older, plus `dataExtractionRules` that exclude every domain from cloud backup and device transfer for Android 12+, where `allowBackup` alone no longer stops a device transfer. Lint's `DataExtractionRules` suggestion (add `fullBackupContent`) is moot with backup off, so it is ignored with a comment.
+- Device: `dumpsys package` on the Pixel no longer lists `ALLOW_BACKUP`; the app opens with its stored key.
+- Note: one build failed with "Number of loaded files in snapshots differs" in `kspDebugKotlin`, a stale KSP incremental snapshot; `./gradlew clean` fixed it.
+- Files modified: `AndroidManifest.xml`, `res/xml/data_extraction_rules.xml` (new).
+
+## [2026-12-17 18:15] REVIEW-002 closed: screens cycle
+- All eight findings fixed (FIX-008 to FIX-014, one commit each); `review-report-screens.md` shows the fix per finding and a Resolution section.
+- Hand-off to the playback cycle: the Library's Play all and chunk play buttons are in place but disabled; `consentForPlayAll()`, `statusLine` and `recordChunkResult` are ready to be wired. The fake backend's audio is a bundled one-second MP3, so playback checks will hear short clips. The local fake backend runs from the scratchpad (`ELEVENLABS_FAKE=1 ELEVENLABS_KEY=`), never from `backend/` with its `.env`.
+
+## [2026-12-17 19:40] FIX-015: the text field stays above the keyboard
+- Reported by the maintainer: tapping the text field scrolled it above the keyboard, then every keystroke flicked the layout back to the top and back.
+- Reproduced on the Pixel by reading the field's bounds: after the tap the whole window panned up about 640 px; after the first keystroke it snapped back, leaving the field's lower part behind the keyboard. Cause: with edge-to-edge drawing and nothing in the layout consuming the IME inset, Compose's scroll area still spanned the whole screen, so bring-into-view saw nothing to do and the system fell back to panning the window, which each recomposition reset.
+- Fix: `Modifier.imePadding()` on Home's scrolling column (the keyboard shrinks the scroll area, and the focused field is scrolled into view by Compose) and `windowSoftInputMode="adjustResize"` on `MainActivity` (no window pan). Re-measured: the field stays at y 876-1688 above the keyboard (top at 1772) through five words and line breaks; the top bar stays.
+- Files modified: `ui/HomeScreen.kt`, `AndroidManifest.xml`.
