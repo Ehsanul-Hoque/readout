@@ -620,13 +620,14 @@
             "Home: Voice (names with descriptions) and Speed dropdowns, text field with live chars and credit estimate, the PRD privacy warning, Generate with the reason it's disabled (blank, over 10,000, no key, no voices) and errors; Generate opens Library(expand = id).",
             "Amended: HomeScreen takes the view model and collects its own state (one parameter instead of a dozen callbacks); callbacks named in the present tense (onOpenDocument) for the Compose lint rules.",
             "Amended: ExposedDropdownMenu would not resolve against material3 1.5.0 with Kotlin 2.4.21 (the member is in the jar, but the compiler reports it unresolved); used DropdownMenu with Modifier.exposedDropdownSize() inside ExposedDropdownMenuBox instead.",
-            "Device check on the Pixel 7 Pro with the fake backend: without a key Generate says 'Add your ElevenLabs key to generate'; 18 chars shows ~18 credits; voice list shows descriptions; Daniel and 1.5x persist across a force-stop; Generate opens the Library with the new document; with adb reverse removed, Generate shows 'Can't reach the Readout server.' Over-10,000 not typed on the device."
+            "Device check on the Pixel 7 Pro with the fake backend: without a key Generate says 'Add your ElevenLabs key to generate'; 18 chars shows ~18 credits; voice list shows descriptions; Daniel and 1.5x persist across a force-stop; Generate opens the Library with the new document; with adb reverse removed, Generate shows 'Can't reach the Readout server.' Over-10,000 not typed on the device.",
+            "Committed feat(android): add text entry and Generate to Home."
         ],
-        "commit": null,
+        "commit": "83dffbf",
         "verify": [
             "device"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-16"
     },
     {
@@ -647,12 +648,17 @@
             "Check on a device",
             "Commit the change with a scoped feat(android): add the Library screen message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "LibraryScreen (takes the view model like Home): LazyColumn of document cards (Lora title, chunk count with singular, ~credits to play from uncachedCredits, spent, variant chip, Play all disabled until the playback cycle, delete with a confirm dialog, show/hide chunks; the Generate target opens expanded); chunk rows (number, first line, status line, disabled play button) that reveal 'Spoken as' text on tap; empty state with the illustration.",
+            "Device check on the Pixel 7 Pro with the fake backend: a four-paragraph text made 3 chunks (title merged into the first, under 200 chars); spoken text shows numbers and O(n log n) read out; delete dialog removes only the chosen document; empty state checked in light and dark (illustration reads fine on espresso, no backing circle needed).",
+            "Fixed during the device check: '1 chunks' -> '1 chunk'; a not-fetched chunk no longer repeats its size (its estimate is its size); dark cards were darker than the page (M3 surfaceContainerLowest is the darkest in dark), so cards use surfaceContainerLow, set to white in Paper and #201B16 in Warm night (text on it 8.25-13.75:1).",
+            "Device-check mishap, not an app bug: my script's Back key closed the app from Home; logcat had no crash. Later checks hide the keyboard only when it is shown."
+        ],
         "commit": null,
         "verify": [
             "device"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-16"
     },
     {

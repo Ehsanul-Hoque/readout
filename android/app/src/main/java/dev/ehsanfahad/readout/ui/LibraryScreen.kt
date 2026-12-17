@@ -1,29 +1,68 @@
 package dev.ehsanfahad.readout.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.ehsanfahad.readout.R
+import dev.ehsanfahad.readout.data.Chunk
+import dev.ehsanfahad.readout.data.ChunkStatus
 import dev.ehsanfahad.readout.data.DocumentWithChunks
+import dev.ehsanfahad.readout.data.spentCredits
+import dev.ehsanfahad.readout.data.statusLine
+import dev.ehsanfahad.readout.data.uncachedCredits
+import java.text.NumberFormat
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryScreen(
-    documents: List<DocumentWithChunks>,
+    model: ReadoutViewModel,
     expandedId: Long?,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val documents by model.library.collectAsStateWithLifecycle()
+    var deleting by rememberSaveable { mutableStateOf<Long?>(null) }
+
     Scaffold(
         modifier = modifier,
         topBar = {
@@ -37,8 +76,186 @@ fun LibraryScreen(
             )
         },
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-            Text("${documents.size} documents" + (expandedId?.let { " (open: $it)" } ?: ""))
+        if (documents.isEmpty()) {
+            EmptyLibrary(Modifier.padding(padding))
+        } else {
+            LazyColumn(
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.padding(padding),
+            ) {
+                items(documents, key = { it.document.id }) { doc ->
+                    DocumentCard(doc, startExpanded = doc.document.id == expandedId, onDelete = {
+                        deleting =
+                            doc.document.id
+                    })
+                }
+            }
         }
+    }
+
+    deleting?.let { id ->
+        AlertDialog(
+            onDismissRequest = { deleting = null },
+            title = { Text("Delete this document?") },
+            text = { Text("It is removed from this device. Audio cached on the server is not affected.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    model.deleteDocument(id)
+                    deleting = null
+                }) { Text("Delete") }
+            },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancel") } },
+        )
+    }
+}
+
+@Composable
+private fun DocumentCard(
+    doc: DocumentWithChunks,
+    startExpanded: Boolean,
+    onDelete: () -> Unit,
+) {
+    var expanded by rememberSaveable(doc.document.id) { mutableStateOf(startExpanded) }
+    val format = NumberFormat.getIntegerInstance()
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    doc.document.title,
+                    style = MaterialTheme.typography.titleLarge,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(onClick = onDelete) {
+                    Icon(painterResource(R.drawable.ic_delete), contentDescription = "Delete document")
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    "${doc.chunks.size} ${if (doc.chunks.size == 1) "chunk" else "chunks"} · ~${format.format(
+                        doc.uncachedCredits,
+                    )} cr to play · " +
+                        "${format.format(doc.spentCredits)} spent",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                VariantChip(doc.document.variant)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                // Playback arrives in the playback cycle; the button is in place so the layout is final.
+                FilledTonalButton(onClick = {}, enabled = false) {
+                    Icon(painterResource(R.drawable.ic_play_arrow), contentDescription = null)
+                    Text(" Play all")
+                }
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = { expanded = !expanded }) {
+                    Text(if (expanded) "Hide chunks" else "Show chunks")
+                    Icon(
+                        painterResource(if (expanded) R.drawable.ic_expand_less else R.drawable.ic_expand_more),
+                        contentDescription = null,
+                    )
+                }
+            }
+            AnimatedVisibility(expanded) {
+                Column {
+                    doc.sortedChunks.forEach { chunk ->
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        ChunkRow(chunk)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun VariantChip(variant: String) {
+    Text(
+        variant,
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onPrimaryContainer,
+        modifier =
+            Modifier
+                .background(MaterialTheme.colorScheme.primaryContainer, CircleShape)
+                .padding(horizontal = 8.dp, vertical = 2.dp),
+    )
+}
+
+@Composable
+private fun ChunkRow(chunk: Chunk) {
+    var showSpoken by rememberSaveable(chunk.documentId, chunk.index) { mutableStateOf(false) }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clickable { showSpoken = !showSpoken }
+            .padding(vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(
+                Modifier.size(28.dp).background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    "${chunk.index + 1}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                )
+            }
+            Column(Modifier.weight(1f)) {
+                Text(chunk.sourceText.lineSequence().first(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    // A chunk not yet fetched already shows its size as its estimate (one credit per character).
+                    if (chunk.status == ChunkStatus.NOT_FETCHED) {
+                        chunk.statusLine
+                    } else {
+                        "${chunk.statusLine} · ${chunk.chars} ch"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            IconButton(onClick = {}, enabled = false) {
+                Icon(painterResource(R.drawable.ic_play_arrow), contentDescription = "Play chunk ${chunk.index + 1}")
+            }
+        }
+        AnimatedVisibility(showSpoken) {
+            Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.small) {
+                Column(Modifier.padding(12.dp)) {
+                    Text(
+                        "Spoken as",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Text(chunk.spokenText, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmptyLibrary(modifier: Modifier = Modifier) {
+    Column(
+        modifier.fillMaxSize().padding(32.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Image(painterResource(R.drawable.library_empty), contentDescription = null, modifier = Modifier.size(180.dp))
+        Text(
+            "Nothing here yet",
+            style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.padding(top = 16.dp),
+        )
+        Text(
+            "Paste some text on Home and tap Generate. Your documents appear here, ready to play.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 8.dp),
+        )
     }
 }

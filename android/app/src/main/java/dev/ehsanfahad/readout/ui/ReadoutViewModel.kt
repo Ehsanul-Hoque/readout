@@ -117,6 +117,10 @@ class ReadoutViewModel(
         }
     }
 
+    fun deleteDocument(id: Long) {
+        viewModelScope.launch { container.repository.delete(id) }
+    }
+
     private suspend fun checkKey() {
         _keyStatus.value = KeyStatus.Checking
         _keyStatus.value =

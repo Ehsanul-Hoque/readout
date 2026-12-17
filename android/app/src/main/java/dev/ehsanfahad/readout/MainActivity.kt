@@ -44,9 +44,8 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                     composable<Library> { entry ->
-                        val documents by model.library.collectAsStateWithLifecycle()
                         LibraryScreen(
-                            documents = documents,
+                            model = model,
                             expandedId = entry.toRoute<Library>().expand,
                             onBack = { navController.popBackStack() },
                         )
