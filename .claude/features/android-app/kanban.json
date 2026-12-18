@@ -1732,15 +1732,16 @@
             "A sample is not a chunk: ChunkSource only records and times requests under /v1/chunks/ (everything else just loads, and the key goes only to the Readout server anyway); PlayerConnection starts the first-audio clock only for chunk queues; the listening log skips non-chunk items; resume and the 404 re-create already skip them (ChunkRef.of is null). RED: aVoiceSampleIsItsOwnItemAndNoChunk (empty queue) and aRequestThatIsNoChunkIsNeitherRecordedNorTimed (timed as 'miss'); GREEN.",
             "Home: a play/pause button (ic_play_circle / ic_pause_circle) beside the Voice field when the voice has a preview. Mutation spec mutations/TASK-033.json: 5 of 5 killed after simplifying the wrapped path check in ChunkSource (two mutations first didn't apply); TASK-018, REFACTOR-001, TASK-028, FIX-020, FIX-022, FIX-024 re-anchored, all killed.",
             "Device check on the Pixel 7 Pro (in-app only): the voice menu lists the eight voices in order; the sample button played Daniel's preview from ElevenLabs (session 'Voice sample: Daniel', button 'Pause the Daniel sample'), no TTFA or Experiment lines were logged, and tapping again paused it at 4.0 s.",
-            "Amended at the maintainer's request: the sample button now sits inside the Voice field, before the name (it had looked misaligned beside the field, whose outline starts below its label). A button in the field's own leadingIcon slot also opened the menu, because the dropdown field takes every tap on it, so the field reserves the slot with a 48 dp spacer and SampleButton is drawn on top of it (the top-most element gets the tap). Choosing another voice stops a playing sample (ReadoutViewModel.selectVoice: the only items that are not chunks are samples); a document keeps playing. Checked on the Pixel: the icon centred in the outline, tapping it played without opening the menu, and switching to Bella mid-sample went from PLAYING to NONE."
+            "Amended at the maintainer's request: the sample button now sits inside the Voice field, before the name (it had looked misaligned beside the field, whose outline starts below its label). A button in the field's own leadingIcon slot also opened the menu, because the dropdown field takes every tap on it, so the field reserves the slot with a 48 dp spacer and SampleButton is drawn on top of it (the top-most element gets the tap). Choosing another voice stops a playing sample (ReadoutViewModel.selectVoice: the only items that are not chunks are samples); a document keeps playing. Checked on the Pixel: the icon centred in the outline, tapping it played without opening the menu, and switching to Bella mid-sample went from PLAYING to NONE.",
+            "Committed feat(android): play voice samples."
         ],
-        "commit": null,
+        "commit": "8f83e22",
         "verify": [
             "host-test",
             "mutation-checked",
             "device"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-18"
     },
     {
@@ -1759,12 +1760,16 @@
             "Check on the Pixel with a fresh chunk (a few seconds of loading) and a slow voice list",
             "Commit the change with a scoped feat(android): show progress while loading message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "PlayerConnection exposes loading (playback wanted, state BUFFERING); the view model passes it on.",
+            "Spinners: Generate (spinner plus 'Generating…'), the Voice field's leading slot while the voice list loads and hasn't failed, the mini player's button and the current chunk's row while loading, and the sample button while its audio loads. Added (not planned): each spinner that replaces an icon button's icon carries a content description ('Loading', 'Loading chunk N', 'Loading the <voice> sample') so TalkBack doesn't announce an unlabelled button.",
+            "Device check on the Pixel 7 Pro through a scratch proxy that delayed every request 3 s (adb reverse to 8001): the voice-field spinner (with the existing 'Checking key…'), the Generate spinner, and the chunk row and mini player spinners ('Loading chunk 1', 'Loading') all showed; screenshots in the app only. Proxy stopped, the reverse back on the fake backend, the voice set back to Daniel."
+        ],
         "commit": null,
         "verify": [
             "device"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-18"
     },
     {

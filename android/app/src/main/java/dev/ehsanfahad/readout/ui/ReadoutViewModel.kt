@@ -161,6 +161,7 @@ class ReadoutViewModel(
     /** The chunk in the player and whether it is playing: for the Library and its mini player. */
     val nowPlaying: StateFlow<NowPlaying?> = player.nowPlaying
     val playing: StateFlow<Boolean> = player.playing
+    val loading: StateFlow<Boolean> = player.loading
 
     /** Why the last chunk failed to load (no key, out of credits, ...), or null. */
     val playbackError: StateFlow<String?> = container.chunks.error

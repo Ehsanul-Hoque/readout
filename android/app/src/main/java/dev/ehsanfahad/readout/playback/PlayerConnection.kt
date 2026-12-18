@@ -35,6 +35,10 @@ class PlayerConnection(
     private val _playing = MutableStateFlow(false)
     val playing: StateFlow<Boolean> = _playing.asStateFlow()
 
+    /** True while playback is wanted but audio is still loading (a fresh chunk takes a few seconds). */
+    private val _loading = MutableStateFlow(false)
+    val loading: StateFlow<Boolean> = _loading.asStateFlow()
+
     private var controller: MediaController? = null
     private val connecting =
         MediaController
@@ -115,6 +119,7 @@ class PlayerConnection(
                 )
             }
         _playing.value = player.playWhenReady && player.playbackState in ACTIVE
+        _loading.value = player.playWhenReady && player.playbackState == Player.STATE_BUFFERING
     }
 
     private companion object {

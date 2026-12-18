@@ -24,6 +24,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -80,6 +81,7 @@ fun LibraryScreen(
     val documents by model.library.collectAsStateWithLifecycle()
     val nowPlaying by model.nowPlaying.collectAsStateWithLifecycle()
     val playing by model.playing.collectAsStateWithLifecycle()
+    val loading by model.loading.collectAsStateWithLifecycle()
     val playbackError by model.playbackError.collectAsStateWithLifecycle()
     val speed by model.speed.collectAsStateWithLifecycle()
     var deleting by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -104,6 +106,7 @@ fun LibraryScreen(
                 MiniPlayer(
                     it,
                     playing,
+                    loading,
                     speed,
                     onToggle = model::togglePlayback,
                     onSpeed = model::selectSpeed,
@@ -128,6 +131,7 @@ fun LibraryScreen(
                             startExpanded = id == expandedId,
                             current = nowPlaying?.chunk,
                             playing = playing,
+                            loading = loading,
                             onPlayAll = { needsConsent ->
                                 if (needsConsent) confirming = id else model.playAll(doc)
                             },
@@ -175,6 +179,7 @@ private fun DocumentCard(
     startExpanded: Boolean,
     current: ChunkRef?,
     playing: Boolean,
+    loading: Boolean,
     onPlayAll: (needsConsent: Boolean) -> Unit,
     onPlayChunk: (Chunk) -> Unit,
     onDelete: () -> Unit,
@@ -237,7 +242,13 @@ private fun DocumentCard(
                     doc.sortedChunks.forEach { chunk ->
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         val isCurrent = current == ChunkRef(chunk.documentId, chunk.index)
-                        ChunkRow(chunk, isCurrent, playing = isCurrent && playing, onToggle = { onPlayChunk(chunk) })
+                        ChunkRow(
+                            chunk,
+                            isCurrent,
+                            playing = isCurrent && playing,
+                            loading = isCurrent && loading,
+                            onToggle = { onPlayChunk(chunk) },
+                        )
                     }
                 }
             }
@@ -264,6 +275,7 @@ private fun ChunkRow(
     chunk: Chunk,
     isCurrent: Boolean,
     playing: Boolean,
+    loading: Boolean,
     onToggle: () -> Unit,
 ) {
     var showSpoken by rememberSaveable(chunk.documentId, chunk.index) { mutableStateOf(false) }
@@ -309,10 +321,17 @@ private fun ChunkRow(
                 )
             }
             IconButton(onClick = onToggle) {
-                Icon(
-                    painterResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play_arrow),
-                    contentDescription = "${if (playing) "Pause" else "Play"} chunk ${chunk.index + 1}",
-                )
+                if (loading) {
+                    CircularProgressIndicator(
+                        Modifier.size(24.dp).semantics { contentDescription = "Loading chunk ${chunk.index + 1}" },
+                        strokeWidth = 2.dp,
+                    )
+                } else {
+                    Icon(
+                        painterResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play_arrow),
+                        contentDescription = "${if (playing) "Pause" else "Play"} chunk ${chunk.index + 1}",
+                    )
+                }
             }
         }
         AnimatedVisibility(showSpoken) {
@@ -399,6 +418,7 @@ private fun ConsentSheet(
 private fun MiniPlayer(
     nowPlaying: NowPlaying,
     playing: Boolean,
+    loading: Boolean,
     speed: Float,
     onToggle: () -> Unit,
     onSpeed: (Float) -> Unit,
@@ -424,10 +444,18 @@ private fun MiniPlayer(
             }
             SpeedButton(speed, onSpeed)
             IconButton(onClick = onToggle) {
-                Icon(
-                    painterResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play_arrow),
-                    contentDescription = if (playing) "Pause" else "Play",
-                )
+                // Audio still loading (a fresh chunk takes a few seconds): a spinner, still tappable to pause.
+                if (loading) {
+                    CircularProgressIndicator(
+                        Modifier.size(24.dp).semantics { contentDescription = "Loading" },
+                        strokeWidth = 2.dp,
+                    )
+                } else {
+                    Icon(
+                        painterResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play_arrow),
+                        contentDescription = if (playing) "Pause" else "Play",
+                    )
+                }
             }
         }
     }

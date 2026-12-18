@@ -15,6 +15,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -44,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -78,6 +80,7 @@ fun HomeScreen(
     val created by model.created.collectAsStateWithLifecycle()
     val nowPlaying by model.nowPlaying.collectAsStateWithLifecycle()
     val playing by model.playing.collectAsStateWithLifecycle()
+    val loading by model.loading.collectAsStateWithLifecycle()
     var text by rememberSaveable { mutableStateOf("") }
     val voice = voices.firstOrNull { it.id == voiceId } ?: voices.firstOrNull()
     val openDocument by rememberUpdatedState(onOpenDocument)
@@ -123,13 +126,28 @@ fun HomeScreen(
                         onSelect = { i -> model.selectVoice(voices[i].id) },
                         // Room for the sample button, which is drawn on top: a button inside the field itself
                         // would also open the menu, since the field takes every tap on it.
-                        leadingIcon = sampled?.let { { Spacer(Modifier.size(48.dp)) } },
+                        leadingIcon =
+                            when {
+                                sampled != null -> {
+                                    { Spacer(Modifier.size(48.dp)) }
+                                }
+
+                                // The voice list is loading (and hasn't failed: Home then shows the error).
+                                voices.isEmpty() && error == null -> {
+                                    { CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) }
+                                }
+
+                                else -> {
+                                    null
+                                }
+                            },
                     )
                     if (sampled != null) {
                         val sampling = playing && nowPlaying?.mediaId == Queue.sampleId(sampled.id)
                         SampleButton(
                             sampled.name,
                             sampling,
+                            loading = sampling && loading,
                             onClick = { model.playSample(sampled) },
                             // The field's outline starts below its floating label, so centre on the outline.
                             modifier = Modifier.align(Alignment.CenterStart).padding(top = 8.dp, start = 4.dp),
@@ -172,6 +190,10 @@ fun HomeScreen(
                 enabled = blocker == null && !generating,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             ) {
+                if (generating) {
+                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+                }
                 Text(if (generating) "Generating…" else "Generate")
             }
             val message = error ?: blocker
@@ -228,10 +250,18 @@ private fun TextSection(
 private fun SampleButton(
     name: String,
     sampling: Boolean,
+    loading: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     IconButton(onClick = onClick, modifier = modifier) {
+        if (loading) {
+            CircularProgressIndicator(
+                Modifier.size(24.dp).semantics { contentDescription = "Loading the $name sample" },
+                strokeWidth = 2.dp,
+            )
+            return@IconButton
+        }
         Icon(
             painterResource(if (sampling) R.drawable.ic_pause_circle else R.drawable.ic_play_circle),
             contentDescription = if (sampling) "Pause the $name sample" else "Play a sample of $name",
