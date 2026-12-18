@@ -1935,12 +1935,69 @@
             "Device check on the Pixel 7 Pro: opens from Home, back returns, light and dark, large font, both links open",
             "Commit the change with a scoped feat(android): add an About screen message"
         ],
-        "actual_steps": [],
-        "commit": null,
+        "actual_steps": [
+            "Branch android-app/about created by the maintainer with the plan commit 5bb90cf.",
+            "AboutScreen.kt: top bar About Readout with a back arrow; five short sections (What it is, Your key, Credits, Cache, Rules or api) with headings marked for TalkBack; two TextButton links (LocalUriHandler) to the public repo's android/README.md and backend/README.md on main. MainActivity: About route; Home: info icon (ic_info, the maintainer's file, labelled About) before Library.",
+            "Copy checked against the backend: cache key = spoken text, voice, model, voice settings, prep version (store.py; not speed or previous/next text); rules variant = code, Markdown, URLs, emails, maths, numbers, api = code and Markdown only with ElevenLabs normalization on (textprep.py, eleven.py); one credit per character (voices.py); POST /v1/documents spends no credits.",
+            "Device check on the Pixel 7 Pro: opens from Home, light mode read in full; dark mode at font scale 1.3 scrolled to the links (settings restored afterwards); both links send a VIEW intent to Chrome and both URLs answer 200; back arrow returns to Home. gradlew spotlessCheck lintDebug testDebugUnitTest assembleDebug passed.",
+            "Added (not in the plan): android/README.md lists the About page under What it does and AboutScreen.kt in the file map; MainActivity now has three screens.",
+            "Committed feat(android): add an About screen."
+        ],
+        "commit": "9e63afe",
         "verify": [
             "device"
         ],
-        "status": "todo",
+        "status": "done",
+        "created": "2026-12-19"
+    },
+    {
+        "id": "FIX-028",
+        "category": "fix",
+        "priority": 31,
+        "cycle": "about",
+        "depends_on": "TASK-035",
+        "description": "Make the About screen's copy exact (REVIEW-005 #1, #2, #4, with the reviewer's #7): credits are at most one per character, the server keeps the text as well as the audio, and the variant wording matches the rules.",
+        "steps": [
+            "Credits: 'at most one per character, often less on your plan'; Generate prepares the text without making audio",
+            "Cache: the server keeps your text and its generated audio for up to 90 days",
+            "Rules or api: rules rewrite numbers, maths, links and emails; api leaves those to ElevenLabs; both drop Markdown, skip code blocks and read code names aloud",
+            "Device check: the new copy reads in full on the Pixel",
+            "Commit the change with a scoped fix(android): make the About copy exact message"
+        ],
+        "actual_steps": [
+            "AboutScreen copy: Credits says Generate prepares the text without making audio and a chunk costs at most one credit per character, often less on your plan; Cache says the server keeps your text and its generated audio; Rules or api says rules rewrite numbers, maths, links and email addresses, api leaves those to ElevenLabs' normalization, and both drop Markdown, skip code blocks and read code names aloud. Includes the reviewer's rejoined string (#7).",
+            "Device check on the Pixel 7 Pro: the new copy reads in full; spotlessCheck and assembleDebug passed.",
+            "Rewrapped the Cache string evenly at the maintainer's request. Committed fix(android): make the About copy exact."
+        ],
+        "commit": "8d2a834",
+        "verify": [
+            "device"
+        ],
+        "found_in": "REVIEW-005",
+        "status": "done",
+        "created": "2026-12-19"
+    },
+    {
+        "id": "FIX-029",
+        "category": "fix",
+        "priority": 31,
+        "cycle": "about",
+        "depends_on": "FIX-028",
+        "description": "Update ReadoutViewModel's class comment, which still says one view model for both screens (REVIEW-005 #5).",
+        "steps": [
+            "Reword the comment: one view model for Home and the Library",
+            "Commit the change with a scoped docs(android): update the view model comment message"
+        ],
+        "actual_steps": [
+            "ReadoutViewModel class comment: one view model for Home and the Library (the About screen needs none). spotlessCheck passed.",
+            "Committed docs(android): update the view model comment."
+        ],
+        "commit": "e1b3df9",
+        "verify": [
+            "docs-only"
+        ],
+        "found_in": "REVIEW-005",
+        "status": "done",
         "created": "2026-12-19"
     },
     {
@@ -1948,7 +2005,11 @@
         "category": "review",
         "priority": 32,
         "cycle": "about",
-        "depends_on": "TASK-035",
+        "depends_on": [
+            "TASK-035",
+            "FIX-028",
+            "FIX-029"
+        ],
         "description": "Review cycle about with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
         "steps": [
             "Run the full Android checks from android/: ./gradlew testDebugUnitTest lintDebug spotlessCheck assembleDebug",
@@ -1961,12 +2022,17 @@
             "Close with the kanban commit; maintainer runs gh pr ready, then gh pr merge --merge --delete-branch, and checks every recorded SHA is reachable from main",
             "No commit from this item beyond the review-close docs commit: suggest a scoped docs(android-app): ... message for the maintainer"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "CI on draft PR 9 first failed at checkout (GitHub 503, not the code); reran the failed job and it passed. Locally gradlew testDebugUnitTest lintDebug spotlessCheck assembleDebug passed.",
+            "Dispatched readout-code-reviewer from base d86c631: PASS-WITH-FIXES, three P2s and three P3s plus one auto-fix, all verified; every privacy claim on the About screen held.",
+            "Maintainer took every recommendation (2026-12-19): FIX-028 (8d2a834, About copy) and FIX-029 (e1b3df9, comment); the 90-day copy kept, with the PRD now making the storage lifecycle rule a hosting requirement before release, and the PRD's permissions slip corrected (both in the review-close commit).",
+            "review-report-about.md brought to its final state (fix status per finding, Resolution section); PR 9 description written; no commit beyond the review-close docs commit."
+        ],
         "commit": null,
         "verify": [
             "review"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-19"
     }
 ]

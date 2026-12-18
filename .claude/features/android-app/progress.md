@@ -427,3 +427,16 @@
   - Pause does not cancel a load: the chunk response still arrived and the buffered position went 0 → 1,044 ms while paused. The audio stays in the player's memory (no disk cache); credits and cache status are still recorded; the first-audio reading is cancelled.
 - FIX-027: the card's Play all/Pause button shows the loading spinner in its icon slot while that document's chunk loads (the chunk rows may be hidden). Device check: spinner with "Pause" while loading, a tap paused, "Play all" after the chunk ended.
 - Files modified: android/.../ui/LibraryScreen.kt.
+
+## [2026-12-19 02:10] TASK-035: About screen
+- What changed: a static About screen (What it is, Your key, Credits, Cache, Rules or api, plus links to the Android and backend READMEs on GitHub), opened from a new info icon in Home's toolbar, before Library.
+- Files modified: android/.../ui/AboutScreen.kt (new), android/.../MainActivity.kt, android/.../ui/HomeScreen.kt, android/app/src/main/res/drawable/ic_info.xml (the maintainer's icon), android/README.md (What it does and the file map).
+- Facts on the screen, checked against the backend: the cache key is the spoken text, voice, model, voice settings and prep version (store.py), not speed or the neighbouring text; "rules" rewrites code, Markdown, URLs, emails, maths and numbers, "api" only code and Markdown and turns ElevenLabs normalization on (textprep.py, eleven.py); about one credit per character (eleven_multilingual_v2); Generate (POST /v1/documents) spends nothing.
+- Device check (Pixel 7 Pro): light mode; dark mode at font scale 1.3 (both settings put back to light and 1.0); both links open Chrome (VIEW intent to github.com, checked in logcat, no screenshot outside the app) and both URLs answer 200; back returns to Home.
+- Notes for next developer: when the release feature adds the top-level README, add it as the first link (PRD Further Notes).
+
+## [2026-12-19 02:45] REVIEW-005 findings: FIX-028 (About copy) and FIX-029 (comment)
+- Reviewer (base `d86c631`): PASS-WITH-FIXES, three P2s and three P3s, all verified. Every privacy claim on the About screen holds (key encrypted with Keystore, sent only to the server's origin, never stored or logged by the server; Generate free; cache key fields).
+- FIX-028: the About copy now says at most one credit per character, often less (TASK-025 charged 475 for ~1,189 characters); that the server keeps the text as well as the audio (`put_spec` stores each chunk's text and neighbours at Generate); and the variants' real difference (rules rewrite numbers, maths, links and emails; both drop Markdown, skip code blocks with "Code sample skipped." and read code names). Checked on the Pixel.
+- FIX-029: the view model's class comment says Home and the Library.
+- #3 (maintainer decision, 2026-12-19): no code enforces 90 days yet (the local store never expires; R2 and its lifecycle rule are the hosting feature). The app copy stays, describing the hosted service; the PRD's Further Notes line is corrected to make the lifecycle rule a hosting requirement before any release build. #6: the PRD says Home, not the README, lists the key permissions.
