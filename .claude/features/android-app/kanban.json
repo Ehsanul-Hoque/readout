@@ -1464,14 +1464,15 @@
         "actual_steps": [
             "RED: ChunkSourceTest.aNotFoundShowsNothingWhileTheServiceRecreatesTheChunk (a 402, then a 404) failed with the not-found message. GREEN: ChunkSource clears the error on a 404; PlaybackService reports ApiError.NotFound only when it gives up (a second 404 on the chunk, or the chunk missing from the new manifest).",
             "PlaybackService: onPlayerError is a when over re-create / give up on a second 404 / other failure, with a small stop(message) that reports and cancels the first-audio clock (also used by recreate).",
-            "Mutation spec mutations/FIX-024.json: 1 of 1 killed; TASK-028, FIX-020 and FIX-022 re-anchored, all killed. Device check on the Pixel 7 Pro with the always-404 stub: GET 404, POST 200, GET 404, then the 'no longer has this' banner."
+            "Mutation spec mutations/FIX-024.json: 1 of 1 killed; TASK-028, FIX-020 and FIX-022 re-anchored, all killed. Device check on the Pixel 7 Pro with the always-404 stub: GET 404, POST 200, GET 404, then the 'no longer has this' banner.",
+            "Committed fix(android): show not-found only when the re-create gives up."
         ],
-        "commit": null,
+        "commit": "5bc75df",
         "verify": [
             "host-test"
         ],
         "found_in": "REVIEW-003",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-18"
     },
     {
@@ -1506,12 +1507,16 @@
             "Close with the kanban commit; maintainer runs gh pr ready, then gh pr merge --merge --delete-branch, and checks every recorded SHA is reachable from main",
             "No commit from this item beyond the review-close docs commit: suggest a scoped docs(android-app): ... message for the maintainer"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Ran the full checks (43 tests at the time, lint, spotless, assemble) and CI passed on draft PR 7; dispatched readout-code-reviewer over 1418c05..HEAD plus the working tree; it wrote review-report-playback.md: BLOCKED, 2 P0, 2 P2, 3 P3, one readability auto-fix.",
+            "Verified each claim before reporting: the Media3 1.11.1 bytecode (controllers send item URIs, the default onAddMediaItems accepts them), the exported service, the key interceptor on every host, and the backend's 404 rule (audio checked before the spec). The maintainer accepted all recommendations (2026-12-18), including single chunks in #2's fix and documenting #4.",
+            "FIX-019 to FIX-024, one commit each (87a47f6, f21e82e, fd3874b, fa59b78, e2bd5c1, 5bc75df); #4 added to TASK-026's scope as documentation. Report brought to its final state (fix status per finding, Resolution). Closed with the review-close docs commit; no commit of its own. The maintainer marks PR 7 ready and merges with --merge."
+        ],
         "commit": null,
         "verify": [
             "review"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-16"
     },
     {

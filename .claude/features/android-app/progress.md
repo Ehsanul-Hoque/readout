@@ -322,3 +322,8 @@
 - Test: `aNotFoundShowsNothingWhileTheServiceRecreatesTheChunk` (RED: the not-found message); mutation 1 of 1 killed; TASK-028, FIX-020, FIX-022 specs re-anchored, all killed.
 - Device (Pixel, always-404 stub passing POSTs through): `GET 404`, `POST 200`, `GET 404`, then the banner "The server no longer has this; it needs to be created again."
 - Files modified: `playback/ChunkSource.kt`, `playback/PlaybackService.kt`, test `playback/ChunkSourceTest.kt`, `mutations/FIX-024.json` (new).
+
+## [2026-12-18 15:50] REVIEW-003 closed: playback cycle
+- The reviewer's verdict was BLOCKED (2 P0, 2 P2, 3 P3); all seven are resolved: FIX-019 (its formatting), FIX-020 (key and queue stay with Readout), FIX-021 (ask again before regenerating expired chunks), FIX-022 (no "can't reach" for a cancelled load), FIX-023 (end the audio clock when a re-create stops), FIX-024 (not-found only when the re-create gives up); #4 (a cancelled miss is charged but not recorded) is documented as a known limitation, to go in the Android README with TASK-026. `review-report-playback.md` shows the fix per finding and a Resolution section.
+- Also in this cycle, after FIX-016 slipped through the foundation review: FIX-018, REFACTOR-001, TASK-027 and TASK-028 added the cross-rule credit tests, and the reviewer agent now traces money-carrying state across transitions.
+- Hand-off to the polish cycle: TASK-025 (real API, credit budget agreed first) now also covers Bluetooth headphones, disconnecting headphones, hearing the audio, and a long screen-off run on the Poco under MIUI; TASK-026 (README) also documents REVIEW-003 #4. The fake backend still runs from the scratchpad; the Pixel and the Poco hold the dummy key and speed 0.75×.
