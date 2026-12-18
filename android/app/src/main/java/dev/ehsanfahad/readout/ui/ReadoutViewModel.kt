@@ -3,9 +3,15 @@ package dev.ehsanfahad.readout.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.ehsanfahad.readout.AppContainer
+import dev.ehsanfahad.readout.BuildConfig
+import dev.ehsanfahad.readout.data.Chunk
 import dev.ehsanfahad.readout.data.DocumentWithChunks
+import dev.ehsanfahad.readout.data.FirstAudioTimes
 import dev.ehsanfahad.readout.data.VoiceDto
 import dev.ehsanfahad.readout.data.toApiError
+import dev.ehsanfahad.readout.playback.NowPlaying
+import dev.ehsanfahad.readout.playback.PlayerConnection
+import dev.ehsanfahad.readout.playback.Queue
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -33,6 +39,7 @@ sealed interface KeyStatus {
 /** One view model for both screens: they share the key, the voice and the Library. */
 class ReadoutViewModel(
     private val container: AppContainer,
+    private val player: PlayerConnection,
 ) : ViewModel() {
     val library: StateFlow<List<DocumentWithChunks>> =
         // Eagerly: loaded while Home is open, so the Library never flashes its empty state on the way in.
@@ -49,6 +56,14 @@ class ReadoutViewModel(
     /** The chosen voice, or null until the user picks one (the screen then shows the first voice). */
     val voiceId: StateFlow<String?> = container.settings.voiceId.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val speed: StateFlow<Float> = container.settings.speed.stateIn(viewModelScope, SharingStarted.Eagerly, 1f)
+
+    /** The last time-to-first-audio readings, for Home's measurement line. */
+    val firstAudioTimes: StateFlow<FirstAudioTimes> =
+        container.settings.firstAudioTimes.stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            FirstAudioTimes(null, null, null),
+        )
 
     /** Home's message for a failed Generate or voice list, or null. */
     private val _homeError = MutableStateFlow<String?>(null)
@@ -135,8 +150,37 @@ class ReadoutViewModel(
     }
 
     fun deleteDocument(id: Long) {
+        // Stop first, so the player doesn't go on fetching chunks of a document that no longer exists.
+        if (nowPlaying.value?.chunk?.documentId == id) player.stop()
         viewModelScope.launch { container.repository.delete(id) }
     }
+
+    /** The chunk in the player and whether it is playing: for the Library and its mini player. */
+    val nowPlaying: StateFlow<NowPlaying?> = player.nowPlaying
+    val playing: StateFlow<Boolean> = player.playing
+
+    /** Why the last chunk failed to load (no key, out of credits, ...), or null. */
+    val playbackError: StateFlow<String?> = container.chunks.error
+
+    /** Plays the whole document from where it was left, or pauses/resumes it. */
+    fun playAll(doc: DocumentWithChunks) = play(Queue.all(doc, BuildConfig.BASE_URL))
+
+    /** Plays one chunk (its row shows what it costs), or pauses/resumes it. */
+    fun playChunk(
+        doc: DocumentWithChunks,
+        chunk: Chunk,
+    ) = play(Queue.one(doc, chunk, BuildConfig.BASE_URL))
+
+    fun togglePlayback() = player.toggle()
+
+    fun dismissPlaybackError() = container.chunks.report(null)
+
+    private fun play(queue: Queue) {
+        container.chunks.report(null)
+        player.play(queue)
+    }
+
+    override fun onCleared() = player.release()
 
     private suspend fun checkKey() {
         _keyStatus.value = KeyStatus.Checking

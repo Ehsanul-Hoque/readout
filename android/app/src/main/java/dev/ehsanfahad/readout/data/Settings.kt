@@ -3,6 +3,7 @@ package dev.ehsanfahad.readout.data
 import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.CoroutineScope
@@ -17,6 +18,13 @@ import kotlinx.coroutines.withContext
 import java.util.UUID
 
 private val Context.store by preferencesDataStore("settings")
+
+/** The last time-to-first-audio for a freshly generated and a cached first chunk, and the variant they played under. */
+data class FirstAudioTimes(
+    val freshMs: Long?,
+    val cachedMs: Long?,
+    val variant: String?,
+)
 
 /** The app's small settings, kept in DataStore. The API key is stored only encrypted (see [KeyVault]). */
 class Settings(
@@ -53,6 +61,21 @@ class Settings(
         store.edit { it[SPEED] = speed }
     }
 
+    /** The last time-to-first-audio readings, shown on Home. */
+    val firstAudioTimes: Flow<FirstAudioTimes> =
+        store.data.map { FirstAudioTimes(it[FIRST_AUDIO_FRESH_MS], it[FIRST_AUDIO_CACHED_MS], it[FIRST_AUDIO_VARIANT]) }
+
+    suspend fun saveFirstAudio(
+        ms: Long,
+        hit: Boolean,
+        variant: String?,
+    ) {
+        store.edit {
+            it[if (hit) FIRST_AUDIO_CACHED_MS else FIRST_AUDIO_FRESH_MS] = ms
+            if (variant != null) it[FIRST_AUDIO_VARIANT] = variant
+        }
+    }
+
     /** A random id for this install, created once; the backend uses it to pick the A/B variant. */
     suspend fun installId(): String =
         store.edit { prefs -> if (INSTALL_ID !in prefs) prefs[INSTALL_ID] = UUID.randomUUID().toString() }[INSTALL_ID]!!
@@ -62,5 +85,8 @@ class Settings(
         val VOICE_ID = stringPreferencesKey("voice_id")
         val SPEED = floatPreferencesKey("speed")
         val INSTALL_ID = stringPreferencesKey("install_id")
+        val FIRST_AUDIO_FRESH_MS = longPreferencesKey("first_audio_fresh_ms")
+        val FIRST_AUDIO_CACHED_MS = longPreferencesKey("first_audio_cached_ms")
+        val FIRST_AUDIO_VARIANT = stringPreferencesKey("first_audio_variant")
     }
 }

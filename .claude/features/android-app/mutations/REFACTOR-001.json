@@ -1,0 +1,42 @@
+{
+  "tests": [
+    "*QueueTest"
+  ],
+  "mutations": [
+    {
+      "name": "a finished chunk resumes at itself",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/Queue.kt",
+      "line": 26,
+      "old": "if (ended) index + 1 to 0L",
+      "new": "if (ended) index to 0L"
+    },
+    {
+      "name": "a finished chunk keeps its position",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/Queue.kt",
+      "line": 26,
+      "old": "if (ended) index + 1 to 0L",
+      "new": "if (ended) index + 1 to positionMs"
+    },
+    {
+      "name": "a stopped chunk restarts",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/Queue.kt",
+      "line": 26,
+      "old": "else index to positionMs",
+      "new": "else index to 0L"
+    },
+    {
+      "name": "a stopped chunk skips ahead",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/Queue.kt",
+      "line": 26,
+      "old": "else index to positionMs",
+      "new": "else index + 1 to positionMs"
+    },
+    {
+      "name": "end of chunk ignored",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/Queue.kt",
+      "line": 26,
+      "old": "if (ended)",
+      "new": "if (false)"
+    }
+  ]
+}

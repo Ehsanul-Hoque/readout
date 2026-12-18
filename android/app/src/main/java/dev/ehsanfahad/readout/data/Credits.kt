@@ -30,6 +30,17 @@ fun DocumentWithChunks.consentForPlayAll(): Consent? {
     return if (unpaid == 0) null else Consent(unpaid, uncachedCredits)
 }
 
+/**
+ * What going on after a re-post would cost: the re-post is free, but a chunk the server lost must be generated
+ * again, which the listener hasn't agreed to. For one chunk ([onlyChunk]), its estimate if it needs generating;
+ * for Play all, the same confirmation Play all asks. Null when playback can go on for free.
+ */
+fun DocumentWithChunks.costAfterRepost(onlyChunk: Int?): Consent? {
+    if (onlyChunk == null) return consentForPlayAll()
+    val chunk = chunks.find { it.index == onlyChunk }?.takeIf { it.status == ChunkStatus.NOT_FETCHED } ?: return null
+    return Consent(chunks = 1, credits = chunk.chars)
+}
+
 /** The status line under a chunk row. */
 val Chunk.statusLine: String
     get() =

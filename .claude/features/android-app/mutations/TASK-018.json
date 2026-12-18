@@ -1,0 +1,77 @@
+{
+  "tests": [
+    "*QueueTest"
+  ],
+  "mutations": [
+    {
+      "name": "queue left unsorted",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/Queue.kt",
+      "line": 51,
+      "old": "doc.sortedChunks",
+      "new": "doc.chunks"
+    },
+    {
+      "name": "finished document resumes past the end (passed against the stub)",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/Queue.kt",
+      "line": 53,
+      "old": "resume.resumeIndex in chunks.indices",
+      "new": "resume.resumeIndex <= chunks.size"
+    },
+    {
+      "name": "resume chunk ignored",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/Queue.kt",
+      "line": 56,
+      "old": "if (inside) resume.resumeIndex else 0",
+      "new": "0"
+    },
+    {
+      "name": "resume position ignored",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/Queue.kt",
+      "line": 57,
+      "old": "if (inside) resume.resumePositionMs else 0",
+      "new": "0"
+    },
+    {
+      "name": "finished document keeps the old position",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/Queue.kt",
+      "line": 57,
+      "old": "if (inside) resume.resumePositionMs else 0",
+      "new": "resume.resumePositionMs"
+    },
+    {
+      "name": "play one queues the whole document",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/Queue.kt",
+      "line": 66,
+      "old": "Queue(listOf(chunk.mediaItem(doc, baseUrl)), 0, 0)",
+      "new": "all(doc, baseUrl)"
+    },
+    {
+      "name": "media id carries the hash",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/Queue.kt",
+      "line": 74,
+      "old": "ChunkRef(documentId, index).mediaId",
+      "new": "hash"
+    },
+    {
+      "name": "wrong chunk URL",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/Queue.kt",
+      "line": 75,
+      "old": "$baseUrl/v1/chunks/$hash.mp3",
+      "new": "$baseUrl/v1/chunks/$index.mp3"
+    },
+    {
+      "name": "media id never parsed",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/Queue.kt",
+      "line": 30,
+      "old": "takeIf { it.size == 2 }",
+      "new": "takeIf { it.size == 3 }"
+    },
+    {
+      "name": "garbage media id accepted",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/Queue.kt",
+      "line": 31,
+      "old": "documentId.toLongOrNull() ?: return null",
+      "new": "documentId.toLongOrNull() ?: 0"
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "tests": [
+    "*CreditsTest"
+  ],
+  "mutations": [
+    {
+      "name": "play all always goes on",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Credits.kt",
+      "line": 39,
+      "old": "return consentForPlayAll()",
+      "new": "return null"
+    },
+    {
+      "name": "one chunk judged by the whole document",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Credits.kt",
+      "line": 39,
+      "old": "if (onlyChunk == null)",
+      "new": "if (true)"
+    },
+    {
+      "name": "a free chunk is charged (passed against the stub)",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Credits.kt",
+      "line": 40,
+      "old": "?.takeIf { it.status == ChunkStatus.NOT_FETCHED }",
+      "new": ""
+    },
+    {
+      "name": "wrong chunk looked at",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Credits.kt",
+      "line": 40,
+      "old": "it.index == onlyChunk",
+      "new": "it.index != onlyChunk"
+    },
+    {
+      "name": "estimate not the chunk's size",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Credits.kt",
+      "line": 41,
+      "old": "credits = chunk.chars",
+      "new": "credits = chunk.credits"
+    }
+  ]
+}

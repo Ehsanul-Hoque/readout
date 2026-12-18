@@ -1,0 +1,12 @@
+{
+  "tests": ["*RepositoryTest"],
+  "mutations": [
+    {
+      "name": "a new generation replaces what the chunk cost",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Db.kt",
+      "line": 117,
+      "old": "credits = credits + :credits",
+      "new": "credits = :credits"
+    }
+  ]
+}

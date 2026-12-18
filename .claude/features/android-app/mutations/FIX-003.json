@@ -8,14 +8,14 @@
     {
       "name": "repost keeps the old status (the bug)",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Repository.kt",
-      "line": 79,
+      "line": 80,
       "old": "chunk.copy(credits = it.credits)",
       "new": "chunk.copy(status = it.status, credits = it.credits)"
     },
     {
       "name": "repost drops the credits already spent",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Repository.kt",
-      "line": 79,
+      "line": 80,
       "old": "chunk.copy(credits = it.credits)",
       "new": "chunk"
     },

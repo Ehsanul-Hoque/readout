@@ -14,7 +14,7 @@
     {
       "name": "install id not sent on repost",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Repository.kt",
-      "line": 74,
+      "line": 75,
       "old": "doc.voiceId, installId())",
       "new": "doc.voiceId, \"\")"
     },
@@ -35,7 +35,7 @@
     {
       "name": "manifest cached flag ignored",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Repository.kt",
-      "line": 104,
+      "line": 106,
       "old": "if (cached) ChunkStatus.CACHED",
       "new": "if (false) ChunkStatus.CACHED"
     },
@@ -56,7 +56,7 @@
     {
       "name": "miss recorded as cached",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Db.kt",
-      "line": 114,
+      "line": 117,
       "old": "SET status = 'FRESH'",
       "new": "SET status = 'CACHED'"
     },
@@ -77,42 +77,42 @@
     {
       "name": "repost forgets known chunks (credits)",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Repository.kt",
-      "line": 79,
+      "line": 80,
       "old": "known[chunk.hash]?.let { chunk.copy(credits = it.credits) } ?: chunk",
       "new": "chunk"
     },
     {
       "name": "resume never clamped",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Repository.kt",
-      "line": 81,
+      "line": 82,
       "old": "doc.resumeIndex < chunks.size",
       "new": "true"
     },
     {
       "name": "clamp keeps the old position",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Repository.kt",
-      "line": 89,
+      "line": 90,
       "old": "doc.resumePositionMs else 0",
       "new": "doc.resumePositionMs else doc.resumePositionMs"
     },
     {
       "name": "clamp goes to the start",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Repository.kt",
-      "line": 88,
+      "line": 89,
       "old": "(chunks.size - 1).coerceAtLeast(0)",
       "new": "0"
     },
     {
       "name": "key header never added",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Api.kt",
-      "line": 99,
+      "line": 119,
       "old": "if (apiKey == null) request else request.newBuilder().header(KEY_HEADER, apiKey).build()",
       "new": "request"
     },
     {
       "name": "empty key header sent when no key is stored",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Api.kt",
-      "line": 99,
+      "line": 119,
       "old": "if (apiKey == null) request else request.newBuilder().header(KEY_HEADER, apiKey).build()",
       "new": "request.newBuilder().header(KEY_HEADER, apiKey ?: \"\").build()"
     }

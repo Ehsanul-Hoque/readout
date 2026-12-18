@@ -948,12 +948,19 @@
             "Check on a device: a cached chunk plays, the notification appears, pause from the notification",
             "Commit the change with a scoped feat(android): add playback service message"
         ],
-        "actual_steps": [],
-        "commit": null,
+        "actual_steps": [
+            "Created branch android-app/playback from main.",
+            "Added playback/PlaybackService.kt: MediaSessionService owning one ExoPlayer (speech audio attributes with audio focus, pause on becoming noisy), a session activity that opens the app, default Media3 notification; manifest declares the service (mediaPlayback type) and FOREGROUND_SERVICE(_MEDIA_PLAYBACK) permissions; media3-exoplayer and media3-session dependencies.",
+            "Added playback/PlayerConnection.kt: connects a MediaController, toggle(hash, title) plays /v1/chunks/<hash>.mp3 or pauses/resumes the loaded chunk, exposes nowPlaying and playing flows; created in MainActivity, owned by ReadoutViewModel (released in onCleared).",
+            "Added (not planned): the Library's chunk play buttons are enabled and show Pause for the playing chunk, so the device check plays a real row. The chunk URL is built from the hash (the manifest URL is /v1/chunks/<hash>.mp3 and is not stored). No key header yet; that is TASK-017.",
+            "Device check on the Pixel 7 Pro: a server-cached chunk plays (buffering, playing, ended at 1,055 ms); the service runs in the foreground with type mediaPlayback and a MediaStyle notification titled with the chunk; a media-button pause (the notification and headphone path) paused it at 87 ms, the row flipped back to Play, and play resumed it. Details in progress.md.",
+            "Committed feat(android): add playback service."
+        ],
+        "commit": "587fc2f",
         "verify": [
             "device"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-16"
     },
     {
@@ -972,12 +979,19 @@
             "No unit tests (PRD): check on a device that a miss shows fresh with credits, a replay shows cache, and each error message appears",
             "Commit the change with a scoped feat(android): capture chunk cache and credits from playback message"
         ],
-        "actual_steps": [],
-        "commit": null,
+        "actual_steps": [
+            "Added playback/ChunkSource.kt: Media3's OkHttp data source over a client with the shared key interceptor plus a recording interceptor (amended: an OkHttp interceptor instead of a DataSource wrapper; it sees the status, headers and whether a key was sent in one place). A success records X-Readout-Cache and X-Readout-Credits through repository.recordChunkResult; a failure sets an error message from the shared apiError mapper, or 'Add your ElevenLabs key to generate this chunk.' for a 401 with no key sent.",
+            "Added (not planned): a load-error policy that never retries an HTTP error status, since Media3's default retries would repeat a 402/429 and re-ask ElevenLabs on a 502; network errors keep the default retries.",
+            "Extracted keyInterceptor from createApi in Api.kt so the API and the chunk downloads send the key the same way. ChunkSource lives in AppContainer; PlaybackService uses its media source factory; the Library shows its error in a banner, cleared when a play starts. Toggling a chunk after a failure now reloads it.",
+            "No unit tests (PRD). Device check on the Pixel 7 Pro: a miss became 'fresh · 22 cr' (22 spent); a server hit became 'cache · 0 cr'; a replay of the fresh chunk kept its credits (FIX-001 rule); a scratch stub on port 8001 behind adb reverse produced each error with one request and no retry: 402, 429 ('in 7 s'), 502, 401, 401 with no key, and unreachable. Details in progress.md.",
+            "Re-anchored the TASK-009, FIX-002 and TASK-006 mutation specs after moving the key interceptor in Api.kt (--update); all still killed.",
+            "Committed feat(android): capture chunk cache and credits from playback."
+        ],
+        "commit": "5c612aa",
         "verify": [
             "device"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-16"
     },
     {
@@ -996,14 +1010,21 @@
             "Check on a device: resume after killing the app",
             "Commit the change with a scoped feat(android): play documents with resume message"
         ],
-        "actual_steps": [],
-        "commit": null,
+        "actual_steps": [
+            "Added playback/Queue.kt: Queue.all (every chunk in order from the resume point; a resume point past the end starts over) and Queue.one (one chunk from its start). Amended: the media id is ChunkRef '<documentId>:<index>' rather than the hash, so the current item leads back to its document and chunk (for resume saving and the now-playing row), even after the UI reconnects; ChunkSource still reads the hash from the URL.",
+            "PlaybackService saves the resume point on pause, on each chunk transition and every 5 s while playing, on one serial IO lane; a finished chunk saves the next index at 0. Amended: saving lives in the service, not the UI connection, so it keeps working with no screen open. The service applies the speed setting by collecting it.",
+            "PlayerConnection.play(queue) loads the queue or, for the same queue and chunk, pauses/resumes; toggle() for the mini player. Library: Play all (Pause while the document plays), the now-playing chunk shows the equaliser icon, and a mini player bar shows the title, 'Chunk n of m' and play/pause. Added: until TASK-019's consent sheet, Play all is enabled only when it can't spend credits.",
+            "QueueTest (4 tests); TASK-018 mutation spec: 2 of 10 survived the first run (a finished document's position and a malformed id were untested), tests strengthened, all 10 killed.",
+            "Device check on the Pixel 7 Pro: a 3-chunk document; Play all locked while chunks were unfetched; paused in chunk 2 at 47 ms, force-stopped (new pid, session gone), relaunched, Play all started at chunk 2 from 47 ms; speed 1.5 applied. The 5 s tick could not be observed with one-second fake chunks. Details in progress.md.",
+            "Committed feat(android): play documents with resume."
+        ],
+        "commit": "4a0022e",
         "verify": [
             "host-test",
             "mutation-checked",
             "device"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-16"
     },
     {
@@ -1022,12 +1043,17 @@
             "Check on a device",
             "Commit the change with a scoped feat(android): ask before spending credits on Play all message"
         ],
-        "actual_steps": [],
-        "commit": null,
+        "actual_steps": [
+            "Library: Play all on a document with chunks not fetched opens a ModalBottomSheet '<N> chunk(s) not cached · ~<X> credits' with an explanation, Cancel and Play; Play plays the whole document. A fully cached or fresh document, and Pause on the playing one, act at once. Single-chunk play stays sheet-free. Play all is enabled again for every document (TASK-018's temporary lock removed).",
+            "The sheet looks the document up by id in the current Library, so it shows the current cost and does not show once nothing would cost credits.",
+            "No unit tests (PRD; the consent logic is consentForPlayAll, tested in TASK-010). Device check on the Pixel 7 Pro: the sheet showed '1 chunk not cached · ~622 credits'; Cancel left the card at ~622 and the player untouched; Play generated it (card '~0 cr to play · 622 spent'); Play all on the fully fetched 3-chunk document played with no sheet.",
+            "Committed feat(android): ask before spending credits on Play all."
+        ],
+        "commit": "3a1adbd",
         "verify": [
             "device"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-16"
     },
     {
@@ -1044,13 +1070,184 @@
             "Check on a device by deleting the chunk spec from the backend's local store",
             "Commit the change with a scoped feat(android): re-create expired chunks during playback message"
         ],
-        "actual_steps": [],
-        "commit": null,
+        "actual_steps": [
+            "PlaybackService.onPlayerError: a 404 (InvalidResponseCodeException, intact in the service's process) re-posts the document via repository.repost on the serial save lane (after the resume point taken at the error), then reloads the same kind of queue (Queue.one for a single chunk, Queue.all from the saved, clamped resume point) and plays. A second 404 on the same chunk stops with the mapped message; 'reposted' resets once playback is under way. A failed re-post shows its mapped message (ChunkSource.clearError became report(message)).",
+            "Repository.repost now returns the updated document (amended, so the service can rebuild the queue without another lookup). Deleting the loaded document stops and clears the player first (PlayerConnection.stop).",
+            "Device check on the Pixel 7 Pro, expiring chunk 2 by deleting its spec and audio from the fake backend's .audio-cache: single-chunk play and Play all both went 404, POST /v1/documents, 200 and played on; with a stub answering every chunk 404 (POSTs passed through), exactly one re-post, then a stop with the banner; deleting the loaded document left the session at NONE and removed the mini player. Re-anchored the TASK-009, FIX-001 and FIX-003 mutation specs; all killed.",
+            "Found while checking (not fixed here): recordCached sets credits to 0, so a chunk this device paid for, turned CACHED by a re-post (FIX-003 rule), loses its credits on the next cache hit ('1,686 spent' fell to '764'). Raised with the maintainer as a FIX item.",
+            "Committed feat(android): re-create expired chunks during playback."
+        ],
+        "commit": "38816b1",
         "verify": [
             "device"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-16"
+    },
+    {
+        "id": "FIX-016",
+        "category": "fix",
+        "priority": 22,
+        "cycle": "playback",
+        "depends_on": "TASK-020",
+        "description": "Keep a chunk's recorded credits when the server's cache serves it: recordCached no longer resets credits to 0, so a chunk this device paid for, marked CACHED by a re-post, still counts in 'spent'.",
+        "steps": [
+            "Repository test (RED): a chunk generated here (FRESH, with credits) is re-posted with the server reporting it cached, then served as a cache hit; its credits and the document's spent total are kept",
+            "Drop 'credits = 0' from LibraryDao.recordCached (a chunk never fetched has no credits to clear)",
+            "Mutation spec in mutations/FIX-016.json; every mutation killed",
+            "Commit the change with a scoped fix(android): keep paid credits when a chunk is served from cache message"
+        ],
+        "actual_steps": [
+            "RED: RepositoryTest.aCacheHitAfterARepostKeepsWhatTheChunkCost (miss 253, re-post with the chunk cached, then a hit) failed with expected (CACHED, 253) but was (CACHED, 0).",
+            "GREEN: LibraryDao.recordCached no longer sets credits = 0; all 24 tests pass.",
+            "Mutation spec mutations/FIX-016.json (re-adding the reset): killed by the new test. Re-anchored FIX-001 and TASK-009 (Db.kt lines moved); all killed.",
+            "Committed fix(android): keep paid credits when a chunk is served from cache."
+        ],
+        "commit": "5f01eef",
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "found_in": "TASK-020",
+        "status": "done",
+        "created": "2026-12-17"
+    },
+    {
+        "id": "FIX-017",
+        "category": "fix",
+        "priority": 22,
+        "cycle": "playback",
+        "depends_on": "FIX-016",
+        "description": "Pin the Library's playback error banner under the toolbar, outside the scrolling list, with a close button, so the error is visible whatever the scroll position.",
+        "steps": [
+            "Move the error banner out of the LazyColumn into a fixed slot between the top bar and the list; add a close button (ic_close) that clears the error",
+            "Check on a device: scrolled down, a failing play shows the banner at once; close hides it; the next play clears it",
+            "Commit the change with a scoped fix(android): pin the playback error under the toolbar message"
+        ],
+        "actual_steps": [
+            "Library content is now a Column: the error banner (ErrorBanner, errorContainer, ic_close button 'Close error') sits between the top bar and the LazyColumn, outside the scrolling list; closing calls ReadoutViewModel.dismissPlaybackError (ChunkSource.report(null)); the next play still clears it.",
+            "Device check on the Pixel 7 Pro with a 402 stub behind adb reverse: with the list at the top and again scrolled down (first card's title cut off), the banner showed at the same place under the toolbar (y 438-606); Close hid it; after restoring the backend, a working play cleared it.",
+            "Added at the maintainer's request: an 8 dp bottom margin under the banner, so scrolled cards stop short of it; checked on the Pixel with the list scrolled (the cut-off card ends below the banner with a gap).",
+            "Committed fix(android): pin the playback error under the toolbar."
+        ],
+        "commit": "51df0e4",
+        "verify": [
+            "device"
+        ],
+        "found_in": "maintainer",
+        "status": "done",
+        "created": "2026-12-17"
+    },
+    {
+        "id": "FIX-018",
+        "category": "fix",
+        "priority": 22,
+        "cycle": "playback",
+        "depends_on": "FIX-016",
+        "description": "Count every generation in 'spent': a miss adds what ElevenLabs charged to the chunk's credits instead of replacing them, so a chunk generated again after the server's copy expired shows both charges.",
+        "steps": [
+            "Repository test (RED): a chunk generated (253), re-posted as not cached, then generated again (253) holds 506 credits and the document's spent is 506",
+            "LibraryDao.recordFresh adds :credits to the stored credits",
+            "Mutation spec in mutations/FIX-018.json; every mutation killed",
+            "Commit the change with a scoped fix(android): count every generation of a chunk in spent message"
+        ],
+        "actual_steps": [
+            "RED: RepositoryTest.generatingAChunkAgainAddsToWhatItCost (miss 253, re-post reporting it not cached, miss 253) failed with expected (FRESH, 506) but was (FRESH, 253).",
+            "GREEN: LibraryDao.recordFresh sets credits = credits + :credits; all 29 tests pass.",
+            "Mutation spec mutations/FIX-018.json (back to replacing): killed. Re-anchored FIX-016, FIX-001 and TASK-009 (Db.kt lines moved); all killed.",
+            "Committed fix(android): count every generation of a chunk in spent."
+        ],
+        "commit": "603d523",
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "found_in": "maintainer",
+        "status": "done",
+        "created": "2026-12-17"
+    },
+    {
+        "id": "REFACTOR-001",
+        "category": "refactor",
+        "priority": 22,
+        "cycle": "playback",
+        "depends_on": "TASK-020",
+        "description": "Move the resume-point rule (a finished chunk resumes at the next index from 0, otherwise the current index and position) out of PlaybackService into a pure function next to Queue, and test it together with Queue.all's start-over rule.",
+        "steps": [
+            "Add a pure function for the resume point in Queue.kt; PlaybackService calls it (no behaviour change)",
+            "QueueTest: a paused chunk saves its index and position; a finished chunk saves the next index at 0; finishing the last chunk then Queue.all starts over",
+            "Mutation spec in mutations/REFACTOR-001.json; every mutation killed",
+            "Commit the change with a scoped refactor(android): test the resume rule next to the queue message"
+        ],
+        "actual_steps": [
+            "Added ChunkRef.resumePoint(ended, positionMs) in Queue.kt (the next chunk from 0 once ended, otherwise the current index and position); PlaybackService.saveResume calls it. No behaviour change.",
+            "QueueTest: a stopped chunk resumes where it stands; a finished chunk resumes at the next one, and finishing the last chunk makes Queue.all start over (6 queue tests pass). These describe existing behaviour, so there was no RED; the mutations prove the tests bite.",
+            "Mutation spec mutations/REFACTOR-001.json: 5 of 5 killed; TASK-018 spec re-anchored, all killed. No separate device check: the service wiring is one call, covered by TASK-022's resume-after-kill run.",
+            "Committed refactor(android): test the resume rule next to the queue."
+        ],
+        "commit": "fee50f4",
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "status": "done",
+        "created": "2026-12-17"
+    },
+    {
+        "id": "TASK-027",
+        "category": "task",
+        "priority": 22,
+        "cycle": "playback",
+        "depends_on": [
+            "FIX-016",
+            "FIX-018"
+        ],
+        "description": "Add a credits-lifecycle repository test: one chunk through create, miss, hit, re-post (cached), hit, re-post (not cached), miss, checking status, credits and spent after every step.",
+        "steps": [
+            "RepositoryTest: the lifecycle as one readable table of steps and expected (status, credits, spent)",
+            "Mutation spec in mutations/TASK-027.json over recordFresh, recordCached and repost's credit keeping; every mutation killed",
+            "Commit the change with a scoped test(android): replay a chunk's credit lifecycle message"
+        ],
+        "actual_steps": [
+            "RepositoryTest.aChunksCreditsAreRightThroughItsWholeLifecycle: one chunk through nine steps (created, served from cache generated elsewhere, re-posted expired, generated, replayed, re-posted still cached, replayed, re-posted expired again, generated again), checking (status, credits, spent, to play) after each, written as a table with named actions (miss, hit, repostCached, repostExpired).",
+            "Amended: the planned seven steps missed the hit on a never-fetched chunk; the mutation 'hit not recorded' survived, so two steps were added at the start.",
+            "Mutation spec mutations/TASK-027.json, run against this one test only (8 mutations over recordFresh, recordCached, recordChunkResult and repost, including the FIX-001/003/016/018 rules): all killed. TASK-009, FIX-016 and FIX-018 specs still all killed.",
+            "Committed test(android): replay a chunk's credit lifecycle."
+        ],
+        "commit": "562fd10",
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "status": "done",
+        "created": "2026-12-17"
+    },
+    {
+        "id": "TASK-028",
+        "category": "task",
+        "priority": 22,
+        "cycle": "playback",
+        "depends_on": "TASK-020",
+        "description": "Add ChunkSource tests against MockWebServer: hit/miss headers are recorded for the chunk in the URL, error statuses become the app's messages (401 with no key says to add one), and an HTTP error status is never retried.",
+        "steps": [
+            "ChunkSourceTest: a response's X-Readout-Cache and X-Readout-Credits reach the Library for that hash; 402, 429 with Retry-After, and 401 with and without a key give their messages",
+            "Test that the load-error policy returns no retry for an HTTP status error and keeps retries for a network error",
+            "Mutation spec in mutations/TASK-028.json; every mutation killed",
+            "Commit the change with a scoped test(android): cover chunk downloads message"
+        ],
+        "actual_steps": [
+            "ChunkSource exposes dataSourceFactory() (mediaSourceFactory uses it) and NoHttpRetry is internal, so tests drive the real Media3 OkHttpDataSource and the policy; no behaviour change.",
+            "ChunkSourceTest (Robolectric, MockWebServer, in-memory Room on direct executors with an unconfined scope so recording finishes before open returns): a miss and a hit recorded for the chunk in the URL with the key sent; 402, 429 with Retry-After, 502 and 401 give their messages; 401 with no key stored asks for one (and sends no key); a success clears the last error; an unreachable server says so; an HTTP error is never retried but a network error is. 6 tests; behaviour already existed, so no RED.",
+            "Mutation spec mutations/TASK-028.json: 12 of 12 killed on the first run. No device check: only a factory was exposed.",
+            "Committed test(android): cover chunk downloads."
+        ],
+        "commit": "e169c67",
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "status": "done",
+        "created": "2026-12-17"
     },
     {
         "id": "TASK-021",
@@ -1066,14 +1263,21 @@
             "Mutation spec in mutations/TASK-021.json; every mutation killed",
             "Commit the change with a scoped feat(android): measure time to first audio message"
         ],
-        "actual_steps": [],
-        "commit": null,
+        "actual_steps": [
+            "Added playback/FirstAudio.kt (pure, synchronized): tapped() starts the clock, served(cache) tags it with the first response after the tap, cancel() drops it, audioStarted() returns one reading per tap. Wired: PlayerConnection calls onLoad only for taps that load a queue (not pause/resume); ChunkSource reports each served X-Readout-Cache; the service cancels on any failure except a 404 being re-created; a pause before audio cancels.",
+            "Added playback/Measurements.kt (ExoPlayer.logMeasurements): onAudioPositionAdvancing closes the reading, logs Log.i(\"TTFA\", ...) with hit/miss and the variant, and saves it (Settings: last fresh and cached ms and the variant); Home shows 'Time to first audio: fresh N ms · cached N ms · variant X'. The variant travels in the media item's metadata extras.",
+            "Amended: listen-through logs a chunk heard to its end without a seek (not a 90% position check; reaching the end without a seek covers it with no threshold maths) and a replay of the last heard chunk, as Log.i(\"Experiment\", ...).",
+            "FirstAudioTest (5 tests; 'a response before the tap does not tag it' passed against the stub). Mutations: first run 8 of 10, two survivors showed served()'s tappedAt guard was redundant (tapped() already clears the tag); the guard was removed and its mutation dropped: 9 of 9 killed. TASK-018, REFACTOR-001 and TASK-028 specs re-anchored, all killed.",
+            "Device check on the Pixel 7 Pro: miss 626 ms then hit 303 ms logged with variant rules; 'heard chunk 6:0', 'replayed chunk 6:0'; Play all with a skip after 250 ms logged no 'heard' for the skipped chunk 5:0 and 'heard' for 5:1 and 5:2; a pause right after the tap gave no TTFA line; Home showed the line. Details in progress.md.",
+            "Committed feat(android): measure time to first audio."
+        ],
+        "commit": "7fb1aa6",
         "verify": [
             "host-test",
             "mutation-checked",
             "device"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-16"
     },
     {
@@ -1094,13 +1298,182 @@
             "Record results and TTFA numbers in progress.md; add FIX items for anything broken",
             "No commit unless fixes are needed"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Pixel 7 Pro (Android 17, variant rules), fake backend, speed 0.75: consent sheet ('2 chunks not cached · ~1,540 credits'), Play all through two misses (TTFA 1,018 ms; both chunks heard; 1,540 spent); screen off (Dozing): foreground mediaPlayback service, speed 0.75, both chunks played; notification Play/Pause tapped in the shade (PLAYING, then PAUSED at 389 ms); force-stop and relaunch resumed chunk 1 of 2 at 389 ms; no-key miss showed 'Add your ElevenLabs key...'; expired chunk: GET 404, POST 200, GET 200 and played on, spent +797 (one generation).",
+            "Poco X3 (Android 12, MIUI 13 / V130, variant api): consent sheet, Play all (TTFA miss 1,032 ms, hit 380 ms); screen asleep: both chunks played, service foreground; media-key pause (the headphone route) at 51 ms; notification Play and Pause (PAUSED at 738 ms); force-stop and relaunch (pid 2889 to 5438) resumed chunk 1 at 738 ms and played on. MIUI: background allowed by default, standby bucket ACTIVE, no setting needed for these runs.",
+            "Moved to TASK-025 at the maintainer's request (the fake audio is a one-second clip, too short to test by hand): Bluetooth headphone controls, headphones disconnecting pauses, hearing the audio, and a long screen-off run on the Poco under MIUI.",
+            "No FIX items: nothing broke. Noted: a re-created chunk's miss was requested twice (the second a free cache hit, spent counted once). No commit: device run only."
+        ],
         "commit": null,
         "verify": [
             "device"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-16"
+    },
+    {
+        "id": "FIX-019",
+        "category": "fix",
+        "priority": 24,
+        "cycle": "playback",
+        "depends_on": "TASK-022",
+        "description": "Keep the reviewer's readability edits (REVIEW-003 #7): NoHttpRetry as a block body, the audio-attributes chain one call per line, NowPlaying built on one line.",
+        "steps": [
+            "Check the three formatting-only edits and run the checks",
+            "Commit the change with a scoped style(android): apply the playback review's formatting message"
+        ],
+        "actual_steps": [
+            "Checked the reviewer's three edits (ChunkSource.NoHttpRetry as a block body, PlaybackService audio-attributes chain one call per line, PlayerConnection.sync building NowPlaying on one line): formatting only, no behaviour change. Tests, lint and spotless pass; TASK-028 mutations still 12 of 12 killed.",
+            "Committed style(android): apply the playback review's formatting."
+        ],
+        "commit": "87a47f6",
+        "verify": [
+            "review"
+        ],
+        "found_in": "REVIEW-003",
+        "status": "done",
+        "created": "2026-12-18"
+    },
+    {
+        "id": "FIX-020",
+        "category": "fix",
+        "priority": 24,
+        "cycle": "playback",
+        "depends_on": "FIX-019",
+        "description": "Stop other apps stealing the key or spending credits through the exported media session (REVIEW-003 #1): only Readout may set or change the queue, and the key is sent only to the Readout server's host.",
+        "steps": [
+            "Session callback: controllers from other packages get the default commands minus setting and changing media items",
+            "ChunkSource: add the key only for requests to the configured server host; test that another host gets no key",
+            "Mutation spec in mutations/FIX-020.json; every mutation killed",
+            "Check on a device that the notification and media keys still work",
+            "Commit the change with a scoped fix(android): keep the key and the queue to Readout itself message"
+        ],
+        "actual_steps": [
+            "keyInterceptor(server, key) adds the key only to requests with the server's scheme, host and port (used by createApi and ChunkSource; ChunkSource takes the server URL). RED: ChunkSourceTest.theKeyGoesOnlyToTheReadoutServer failed with the key sent to another server; GREEN. The test covers another port and another host name for the same server.",
+            "PlaybackService session callback: controllers from other packages connect with the default player commands minus COMMAND_SET_MEDIA_ITEM and COMMAND_CHANGE_MEDIA_ITEMS (play, pause and skip still work); Readout's own controller gets everything. Manifest notes why the service is exported (lint ExportedService answered).",
+            "Mutation spec mutations/FIX-020.json: 4 of 4 killed (key to any server, host not compared, port not compared, key never sent); the scheme comparison has no mutation (it needs a TLS server to test). TASK-009, FIX-002 and TASK-028 specs re-anchored, all killed.",
+            "Device check on the Pixel 7 Pro: a never-fetched chunk generated with the key (fresh); notification Play and Pause and a media-key play still control playback. Not checked on a device: a third-party controller being refused (no such app at hand); relies on Media3's per-controller command check.",
+            "Committed fix(android): keep the key and the queue to Readout itself."
+        ],
+        "commit": "f21e82e",
+        "verify": [
+            "host-test",
+            "mutation-checked",
+            "device"
+        ],
+        "found_in": "REVIEW-003",
+        "status": "done",
+        "created": "2026-12-18"
+    },
+    {
+        "id": "FIX-021",
+        "category": "fix",
+        "priority": 24,
+        "cycle": "playback",
+        "depends_on": "FIX-020",
+        "description": "After a 404 re-post, keep playing only if what comes next is free (REVIEW-003 #2): otherwise stop with the regeneration cost, so Play all asks consent again and a chunk row shows its estimate.",
+        "steps": [
+            "Pure rule (tested): after a re-post, continue only when the chunks to play have nothing to generate",
+            "Service: continue or stop with 'Expired on the server: play again to generate it (~N credits)'",
+            "Amend PRD story 42 and the edge-case line",
+            "Mutation spec in mutations/FIX-021.json; every mutation killed",
+            "Check on a device with an expired chunk under Play all and single play",
+            "Commit the change with a scoped fix(android): ask again before regenerating expired chunks message"
+        ],
+        "actual_steps": [
+            "Added DocumentWithChunks.costAfterRepost(onlyChunk) in Credits.kt: for Play all, consentForPlayAll(); for one chunk, Consent(1, chars) if it is not fetched; null when free. RED: both new CreditsTest cases failed against a null stub (the null cases passed against it, broken later by mutations); GREEN.",
+            "PlaybackService.recreate: after the re-post, if costAfterRepost is not null, report 'Expired on the server. Play again to generate it (~N credits).', cancel the first-audio clock and stop; otherwise reload and play as before. PRD story 42 and the 404 edge-case line amended (2026-12-18).",
+            "Mutation spec mutations/FIX-021.json: 5 of 5 killed; TASK-010 re-anchored, all killed.",
+            "Device check on the Pixel 7 Pro: Play all with an expired chunk: GET 404, POST 200, then a stop with '~797 credits' (no generation), card '~797 cr to play', next Play all showed the consent sheet. Single chunk expired: GET 404, POST 200, stop with '~743 credits', row 'not fetched'; tapping again generated it (spent +743).",
+            "Committed fix(android): ask again before regenerating expired chunks."
+        ],
+        "commit": "fd3874b",
+        "verify": [
+            "host-test",
+            "mutation-checked",
+            "device"
+        ],
+        "found_in": "REVIEW-003",
+        "status": "done",
+        "created": "2026-12-18"
+    },
+    {
+        "id": "FIX-022",
+        "category": "fix",
+        "priority": 24,
+        "cycle": "playback",
+        "depends_on": "FIX-021",
+        "description": "A load the player cancels (another chunk tapped, a skip, a delete) no longer shows 'Can't reach the Readout server.' (REVIEW-003 #3).",
+        "steps": [
+            "ChunkSourceTest (RED): an interrupted or cancelled load leaves no error",
+            "Skip the unreachable message for a cancelled call or an interrupted read",
+            "Mutation spec in mutations/FIX-022.json; every mutation killed",
+            "Commit the change with a scoped fix(android): stay quiet when the player cancels a load message"
+        ],
+        "actual_steps": [
+            "RED: ChunkSourceTest.aLoadThePlayerCancelsShowsNoError (a slow response, the loading thread interrupted as Media3's Loader does) failed with 'Can't reach the Readout server.'.",
+            "GREEN: ChunkSource.record takes the interceptor chain and skips the unreachable message when chain.call().isCanceled(); all tests pass, and the new test passed five reruns in a row (it is timing-based).",
+            "Mutation spec mutations/FIX-022.json: 2 of 2 killed; TASK-028 and FIX-020 re-anchored, all killed. No device check (host-test item).",
+            "Committed fix(android): stay quiet when the player cancels a load."
+        ],
+        "commit": "fa59b78",
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "found_in": "REVIEW-003",
+        "status": "done",
+        "created": "2026-12-18"
+    },
+    {
+        "id": "FIX-023",
+        "category": "fix",
+        "priority": 24,
+        "cycle": "playback",
+        "depends_on": "FIX-022",
+        "description": "End the time-to-first-audio clock when a re-post fails or finds nothing to play (REVIEW-003 #5), so a later play doesn't save a bogus reading.",
+        "steps": [
+            "Cancel FirstAudio in every branch of the re-create that stops",
+            "Commit the change with a scoped fix(android): end the audio clock when a re-create stops message"
+        ],
+        "actual_steps": [
+            "Split PlaybackService.recreate: a local queueAfterRepost(chunk, single) re-posts and returns the queue to play, or null after reporting why (re-post failed, document deleted, would cost credits, chunk gone); recreate cancels the first-audio clock once on any null. Comments merged into one line comment (ktlint: no KDoc inside a block).",
+            "Device check on the Pixel 7 Pro with a stub (chunk GET 404, POST 502): the re-create failed with the banner; with the backend restored, Play in the mini player played the chunk and logged no TTFA reading. No unit test (service wiring; review-verified item).",
+            "Committed fix(android): end the audio clock when a re-create stops."
+        ],
+        "commit": "e2bd5c1",
+        "verify": [
+            "review"
+        ],
+        "found_in": "REVIEW-003",
+        "status": "done",
+        "created": "2026-12-18"
+    },
+    {
+        "id": "FIX-024",
+        "category": "fix",
+        "priority": 24,
+        "cycle": "playback",
+        "depends_on": "FIX-023",
+        "description": "Don't show the 404 banner while the automatic re-create is running (REVIEW-003 #6); show the not-found message only if the service gives up.",
+        "steps": [
+            "ChunkSource: no message for a 404; the service reports it when it stops",
+            "Adjust ChunkSourceTest for the 404 case",
+            "Commit the change with a scoped fix(android): show not-found only when the re-create gives up message"
+        ],
+        "actual_steps": [
+            "RED: ChunkSourceTest.aNotFoundShowsNothingWhileTheServiceRecreatesTheChunk (a 402, then a 404) failed with the not-found message. GREEN: ChunkSource clears the error on a 404; PlaybackService reports ApiError.NotFound only when it gives up (a second 404 on the chunk, or the chunk missing from the new manifest).",
+            "PlaybackService: onPlayerError is a when over re-create / give up on a second 404 / other failure, with a small stop(message) that reports and cancels the first-audio clock (also used by recreate).",
+            "Mutation spec mutations/FIX-024.json: 1 of 1 killed; TASK-028, FIX-020 and FIX-022 re-anchored, all killed. Device check on the Pixel 7 Pro with the always-404 stub: GET 404, POST 200, GET 404, then the 'no longer has this' banner.",
+            "Committed fix(android): show not-found only when the re-create gives up."
+        ],
+        "commit": "5bc75df",
+        "verify": [
+            "host-test"
+        ],
+        "found_in": "REVIEW-003",
+        "status": "done",
+        "created": "2026-12-18"
     },
     {
         "id": "REVIEW-003",
@@ -1108,7 +1481,19 @@
         "priority": 25,
         "cycle": "playback",
         "depends_on": [
-            "TASK-022"
+            "TASK-022",
+            "FIX-016",
+            "FIX-017",
+            "FIX-018",
+            "REFACTOR-001",
+            "TASK-027",
+            "TASK-028",
+            "FIX-019",
+            "FIX-020",
+            "FIX-021",
+            "FIX-022",
+            "FIX-023",
+            "FIX-024"
         ],
         "description": "Review cycle playback with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
         "steps": [
@@ -1122,12 +1507,16 @@
             "Close with the kanban commit; maintainer runs gh pr ready, then gh pr merge --merge --delete-branch, and checks every recorded SHA is reachable from main",
             "No commit from this item beyond the review-close docs commit: suggest a scoped docs(android-app): ... message for the maintainer"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Ran the full checks (43 tests at the time, lint, spotless, assemble) and CI passed on draft PR 7; dispatched readout-code-reviewer over 1418c05..HEAD plus the working tree; it wrote review-report-playback.md: BLOCKED, 2 P0, 2 P2, 3 P3, one readability auto-fix.",
+            "Verified each claim before reporting: the Media3 1.11.1 bytecode (controllers send item URIs, the default onAddMediaItems accepts them), the exported service, the key interceptor on every host, and the backend's 404 rule (audio checked before the spec). The maintainer accepted all recommendations (2026-12-18), including single chunks in #2's fix and documenting #4.",
+            "FIX-019 to FIX-024, one commit each (87a47f6, f21e82e, fd3874b, fa59b78, e2bd5c1, 5bc75df); #4 added to TASK-026's scope as documentation. Report brought to its final state (fix status per finding, Resolution). Closed with the review-close docs commit; no commit of its own. The maintainer marks PR 7 ready and merges with --merge."
+        ],
         "commit": null,
         "verify": [
             "review"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-16"
     },
     {
@@ -1187,7 +1576,9 @@
             "Log the credits used and the measurements in progress.md",
             "No commit unless fixes are needed"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Scope added from TASK-022 (maintainer, 2026-12-18): with real, longer audio, check Bluetooth headphone play/pause/next, that disconnecting headphones pauses, that the audio is heard, and a long screen-off run on the Poco X3 under MIUI."
+        ],
         "commit": null,
         "verify": [
             "device",
@@ -1209,7 +1600,9 @@
             "File map of the ~13 Kotlin files and what each does; how to run the tests and mutation checks",
             "Commit the change with a scoped docs(android): add app README message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Scope added from REVIEW-003 #4 (maintainer, 2026-12-18): document the known limitation that a miss cancelled before its headers arrive is still generated and charged on the server, while the app records no credits for it, so 'spent' can read low."
+        ],
         "commit": null,
         "verify": [
             "docs-only"

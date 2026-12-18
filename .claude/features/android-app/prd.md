@@ -76,7 +76,7 @@ The look is "Paper": a warm reading app. Light theme on a cream page with ink te
 39. As a user, I want "spent" to reflect what ElevenLabs actually charged (from the server's response), not the estimate, so that the numbers are honest.
 40. As a user without a key, I want cached chunks to still play and uncached ones to say "Add your ElevenLabs key to generate this chunk", so that I can still listen to what's already there.
 41. As a user whose key ran out of credits, I want playback to stop with "Not enough ElevenLabs credits left for this key", so that I know why.
-42. As a user returning to an old document whose server-side chunk data expired, I want the app to re-create it automatically and keep playing, so that old documents keep working.
+42. As a user returning to an old document whose server-side chunk data expired, I want the app to re-create it automatically and keep playing, so that old documents keep working. (Amended 2026-12-18 after REVIEW-003: the re-post is automatic and free, and playback keeps going only when what it is about to play is still cached; audio the server lost must be generated again, so playback stops with the cost and the next play asks as any other play does.)
 
 ### Verbose / developer view
 
@@ -160,7 +160,7 @@ The look is "Paper": a warm reading app. Light theme on a cream page with ink te
 
 - Text that is only whitespace, or over 10,000 characters: Generate is disabled with the reason shown; a server 400/413 is still mapped if it happens.
 - Key removed while a document plays: cached chunks keep playing; the next uncached chunk stops with the "add your key" message.
-- A chunk 404 during Play all: re-post once with `install_id`; if the re-post fails or the hash disappears, stop with the mapped error rather than looping.
+- A chunk 404 during Play all: re-post once with `install_id`; if the re-post fails or the hash disappears, stop with the mapped error rather than looping. (Amended 2026-12-18: after the re-post, continue only if nothing to be played needs generating; otherwise stop with "Expired on the server. Play again to generate it (~N credits)." A 404 means the audio is gone too, so continuing would spend credits without consent.)
 - A document whose re-post produces different hashes (prep version changed on the server): its chunk list is replaced, statuses reset, the resume point is clamped to the new chunk count.
 - Deleting the document that is currently playing stops playback first.
 - Process death while playing: the resume point saved at the last transition/pause/5 s tick is used on the next play.
@@ -178,7 +178,8 @@ The look is "Paper": a warm reading app. Light theme on a cream page with ink te
   - credits and consent: estimate of uncached chunks, spent, when Play all needs confirmation;
   - queue building: play all from a resume point, and play one;
   - TTFA: measured from the Play tap to the first audio position advance, tagged hit or miss.
-- **What does not get unit tests:** the ViewModel and composables (thin; checked in device runs), the Retrofit interface and DTOs (exercised through the repository tests), the chunk data source's header wiring and the playback service (checked on a device, where real Media3 runs), listen-through logging (Logcat only), theme and copy (checked in device runs and by the reviewer agent).
+  - (Amended 2026-12-17, after FIX-016) a chunk's credit lifecycle as one sequence (generate, hit, re-post cached, hit, re-post not cached, generate again), since per-rule tests missed a bug in how the rules combine; the chunk data source's HTTP side (headers recorded, error messages, no retry of an HTTP error status, which would generate again); and the resume-point rule, moved out of the service into a pure function.
+- **What does not get unit tests:** the ViewModel and composables (thin; checked in device runs), the Retrofit interface and DTOs (exercised through the repository tests), the playback service's wiring (checked on a device, where real Media3 runs), listen-through logging (Logcat only), theme and copy (checked in device runs and by the reviewer agent).
 - **Mutation checks:** every item that adds tested logic carries a mutation spec run with `mutate-android.py`; each mutation must be killed (or fail to compile, or hang). Items without tests (UI, playback wiring) are verified on a device instead.
 - **Device runs:** the screens and playback cycles each end with a device-run item (emulator plus the Pixel 7 Pro; the Poco X3 for playback), against the local backend with the fake ElevenLabs client, so no credits are spent. One real-API check in the polish cycle, with a credit budget agreed beforehand and the credits logged in `progress.md`.
 - **Prior art:** the backend's pytest suite in this repo (integration-style tests with a fake ElevenLabs client, mutation specs per item).

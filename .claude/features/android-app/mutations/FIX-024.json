@@ -1,0 +1,14 @@
+{
+  "tests": [
+    "*ChunkSourceTest"
+  ],
+  "mutations": [
+    {
+      "name": "a 404 shows its banner while the re-create runs",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
+      "line": 89,
+      "old": "response.code == 404 -> null",
+      "new": "response.code == 999 -> null"
+    }
+  ]
+}

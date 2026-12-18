@@ -11,6 +11,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import dev.ehsanfahad.readout.playback.PlayerConnection
 import dev.ehsanfahad.readout.ui.HomeScreen
 import dev.ehsanfahad.readout.ui.LibraryScreen
 import dev.ehsanfahad.readout.ui.ReadoutTheme
@@ -33,7 +34,13 @@ class MainActivity : ComponentActivity() {
         val container = (application as ReadoutApp).container
         setContent {
             ReadoutTheme {
-                val model = viewModel { ReadoutViewModel(container) }
+                val model =
+                    viewModel {
+                        ReadoutViewModel(
+                            container,
+                            PlayerConnection(applicationContext, container.firstAudio::tapped),
+                        )
+                    }
                 val navController = rememberNavController()
                 NavHost(navController, startDestination = Home) {
                     composable<Home> {

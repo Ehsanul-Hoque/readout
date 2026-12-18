@@ -1,0 +1,63 @@
+{
+  "tests": [
+    "*RepositoryTest.aChunksCreditsAreRightThroughItsWholeLifecycle"
+  ],
+  "mutations": [
+    {
+      "name": "a generation replaces the cost (FIX-018)",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Db.kt",
+      "line": 117,
+      "old": "credits = credits + :credits",
+      "new": "credits = :credits"
+    },
+    {
+      "name": "a hit resets the cost (FIX-016)",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Db.kt",
+      "line": 127,
+      "old": "SET status = 'CACHED' WHERE",
+      "new": "SET status = 'CACHED', credits = 0 WHERE"
+    },
+    {
+      "name": "a hit downgrades a fresh chunk (FIX-001)",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Db.kt",
+      "line": 127,
+      "old": " AND status != 'FRESH'",
+      "new": ""
+    },
+    {
+      "name": "hit not recorded",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Repository.kt",
+      "line": 52,
+      "old": "\"hit\" -> dao.recordCached(hash)",
+      "new": "\"hit\" -> Unit"
+    },
+    {
+      "name": "miss credits dropped",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Repository.kt",
+      "line": 53,
+      "old": "credits?.toIntOrNull() ?: 0",
+      "new": "0"
+    },
+    {
+      "name": "re-post forgets what chunks cost",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Repository.kt",
+      "line": 80,
+      "old": "known[chunk.hash]?.let { chunk.copy(credits = it.credits) } ?: chunk",
+      "new": "chunk"
+    },
+    {
+      "name": "re-post keeps the old status (FIX-003)",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Repository.kt",
+      "line": 80,
+      "old": "chunk.copy(credits = it.credits)",
+      "new": "chunk.copy(credits = it.credits, status = it.status)"
+    },
+    {
+      "name": "manifest cached flag ignored",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Repository.kt",
+      "line": 106,
+      "old": "if (cached) ChunkStatus.CACHED else ChunkStatus.NOT_FETCHED",
+      "new": "ChunkStatus.NOT_FETCHED"
+    }
+  ]
+}

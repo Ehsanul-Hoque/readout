@@ -3,6 +3,8 @@ package dev.ehsanfahad.readout.data
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import retrofit2.HttpException
@@ -80,25 +82,12 @@ data class ManifestChunkDto(
     val url: String,
 )
 
-/**
- * Builds the API client. [key] is read on every request; when it returns a key, the request carries
- * it, trimmed, in `X-ElevenLabs-Key` (the server uses it to call ElevenLabs and never stores it).
- * A key with characters a header can't hold is not sent: OkHttp would throw with the key in the message.
- */
+/** Builds the API client; every request carries the stored key (see [keyInterceptor]). */
 fun createApi(
     baseUrl: String,
     key: () -> String?,
 ): ReadoutApi {
-    val client =
-        OkHttpClient
-            .Builder()
-            .addInterceptor { chain ->
-                val request = chain.request()
-                val apiKey = key()?.trim()?.takeIf { it.isNotEmpty() && it.all { c -> c in ' '..'~' } }
-                chain.proceed(
-                    if (apiKey == null) request else request.newBuilder().header(KEY_HEADER, apiKey).build(),
-                )
-            }.build()
+    val client = OkHttpClient.Builder().addInterceptor(keyInterceptor(baseUrl, key)).build()
     val json = Json { ignoreUnknownKeys = true }
     return Retrofit
         .Builder()
@@ -110,6 +99,26 @@ fun createApi(
 }
 
 const val KEY_HEADER = "X-ElevenLabs-Key"
+
+/**
+ * Adds the key to each request to [server] (scheme, host and port), and to no other: a media item queued by another
+ * app could point anywhere. [key] is read every time; when it returns a key, the request carries it, trimmed, in
+ * `X-ElevenLabs-Key` (the server uses it to call ElevenLabs and never stores it). A key with characters a header
+ * can't hold is not sent: OkHttp would throw with the key in the message.
+ */
+fun keyInterceptor(
+    server: String,
+    key: () -> String?,
+): Interceptor {
+    val origin = server.toHttpUrl()
+    return Interceptor { chain ->
+        val request = chain.request()
+        val url = request.url
+        val ours = url.scheme == origin.scheme && url.host == origin.host && url.port == origin.port
+        val apiKey = key()?.trim()?.takeIf { ours && it.isNotEmpty() && it.all { c -> c in ' '..'~' } }
+        chain.proceed(if (apiKey == null) request else request.newBuilder().header(KEY_HEADER, apiKey).build())
+    }
+}
 
 /** Every way a backend call or a chunk download can fail, with the message the app shows. */
 sealed class ApiError(

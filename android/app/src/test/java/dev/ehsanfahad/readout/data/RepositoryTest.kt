@@ -148,6 +148,91 @@ class RepositoryTest {
         }
 
     @Test
+    fun aCacheHitAfterARepostKeepsWhatTheChunkCost() =
+        runTest {
+            val repository = repository()
+            server.enqueue(manifest("aaaa" to false))
+            val id = repository.createDocument("Doc", "voice-1")
+            repository.recordChunkResult("aaaa", cache = "miss", credits = "253")
+            // The re-post marks the chunk CACHED (the server has it now), keeping the 253 it cost here.
+            server.enqueue(manifest("aaaa" to true))
+            repository.repost(id)
+
+            repository.recordChunkResult("aaaa", cache = "hit", credits = "0")
+
+            val doc = db.library().document(id)!!
+            assertEquals(ChunkStatus.CACHED to 253, doc.chunks.single().let { it.status to it.credits })
+            assertEquals(253, doc.spentCredits)
+        }
+
+    @Test
+    fun generatingAChunkAgainAddsToWhatItCost() =
+        runTest {
+            val repository = repository()
+            server.enqueue(manifest("aaaa" to false))
+            val id = repository.createDocument("Doc", "voice-1")
+            repository.recordChunkResult("aaaa", cache = "miss", credits = "253")
+            // The server's copy expired: the re-post reports it not cached, and playing it generates it again.
+            server.enqueue(manifest("aaaa" to false))
+            repository.repost(id)
+
+            repository.recordChunkResult("aaaa", cache = "miss", credits = "253")
+
+            val doc = db.library().document(id)!!
+            assertEquals(ChunkStatus.FRESH to 506, doc.chunks.single().let { it.status to it.credits })
+            assertEquals(506, doc.spentCredits)
+        }
+
+    /** What the Library shows for a one-chunk document: the chunk's status and credits, spent, and to play. */
+    private data class Shown(
+        val status: ChunkStatus,
+        val credits: Int,
+        val spent: Int,
+        val toPlay: Int,
+    )
+
+    /**
+     * One chunk through every transition, in order. Each rule is tested on its own above; this replays them
+     * together, because credits were once lost only in sequence (FIX-016). The chunk is 100 characters.
+     */
+    @Test
+    fun aChunksCreditsAreRightThroughItsWholeLifecycle() =
+        runTest {
+            val repository = repository()
+            server.enqueue(manifest("aaaa" to false))
+            val id = repository.createDocument("Doc", "voice-1")
+            val miss: suspend () -> Unit = { repository.recordChunkResult("aaaa", "miss", "253") }
+            val hit: suspend () -> Unit = { repository.recordChunkResult("aaaa", "hit", "0") }
+            val repostCached: suspend () -> Unit = {
+                server.enqueue(manifest("aaaa" to true))
+                repository.repost(id)
+            }
+            val repostExpired: suspend () -> Unit = {
+                server.enqueue(manifest("aaaa" to false))
+                repository.repost(id)
+            }
+            val steps: List<Triple<String, suspend () -> Unit, Shown>> =
+                listOf(
+                    Triple("created", {}, Shown(ChunkStatus.NOT_FETCHED, 0, 0, 100)),
+                    Triple("served from cache, generated elsewhere", hit, Shown(ChunkStatus.CACHED, 0, 0, 0)),
+                    Triple("re-posted, cache expired", repostExpired, Shown(ChunkStatus.NOT_FETCHED, 0, 0, 100)),
+                    Triple("generated", miss, Shown(ChunkStatus.FRESH, 253, 253, 0)),
+                    Triple("replayed", hit, Shown(ChunkStatus.FRESH, 253, 253, 0)),
+                    Triple("re-posted, still cached", repostCached, Shown(ChunkStatus.CACHED, 253, 253, 0)),
+                    Triple("replayed after re-post", hit, Shown(ChunkStatus.CACHED, 253, 253, 0)),
+                    Triple("re-posted, expired again", repostExpired, Shown(ChunkStatus.NOT_FETCHED, 253, 253, 100)),
+                    Triple("generated again", miss, Shown(ChunkStatus.FRESH, 506, 506, 0)),
+                )
+
+            for ((step, action, expected) in steps) {
+                action()
+                val doc = db.library().document(id)!!
+                val chunk = doc.chunks.single()
+                assertEquals(step, expected, Shown(chunk.status, chunk.credits, doc.spentCredits, doc.uncachedCredits))
+            }
+        }
+
+    @Test
     fun repostTakesStatusFromTheServerKeepsCreditsAndMovesTheResumePointInside() =
         runTest {
             val repository = repository()

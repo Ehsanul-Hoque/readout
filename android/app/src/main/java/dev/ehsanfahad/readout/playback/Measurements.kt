@@ -1,0 +1,82 @@
+package dev.ehsanfahad.readout.playback
+
+import android.util.Log
+import androidx.annotation.OptIn
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.analytics.AnalyticsListener
+
+/**
+ * The player's measurements, logged to Logcat (no analytics backend):
+ * - `TTFA`: time to first audio for each Play tap that loads audio, from [firstAudio]; also passed to [save].
+ *   A pause before audio starts cancels the reading (the service cancels it on a failure too).
+ * - `Experiment`: listen-through for the A/B variant, a chunk heard to its end without a seek, and a chunk
+ *   played again after being heard.
+ */
+@OptIn(UnstableApi::class) // onAudioPositionAdvancing is in Media3's analytics API
+fun ExoPlayer.logMeasurements(
+    firstAudio: FirstAudio,
+    save: (FirstAudioReading, variant: String?) -> Unit,
+) {
+    addAnalyticsListener(
+        object : AnalyticsListener {
+            override fun onAudioPositionAdvancing(
+                eventTime: AnalyticsListener.EventTime,
+                playoutStartSystemTimeMs: Long,
+            ) {
+                val reading = firstAudio.audioStarted() ?: return
+                val variant = currentMediaItem.variant
+                Log.i("TTFA", "${reading.ms} ms, first chunk ${if (reading.hit) "hit" else "miss"}, variant $variant")
+                save(reading, variant)
+            }
+        },
+    )
+    addListener(
+        object : Player.Listener {
+            var seekedIn: String? = null // the chunk last seeked within or skipped from
+            var heard: String? = null // the chunk last heard to its end
+
+            fun heardThrough(item: MediaItem?) {
+                val id = item?.mediaId ?: return
+                if (id != seekedIn) Log.i("Experiment", "heard chunk $id, variant ${item.variant}")
+                seekedIn = null
+                heard = id
+            }
+
+            override fun onPositionDiscontinuity(
+                oldPosition: Player.PositionInfo,
+                newPosition: Player.PositionInfo,
+                reason: Int,
+            ) {
+                when (reason) {
+                    Player.DISCONTINUITY_REASON_SEEK -> seekedIn = oldPosition.mediaItem?.mediaId
+                    Player.DISCONTINUITY_REASON_AUTO_TRANSITION -> heardThrough(oldPosition.mediaItem)
+                }
+            }
+
+            override fun onPlaybackStateChanged(state: Int) {
+                if (state == Player.STATE_ENDED) heardThrough(currentMediaItem)
+            }
+
+            override fun onMediaItemTransition(
+                item: MediaItem?,
+                reason: Int,
+            ) {
+                if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_AUTO && item?.mediaId == heard) {
+                    Log.i("Experiment", "replayed chunk ${item?.mediaId}, variant ${item.variant}")
+                }
+            }
+
+            override fun onPlayWhenReadyChanged(
+                playWhenReady: Boolean,
+                reason: Int,
+            ) {
+                if (!playWhenReady) firstAudio.cancel()
+            }
+        },
+    )
+}
+
+private val MediaItem?.variant: String? get() = this?.mediaMetadata?.extras?.getString(VARIANT)

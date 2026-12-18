@@ -1,0 +1,21 @@
+{
+  "tests": [
+    "*ChunkSourceTest"
+  ],
+  "mutations": [
+    {
+      "name": "a cancelled load reads as unreachable",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
+      "line": 72,
+      "old": "if (!chain.call().isCanceled()) ",
+      "new": ""
+    },
+    {
+      "name": "a real failure stays silent",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
+      "line": 72,
+      "old": "if (!chain.call().isCanceled())",
+      "new": "if (chain.call().isCanceled())"
+    }
+  ]
+}

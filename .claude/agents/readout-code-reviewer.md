@@ -87,6 +87,12 @@ file in under a minute.
 **F. Test coverage:** every new behavior has a test (TDD); failure paths tested. Backend: pytest
 through public interfaces (httpx `AsyncClient` against the app, the fake ElevenLabs client, a temp
 `DiskStore`). Android: JUnit for ViewModel and repository logic.
+For state that carries money (a chunk's status and credits, "spent"), check the rules *together*:
+when a change adds or alters one transition, trace it against the neighbouring ones (generate, cache
+hit, re-post, generate again) and ask whether a sequence can lose or double-count credits; a test
+per rule passing on its own is not enough. Mutation testing cannot find a missing sequence.
+(Missed in the foundation review: a re-post made a paid chunk CACHED, and the next hit zeroed its
+credits, FIX-016.)
 
 **G. Names and words that no longer fit (P3):** a name or comment written for what a thing *was*,
 left behind as the thing grew. Each diff extends things a little, so every step looks fine and the

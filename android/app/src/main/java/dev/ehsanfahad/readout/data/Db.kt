@@ -110,15 +110,21 @@ interface LibraryDao {
         positionMs: Long,
     )
 
-    /** A generated chunk and what it cost. The cache is shared by hash, so every document holding it learns this. */
-    @Query("UPDATE chunks SET status = 'FRESH', credits = :credits WHERE hash = :hash")
+    /**
+     * A generated chunk and what it cost, added to what it cost before: generated again after the server's copy
+     * expired, it was paid for twice. The cache is shared by hash, so every document holding it learns this.
+     */
+    @Query("UPDATE chunks SET status = 'FRESH', credits = credits + :credits WHERE hash = :hash")
     suspend fun recordFresh(
         hash: String,
         credits: Int,
     )
 
-    /** A chunk served from the server's cache. A FRESH chunk keeps its status, so what it cost stays counted. */
-    @Query("UPDATE chunks SET status = 'CACHED', credits = 0 WHERE hash = :hash AND status != 'FRESH'")
+    /**
+     * A chunk served from the server's cache. Credits are never touched: a chunk this device paid for keeps them
+     * whether it is still FRESH or was marked CACHED by a re-post, so "spent" stays true.
+     */
+    @Query("UPDATE chunks SET status = 'CACHED' WHERE hash = :hash AND status != 'FRESH'")
     suspend fun recordCached(hash: String)
 
     @Update
