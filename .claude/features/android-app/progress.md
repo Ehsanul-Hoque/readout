@@ -440,3 +440,8 @@
 - FIX-028: the About copy now says at most one credit per character, often less (TASK-025 charged 475 for ~1,189 characters); that the server keeps the text as well as the audio (`put_spec` stores each chunk's text and neighbours at Generate); and the variants' real difference (rules rewrite numbers, maths, links and emails; both drop Markdown, skip code blocks with "Code sample skipped." and read code names). Checked on the Pixel.
 - FIX-029: the view model's class comment says Home and the Library.
 - #3 (maintainer decision, 2026-12-19): no code enforces 90 days yet (the local store never expires; R2 and its lifecycle rule are the hosting feature). The app copy stays, describing the hosted service; the PRD's Further Notes line is corrected to make the lifecycle rule a hosting requirement before any release build. #6: the PRD says Home, not the README, lists the key permissions.
+
+## [2026-12-19 03:20] Phase 4: QA instructions written
+- What changed: qa.md covers setup (fake backend outside backend/, adb reverse, keys, stubs for error states), 44 test cases (key, generating, Library, playback, credits and consent, measurements, About, look and feel), edge cases, and regression checks. Messages are quoted from the code.
+- Files modified: .claude/features/android-app/qa.md.
+- Notes for next developer: the feature is complete; next are the hosting and release features (the PRD's Further Notes lists what they owe this app: the 90-day storage rule, and the top-level README link on About).
