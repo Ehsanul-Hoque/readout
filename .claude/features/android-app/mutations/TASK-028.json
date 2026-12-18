@@ -55,35 +55,35 @@
     {
       "name": "no-key message for every 401",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
-      "line": 87,
+      "line": 91,
       "old": "response.code == 401 && !keySent",
       "new": "response.code == 401"
     },
     {
       "name": "no-key message never shown",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
-      "line": 87,
+      "line": 91,
       "old": "response.code == 401 && !keySent",
       "new": "false"
     },
     {
       "name": "Retry-After ignored",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
-      "line": 90,
+      "line": 93,
       "old": "response.header(\"Retry-After\")",
       "new": "null"
     },
     {
       "name": "HTTP errors retried",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
-      "line": 102,
+      "line": 105,
       "old": "if (info.exception is HttpDataSource.InvalidResponseCodeException)",
       "new": "if (false)"
     },
     {
       "name": "network errors not retried",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
-      "line": 102,
+      "line": 105,
       "old": "if (info.exception is HttpDataSource.InvalidResponseCodeException)",
       "new": "if (true)"
     }

@@ -161,6 +161,18 @@ class ChunkSourceTest {
     }
 
     @Test
+    fun aNotFoundShowsNothingWhileTheServiceRecreatesTheChunk() {
+        answer(402)
+        open("aaaa")
+        answer(404)
+
+        open("aaaa")
+
+        // PlaybackService re-posts the document; it shows a message only if it gives up.
+        assertNull(chunks.error.value)
+    }
+
+    @Test
     fun aKeyRequiredWithoutAStoredKeyAsksForOne() {
         key = null
         answer(401)

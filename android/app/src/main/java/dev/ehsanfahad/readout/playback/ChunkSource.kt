@@ -84,10 +84,13 @@ class ChunkSource(
             scope.launch { repository.recordChunkResult(hash, cache, credits) }
         } else {
             _error.value =
-                if (response.code == 401 && !keySent) {
-                    "Add your ElevenLabs key to generate this chunk."
-                } else {
-                    apiError(response.code, response.header("Retry-After")).message
+                when {
+                    // PlaybackService re-creates the chunk, and reports not-found itself if that fails.
+                    response.code == 404 -> null
+
+                    response.code == 401 && !keySent -> "Add your ElevenLabs key to generate this chunk."
+
+                    else -> apiError(response.code, response.header("Retry-After")).message
                 }
         }
         return response

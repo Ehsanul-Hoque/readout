@@ -15,6 +15,7 @@ import androidx.media3.session.MediaSessionService
 import dev.ehsanfahad.readout.BuildConfig
 import dev.ehsanfahad.readout.MainActivity
 import dev.ehsanfahad.readout.ReadoutApp
+import dev.ehsanfahad.readout.data.ApiError
 import dev.ehsanfahad.readout.data.costAfterRepost
 import dev.ehsanfahad.readout.data.toApiError
 import kotlinx.coroutines.CoroutineScope
@@ -93,7 +94,15 @@ class PlaybackService : MediaSessionService() {
                 return null
             }
             if (!single) return Queue.all(doc, BuildConfig.BASE_URL)
-            return doc.chunks.find { it.index == chunk.index }?.let { Queue.one(doc, it, BuildConfig.BASE_URL) }
+            val again = doc.chunks.find { it.index == chunk.index }
+            if (again == null) container.chunks.report(ApiError.NotFound.message) // the new manifest is shorter
+            return again?.let { Queue.one(doc, it, BuildConfig.BASE_URL) }
+        }
+
+        // Playback ends here: show why (unless already shown) and drop this tap's time-to-first-audio reading.
+        fun stop(message: String?) {
+            if (message != null) container.chunks.report(message)
+            container.firstAudio.cancel()
         }
 
         fun recreate(chunk: ChunkRef) {
@@ -101,11 +110,7 @@ class PlaybackService : MediaSessionService() {
             val single = player.mediaItemCount == 1
             scope.launch {
                 val queue = queueAfterRepost(chunk, single)
-                if (queue == null) {
-                    // Stopped: no time-to-first-audio reading for this tap.
-                    container.firstAudio.cancel()
-                    return@launch
-                }
+                if (queue == null) return@launch stop(null) // queueAfterRepost reported why
                 player.setMediaItems(queue.items, queue.startIndex, queue.startPositionMs)
                 player.prepare()
                 player.play()
@@ -125,8 +130,15 @@ class PlaybackService : MediaSessionService() {
                 override fun onPlayerError(error: PlaybackException) {
                     val status = (error.cause as? HttpDataSource.InvalidResponseCodeException)?.responseCode
                     val chunk = ChunkRef.of(player.currentMediaItem?.mediaId) ?: return
-                    // A 404 is re-created and keeps its time-to-first-audio clock; any other failure ends it.
-                    if (status == 404 && reposted != chunk) recreate(chunk) else container.firstAudio.cancel()
+                    // A first 404 is re-created and keeps its time-to-first-audio clock; any other failure ends it.
+                    when {
+                        status == 404 && reposted != chunk -> recreate(chunk)
+
+                        status == 404 -> stop(ApiError.NotFound.message)
+
+                        // gone again after the re-post: give up
+                        else -> stop(null) // ChunkSource has already reported it
+                    }
                 }
             },
         )

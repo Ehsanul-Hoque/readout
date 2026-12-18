@@ -1438,14 +1438,15 @@
         ],
         "actual_steps": [
             "Split PlaybackService.recreate: a local queueAfterRepost(chunk, single) re-posts and returns the queue to play, or null after reporting why (re-post failed, document deleted, would cost credits, chunk gone); recreate cancels the first-audio clock once on any null. Comments merged into one line comment (ktlint: no KDoc inside a block).",
-            "Device check on the Pixel 7 Pro with a stub (chunk GET 404, POST 502): the re-create failed with the banner; with the backend restored, Play in the mini player played the chunk and logged no TTFA reading. No unit test (service wiring; review-verified item)."
+            "Device check on the Pixel 7 Pro with a stub (chunk GET 404, POST 502): the re-create failed with the banner; with the backend restored, Play in the mini player played the chunk and logged no TTFA reading. No unit test (service wiring; review-verified item).",
+            "Committed fix(android): end the audio clock when a re-create stops."
         ],
-        "commit": null,
+        "commit": "e2bd5c1",
         "verify": [
             "review"
         ],
         "found_in": "REVIEW-003",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-18"
     },
     {
@@ -1460,13 +1461,17 @@
             "Adjust ChunkSourceTest for the 404 case",
             "Commit the change with a scoped fix(android): show not-found only when the re-create gives up message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "RED: ChunkSourceTest.aNotFoundShowsNothingWhileTheServiceRecreatesTheChunk (a 402, then a 404) failed with the not-found message. GREEN: ChunkSource clears the error on a 404; PlaybackService reports ApiError.NotFound only when it gives up (a second 404 on the chunk, or the chunk missing from the new manifest).",
+            "PlaybackService: onPlayerError is a when over re-create / give up on a second 404 / other failure, with a small stop(message) that reports and cancels the first-audio clock (also used by recreate).",
+            "Mutation spec mutations/FIX-024.json: 1 of 1 killed; TASK-028, FIX-020 and FIX-022 re-anchored, all killed. Device check on the Pixel 7 Pro with the always-404 stub: GET 404, POST 200, GET 404, then the 'no longer has this' banner."
+        ],
         "commit": null,
         "verify": [
             "host-test"
         ],
         "found_in": "REVIEW-003",
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-18"
     },
     {

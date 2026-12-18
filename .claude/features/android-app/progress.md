@@ -315,3 +315,10 @@
 - Fix: the re-create is split into `queueAfterRepost(chunk, single)`, which returns the queue to play or null after reporting why, and `recreate`, which cancels the clock once whenever it gets null.
 - Device (Pixel): a stub on 8001 answered the chunk with 404 and the re-post with 502; the banner showed the 502 message. With the reverse back on the backend, the mini player's Play played the chunk ("heard chunk 8:0") and no TTFA line was logged.
 - Files modified: `playback/PlaybackService.kt`.
+
+## [2026-12-18 15:35] FIX-024: not-found shows only when the re-create gives up
+- REVIEW-003 #6 (P3): a chunk 404 showed "The server no longer has this; it needs to be created again." while the service was already re-creating it, so the banner flashed even when playback recovered.
+- Fix: `ChunkSource` clears the error on a 404 instead of showing it; `PlaybackService` reports `ApiError.NotFound` itself when it gives up: a second 404 on the same chunk, or the chunk missing from the re-posted manifest. `onPlayerError` is now a `when` (re-create / give up / other failure) and a small `stop(message)` reports and cancels the first-audio clock, used by the re-create too.
+- Test: `aNotFoundShowsNothingWhileTheServiceRecreatesTheChunk` (RED: the not-found message); mutation 1 of 1 killed; TASK-028, FIX-020, FIX-022 specs re-anchored, all killed.
+- Device (Pixel, always-404 stub passing POSTs through): `GET 404`, `POST 200`, `GET 404`, then the banner "The server no longer has this; it needs to be created again."
+- Files modified: `playback/ChunkSource.kt`, `playback/PlaybackService.kt`, test `playback/ChunkSourceTest.kt`, `mutations/FIX-024.json` (new).
