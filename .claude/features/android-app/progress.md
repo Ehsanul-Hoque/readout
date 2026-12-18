@@ -395,3 +395,35 @@
 ## [2026-12-19 00:20] TASK-026: Android README
 - What changed: `android/README.md` covers what the app does; how to run it against the fake backend (started outside `backend/` so a real key in `.env` is never loaded, `adb reverse`, `./gradlew installDebug`, a dummy key) and how to switch to the real API; the key permissions and trust copy, matching Home word for word, plus the FIX-020 guarantees; the real-API measurements from TASK-025 (time to first audio 3,410/2,781 ms fresh, 650–977 ms cached; 475 credits per phone against an estimate of ~1,189); a file map of the 19 Kotlin files (2,851 lines; the plan's "about 13" grew with the playback package); the 53 JVM tests and the mutation specs; and the known limitations: REVIEW-003 #4 (a generation cancelled before its headers is charged but not counted), the estimate as an upper bound, and no notification seekbar while a chunk streams.
 - Files modified: `android/README.md` (new).
+
+## [2026-12-19 00:30] Hand-off before REVIEW-004 (polish cycle)
+- Branch `android-app/polish`, 12 commits on top of main `88be4ce` (the playback merge): TASK-023 (icon), TASK-024 (UI checklist), TASK-029 to TASK-034 (Save/Refresh, eight voices with previews on the backend, speed in the mini player and notification, voice samples, spinners), TASK-026 (README), plus three chore/docs commits (ElevenLabs skills ignored, the scope update, icons). TASK-025 (real API) made no commit. Pushed; draft PR 8 is open for CI. REVIEW-004 runs the reviewer with base ref `88be4ce`.
+- The cycle touches the backend too (TASK-030: `backend/app/voices.py`, its test and README), so the review covers both, and backend CI should run on the PR.
+- Worth the reviewer's attention: the "a sample is not a chunk" rule across ChunkSource, PlayerConnection, Measurements, PlaybackService and the view model; the notification speed command offered only to Readout's own controllers; the overlaid sample button (the field reserves the slot, the button is drawn on top); the hardcoded preview URLs; the spinners' labels.
+- Device state: the fake backend runs from the scratchpad (`backend-run`, port 8000, `ELEVENLABS_FAKE=1 ELEVENLABS_KEY=`); both phones hold the maintainer's real key (harmless against the fake backend; their call to clear it); the Pixel is on voice Daniel at 1×; its Lighthouses card's "spent" includes fake charges from replays (the real figures are in TASK-025's entry); the emulator is shut down. The ElevenLabs CLI is installed and signed in; its companion skills are gitignored.
+
+## [2026-12-19 01:06] FIX-025: a voice sample is never timed as first audio (REVIEW-004 #1)
+- What changed: when audio starts advancing on an item that is not a chunk, Measurements cancels the first-audio clock instead of saving a reading. PlayerConnection.play calls onLoad() for every loading tap again (the chunk check there was not enough: a sample tapped while a chunk's clock was running never cancelled it, because playWhenReady stays true).
+- Files modified: android/.../playback/Measurements.kt, android/.../playback/PlayerConnection.kt.
+- Device check (Pixel 7 Pro, fake backend behind a scratch proxy on 8002 that delays only /v1/chunks/ by 6 s; a 10 s delay hit OkHttp's read timeout and showed "Can't reach the Readout server"): tap Play all on a cached document, Back, then the voice sample within about 2 s, using fixed tap coordinates (uiautomator dumps are too slow for this).
+  - Old code (control build): `TTFA 3714 ms, first chunk miss, variant null` — the sample's first sound saved as a fresh reading.
+  - Fixed code: no TTFA line, twice; the sample played to its end.
+  - A chunk on its own: `TTFA 6657 ms, first chunk hit, variant rules`, as before.
+- Notes for next developer: no JVM test or mutation spec (analytics-listener wiring with no host seam). The adb reverse is back on 8000 and the proxy is stopped.
+
+## [2026-12-19 01:15] FIX-026: comments brought up to date (REVIEW-004 #3, #4)
+- What changed: comments that described only chunks or only Retry now also cover voice samples and the key's Refresh button. The ChunkSource class doc also says the key goes to the Readout server only and that only chunk responses are recorded. No code change.
+- Files modified: android/.../ui/ReadoutViewModel.kt, android/.../playback/PlayerConnection.kt, android/.../playback/ChunkSource.kt.
+- Notes for next developer: REVIEW-004 #2 (design doc's /v1/voices row) was fixed by the reviewer in docs/plans/, which is gitignored, so it has no commit.
+
+## [2026-12-19 01:25] REVIEW-004: polish cycle reviewed and closed
+- What changed: the reviewer (base `88be4ce`) returned PASS-WITH-FIXES: P2 a voice sample could be timed as first audio (FIX-025, `b8a0c57`); P3 the design doc's voices row (fixed by the reviewer in the gitignored doc); P3 stale comments (FIX-026, `d80ec19`). Report final in review-report-polish.md with a Resolution section.
+- Checks: CI green on PR 8 before the review; locally testDebugUnitTest, lintDebug, spotlessCheck, assembleDebug and the backend's ruff and 265 tests passed; after the fixes the 53 unit tests and Spotless pass.
+- Notes for next developer: the maintainer marks PR 8 ready and merges with `--merge --delete-branch`; then check every recorded SHA is reachable from main. Next is Phase 4 (qa.md) once every item is terminal.
+
+## [2026-12-19 01:30] Maintainer checks before the close; FIX-027 card spinner
+- Questions checked on the Pixel 7 Pro through scratch proxies (fake backend; adb reverse back on 8000 afterwards):
+  - A failed load never leaves the spinner running. An HTTP error (502) is final: one request, player ERROR, spinner gone, banner shown, within 3 s. A network failure is retried by Media3 (5 attempts over ~16 s): "Can't reach the Readout server." shows after the first attempt while the spinner continues, then the player errors and the spinner goes. Kept as is (maintainer decision, 2026-12-19): the banner says why loading is slow and clears itself if a retry succeeds.
+  - Pause does not cancel a load: the chunk response still arrived and the buffered position went 0 → 1,044 ms while paused. The audio stays in the player's memory (no disk cache); credits and cache status are still recorded; the first-audio reading is cancelled.
+- FIX-027: the card's Play all/Pause button shows the loading spinner in its icon slot while that document's chunk loads (the chunk rows may be hidden). Device check: spinner with "Pause" while loading, a tap paused, "Play all" after the chunk ended.
+- Files modified: android/.../ui/LibraryScreen.kt.

@@ -1788,14 +1788,92 @@
         ],
         "actual_steps": [
             "Scope added from REVIEW-003 #4 (maintainer, 2026-12-18): document the known limitation that a miss cancelled before its headers arrive is still generated and charged on the server, while the app records no credits for it, so 'spent' can read low.",
-            "Wrote android/README.md: what the app does (Home, Library, playback, measurements), running it against the fake backend started outside backend/ (adb reverse, installDebug, a dummy key) and how to switch to the real API, the key permissions and trust copy matching the app (plus that the key goes only to the Readout server and other apps can't queue audio), the real-API measurements from TASK-025, a file map of the 19 Kotlin files (the plan said about 13; playback grew FirstAudio, Measurements, Queue, Speeds), the tests and mutation checks, and the known limitations (REVIEW-003 #4's uncounted cancelled generation, the estimate as an upper bound, no seekbar for a streaming chunk)."
+            "Wrote android/README.md: what the app does (Home, Library, playback, measurements), running it against the fake backend started outside backend/ (adb reverse, installDebug, a dummy key) and how to switch to the real API, the key permissions and trust copy matching the app (plus that the key goes only to the Readout server and other apps can't queue audio), the real-API measurements from TASK-025, a file map of the 19 Kotlin files (the plan said about 13; playback grew FirstAudio, Measurements, Queue, Speeds), the tests and mutation checks, and the known limitations (REVIEW-003 #4's uncounted cancelled generation, the estimate as an upper bound, no seekbar for a streaming chunk).",
+            "Committed docs(android): add app README."
         ],
-        "commit": null,
+        "commit": "23bb124",
         "verify": [
             "docs-only"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-16"
+    },
+    {
+        "id": "FIX-025",
+        "category": "fix",
+        "priority": 29,
+        "cycle": "polish",
+        "depends_on": "TASK-034",
+        "description": "Never time a voice sample as first audio (REVIEW-004 #1): a sample tapped while a chunk is still loading must cancel the running clock, not save a reading.",
+        "steps": [
+            "Measurements: when audio starts advancing on an item that is not a chunk, cancel the first-audio clock instead of saving a reading",
+            "PlayerConnection.play: call onLoad() for every loading tap again; the rule now lives in Measurements",
+            "Device check with the delaying proxy: tap an uncached chunk, then the voice sample before audio starts; no TTFA line and no reading on Home",
+            "Commit the change with a scoped fix(android): never time a voice sample as first audio message"
+        ],
+        "actual_steps": [
+            "Measurements.onAudioPositionAdvancing cancels the first-audio clock when the current item is not a chunk (ChunkRef.of is null), instead of saving a reading; PlayerConnection.play calls onLoad() for every loading tap again, so the rule lives in one place.",
+            "No JVM test or mutation spec: the change is ExoPlayer analytics wiring with no host-test seam; proven on a device instead (verify: device), with a control run on the old code.",
+            "Device check on the Pixel 7 Pro through a proxy delaying only /v1/chunks/ by 6 s: Play all, Back, voice sample within ~2 s. Old code logged 'TTFA 3714 ms, first chunk miss, variant null'; fixed code logged nothing. A chunk on its own still logged 'TTFA 6657 ms, first chunk hit, variant rules'. Details in progress.md.",
+            "Committed fix(android): never time a voice sample as first audio."
+        ],
+        "commit": "b8a0c57",
+        "verify": [
+            "device"
+        ],
+        "found_in": "REVIEW-004",
+        "status": "done",
+        "created": "2026-12-19"
+    },
+    {
+        "id": "FIX-026",
+        "category": "fix",
+        "priority": 29,
+        "cycle": "polish",
+        "depends_on": "FIX-025",
+        "description": "Bring comments that still describe only chunks or only retries up to date with voice samples and the key's Refresh button (REVIEW-004 #3, #4).",
+        "steps": [
+            "Reword the refresh() comment in ReadoutViewModel and the nowPlaying comment",
+            "Reword NowPlaying in PlayerConnection and the ChunkSource comments to cover voice samples",
+            "Commit the change with a scoped docs(android): update comments for voice samples and refresh message"
+        ],
+        "actual_steps": [
+            "Reworded comments with the reviewer's suggestions, adjusted: ReadoutViewModel refresh() (Retry and the key's Refresh) and nowPlaying (Library mini player and Home's sample button); NowPlaying in PlayerConnection; ChunkSource class doc (chunks and samples, key to the Readout server only, chunk responses recorded) and dataSourceFactory.",
+            "Comments only: spotlessCheck and the unit tests pass.",
+            "Committed docs(android): update comments for voice samples and refresh."
+        ],
+        "commit": "d80ec19",
+        "verify": [
+            "docs-only"
+        ],
+        "found_in": "REVIEW-004",
+        "status": "done",
+        "created": "2026-12-19"
+    },
+    {
+        "id": "FIX-027",
+        "category": "fix",
+        "priority": 29,
+        "cycle": "polish",
+        "depends_on": "FIX-026",
+        "description": "Show the loading spinner on a document card's Play all/Pause button while that document's chunk loads, so loading is visible with the chunk list hidden.",
+        "steps": [
+            "LibraryScreen: while the card's document is playing and the player is loading, the button's icon slot shows a small spinner labelled Loading; the button still pauses",
+            "Device check with the delaying proxy: spinner on the card button while loading, pause icon once audio starts, chunk list hidden",
+            "Commit the change with a scoped fix(android): show loading on the Play all button message"
+        ],
+        "actual_steps": [
+            "LibraryScreen DocumentCard: while the card's document is playing and the player is loading, the Play all/Pause button's icon slot shows a 2 dp-stroke spinner at ButtonDefaults.IconSize labelled Loading; the text stays Pause and a tap still pauses.",
+            "No JVM test (UI): device check on the Pixel 7 Pro through a proxy delaying chunks by 6 s, chunk list hidden: spinner with Pause while loading, a tap paused (PAUSED), Play all after the chunk ended. Screenshot checked with Readout in front.",
+            "Committed fix(android): show loading on the Play all button."
+        ],
+        "commit": "dbad65c",
+        "verify": [
+            "device"
+        ],
+        "found_in": "maintainer",
+        "status": "done",
+        "created": "2026-12-19"
     },
     {
         "id": "REVIEW-004",
@@ -1809,7 +1887,10 @@
             "TASK-031",
             "TASK-032",
             "TASK-033",
-            "TASK-034"
+            "TASK-034",
+            "FIX-025",
+            "FIX-026",
+            "FIX-027"
         ],
         "description": "Review cycle polish with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
         "steps": [
@@ -1823,12 +1904,19 @@
             "Close with the kanban commit; maintainer runs gh pr ready, then gh pr merge --merge --delete-branch, and checks every recorded SHA is reachable from main",
             "No commit from this item beyond the review-close docs commit: suggest a scoped docs(android-app): ... message for the maintainer"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "CI on draft PR 8 green (Android test, lint and build; backend lint and test). Full checks locally: gradlew testDebugUnitTest lintDebug spotlessCheck assembleDebug passed; backend ruff and 265 pytest passed.",
+            "Dispatched readout-code-reviewer from base 88be4ce: PASS-WITH-FIXES, one P2 and three P3s, all verified; it fixed the gitignored design doc's /v1/voices row itself.",
+            "Maintainer took every recommendation (2026-12-19): FIX-025 (b8a0c57, sample timed as first audio, device-checked with a control build) and FIX-026 (d80ec19, comments).",
+            "review-report-polish.md brought to its final state (fix status per finding, Resolution section); PR 8 description written; no commit beyond the review-close docs commit.",
+            "Reopened before the close commit: the maintainer's checks found no loading sign on the card's Play all/Pause button (FIX-027); network-retry banner overlap kept as is (maintainer decision, 2026-12-19).",
+            "Closed after FIX-027 (dbad65c); report Resolution notes the maintainer's checks."
+        ],
         "commit": null,
         "verify": [
             "review"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-16"
     }
 ]
