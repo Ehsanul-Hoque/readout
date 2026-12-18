@@ -1537,13 +1537,14 @@
             "Created branch android-app/polish from main; gave the maintainer the icon prompt (flat single-colour amber #A34A07 book turning into a sound wave, transparent background, no text); the maintainer generated it and added a 2560 px PNG.",
             "Converted it to drawable-nodpi/ic_launcher_glyph.webp (512 px, lossless, 8.5 KB; the PNG removed). The glyph filled the canvas, so drawable/ic_launcher_foreground.xml insets it 26% per side into the safe zone instead of editing pixels. mipmap-anydpi-v26/ic_launcher(_round).xml: background @color/paper, that foreground, and the same foreground as the monochrome layer (a single flat colour, so it themes cleanly). Manifest icon and roundIcon set.",
             "Amended: lint suggests dropping -v26 from mipmap-anydpi-v26 (minSdk 26), but with mipmap-anydpi resource linking fails ('mipmap/ic_launcher not found', AGP re-qualifies adaptive icons to -v26), so the folder keeps -v26 and the ObsoleteSdkInt warning stays.",
-            "Device check by the maintainer on the Pixel 7 Pro (Claude stopped scripting the launcher because it shows personal content): normal (light and dark look the same), themed light and themed dark; screenshots cropped to the icon only: centred, good size, themed icons tint correctly."
+            "Device check by the maintainer on the Pixel 7 Pro (Claude stopped scripting the launcher because it shows personal content): normal (light and dark look the same), themed light and themed dark; screenshots cropped to the icon only: centred, good size, themed icons tint correctly.",
+            "Committed feat(android): add app icon."
         ],
-        "commit": null,
+        "commit": "f0aba56",
         "verify": [
             "device"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-16"
     },
     {
@@ -1559,12 +1560,17 @@
             "Check on a device",
             "Commit the change with a scoped style(android): polish screens from the UI checklist message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Ran the ui-ux-pro-max pre-delivery checklist (native app) and its Jetpack Compose stack guidance over Home and the Library; computed theme contrast: every text pair passes in both themes (light at least 5.2:1, dark at least 6.7:1); dividers were 1.2:1.",
+            "Fixed, smallest change each: outlineVariant strengthened (light #D8CCB8, dark #443A2F, about 1.5-1.7:1) so dividers show; live regions on Home's message, the key status line and the playback error banner; onClickLabel on the chunk row (show/hide spoken text); state description on the permissions expander; the text field flagged isError (and the count in error colour) over 10,000 characters; spacing made with spacers, not leading spaces (key status row, Play all with ButtonDefaults icon size and spacing); the variant chip reads 'A/B variant: <v>'.",
+            "Added (found on device at font scale 2.0): the card's Play all / Show chunks row became a FlowRow, because 'Show chunks' wrapped and pushed its arrow out of view; at large text it now moves to its own line.",
+            "Device check on the emulator readout-test (not the maintainer's phones): Home and Library in light and dark, the empty state, the loading state, font scale 2.0 and back to 1.0, and the variant label in the accessibility tree. Not run: TalkBack itself (live regions and click labels checked in code). Emulator left in light mode at font scale 1.0 and shut down."
+        ],
         "commit": null,
         "verify": [
             "device"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-16"
     },
     {

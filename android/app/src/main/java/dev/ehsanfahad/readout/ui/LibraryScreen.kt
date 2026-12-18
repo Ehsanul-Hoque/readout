@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,6 +21,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -42,6 +44,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -186,19 +192,25 @@ private fun DocumentCard(
                 )
                 VariantChip(doc.document.variant)
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            // A FlowRow, so with large system text "Show chunks" moves to its own line instead of squeezing.
+            FlowRow(
+                horizontalArrangement = Arrangement.SpaceBetween,
+                itemVerticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
                 val docPlaying = playing && current?.documentId == doc.document.id
                 // Pausing is free; starting asks first when some chunks would be generated.
                 FilledTonalButton(onClick = { onPlayAll(!docPlaying && doc.consentForPlayAll() != null) }) {
                     Icon(
                         painterResource(if (docPlaying) R.drawable.ic_pause else R.drawable.ic_play_arrow),
                         contentDescription = null,
+                        modifier = Modifier.size(ButtonDefaults.IconSize),
                     )
-                    Text(if (docPlaying) " Pause" else " Play all")
+                    Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+                    Text(if (docPlaying) "Pause" else "Play all", maxLines = 1)
                 }
-                Spacer(Modifier.weight(1f))
                 TextButton(onClick = { expanded = !expanded }) {
-                    Text(if (expanded) "Hide chunks" else "Show chunks")
+                    Text(if (expanded) "Hide chunks" else "Show chunks", maxLines = 1)
                     Icon(
                         painterResource(if (expanded) R.drawable.ic_expand_less else R.drawable.ic_expand_more),
                         contentDescription = null,
@@ -227,7 +239,8 @@ private fun VariantChip(variant: String) {
         modifier =
             Modifier
                 .background(MaterialTheme.colorScheme.primaryContainer, CircleShape)
-                .padding(horizontal = 8.dp, vertical = 2.dp),
+                .padding(horizontal = 8.dp, vertical = 2.dp)
+                .semantics { contentDescription = "A/B variant: $variant" },
     )
 }
 
@@ -242,8 +255,9 @@ private fun ChunkRow(
     Column(
         Modifier
             .fillMaxWidth()
-            .clickable { showSpoken = !showSpoken }
-            .padding(vertical = 10.dp),
+            .clickable(onClickLabel = if (showSpoken) "Hide spoken text" else "Show spoken text") {
+                showSpoken = !showSpoken
+            }.padding(vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -310,8 +324,11 @@ private fun ErrorBanner(
     Surface(
         color = MaterialTheme.colorScheme.errorContainer,
         shape = MaterialTheme.shapes.medium,
-        // The bottom gap keeps scrolled cards from running into the banner.
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+        // The bottom gap keeps scrolled cards from running into the banner; the live region reads it out.
+        modifier =
+            Modifier
+                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp)
+                .semantics { liveRegion = LiveRegionMode.Polite },
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(

@@ -39,7 +39,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -155,6 +160,7 @@ fun HomeScreen(
                     message,
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (error != null) colors.error else colors.onSurfaceVariant,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
             if (error != null || keyStatus is KeyStatus.Problem) {
@@ -172,19 +178,22 @@ private fun TextSection(
     text: String,
     onTextChange: (String) -> Unit,
 ) {
+    val chars = text.codePointCount(0, text.length)
+    val tooLong = chars > ReadoutViewModel.MAX_DOCUMENT_CHARS
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         OutlinedTextField(
             value = text,
             onValueChange = onTextChange,
             label = { Text("Text to narrate") },
+            isError = tooLong,
             minLines = 8,
             modifier = Modifier.fillMaxWidth(),
         )
-        val chars = text.codePointCount(0, text.length)
         val format = NumberFormat.getIntegerInstance()
         Text(
             "${format.format(chars)} chars · ~${format.format(estimateCredits(text))} credits",
             style = MaterialTheme.typography.labelLarge,
+            color = if (tooLong) MaterialTheme.colorScheme.error else Color.Unspecified,
         )
         Text(
             "Don't paste personal or sensitive information. Text and generated audio are cached on the server " +
@@ -298,7 +307,11 @@ private fun KeyStatusLine(
     status: KeyStatus,
     modifier: Modifier = Modifier,
 ) {
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         when (status) {
             KeyStatus.None -> {
                 Text("No key saved", style = MaterialTheme.typography.bodyMedium)
@@ -306,7 +319,7 @@ private fun KeyStatusLine(
 
             KeyStatus.Checking -> {
                 CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                Text("  Checking key…", style = MaterialTheme.typography.bodyMedium)
+                Text("Checking key…", style = MaterialTheme.typography.bodyMedium)
             }
 
             is KeyStatus.Valid -> {
@@ -317,8 +330,8 @@ private fun KeyStatusLine(
                     modifier = Modifier.size(18.dp),
                 )
                 Text(
-                    status.credits?.let { "  ${NumberFormat.getIntegerInstance().format(it)} credits left" }
-                        ?: "  Key works · credits hidden",
+                    status.credits?.let { "${NumberFormat.getIntegerInstance().format(it)} credits left" }
+                        ?: "Key works · credits hidden",
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
@@ -331,7 +344,7 @@ private fun KeyStatusLine(
                     modifier = Modifier.size(18.dp),
                 )
                 Text(
-                    "  ${status.message}",
+                    status.message,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.error,
                 )
@@ -344,7 +357,10 @@ private fun KeyStatusLine(
 private fun KeyPermissions() {
     var open by rememberSaveable { mutableStateOf(false) }
     Column {
-        TextButton(onClick = { open = !open }, modifier = Modifier.fillMaxWidth()) {
+        TextButton(
+            onClick = { open = !open },
+            modifier = Modifier.fillMaxWidth().semantics { stateDescription = if (open) "Expanded" else "Collapsed" },
+        ) {
             Text("Which permissions does the key need?", Modifier.weight(1f))
             Icon(
                 painterResource(if (open) R.drawable.ic_expand_less else R.drawable.ic_expand_more),
