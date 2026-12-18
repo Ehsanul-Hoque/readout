@@ -78,8 +78,7 @@ class PlayerConnection(
             toggle()
             return
         }
-        // Only chunk audio is timed (a voice sample is not what the listener waits for).
-        if (ChunkRef.of(queue.items.first().mediaId) != null) onLoad()
+        onLoad()
         player.setMediaItems(queue.items, queue.startIndex, queue.startPositionMs)
         player.prepare()
         player.play()
