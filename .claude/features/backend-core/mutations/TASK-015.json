@@ -48,14 +48,14 @@
     {
       "name": "a voice with the wrong id",
       "file": "backend/app/voices.py",
-      "line": 25,
+      "line": 29,
       "old": "id=\"nPczCjzI2devNBz1zQrb\"",
       "new": "id=\"nPczCjzI2devNBz1zQrc\""
     },
     {
       "name": "a voice without a description",
       "file": "backend/app/voices.py",
-      "line": 42,
+      "line": 67,
       "old": "description=\"Warm, captivating storyteller. British, middle-aged.\"",
       "new": "description=\"\""
     }

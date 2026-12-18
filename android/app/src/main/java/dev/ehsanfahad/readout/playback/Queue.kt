@@ -5,6 +5,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import dev.ehsanfahad.readout.data.Chunk
 import dev.ehsanfahad.readout.data.DocumentWithChunks
+import dev.ehsanfahad.readout.data.VoiceDto
 
 /**
  * A chunk's place in the Library. It is the media item's id ("<documentId>:<index>"), so the player's current
@@ -57,6 +58,27 @@ data class Queue(
                 startPositionMs = if (inside) resume.resumePositionMs else 0,
             )
         }
+
+        /** A voice's sample: not a chunk, so it is never recorded, timed, resumed or re-posted. */
+        fun sample(voice: VoiceDto): Queue {
+            val item =
+                MediaItem
+                    .Builder()
+                    .setMediaId(sampleId(voice.id))
+                    .setUri(voice.previewUrl)
+                    .setMediaMetadata(
+                        MediaMetadata
+                            .Builder()
+                            .setTitle(
+                                "Voice sample: ${voice.name}",
+                            ).setArtist(voice.description)
+                            .build(),
+                    ).build()
+            return Queue(listOf(item), 0, 0)
+        }
+
+        /** The media id of [voice]'s sample, to tell whether it is the one playing. */
+        fun sampleId(voiceId: String) = "sample:$voiceId"
 
         /** Just [chunk], from its start. */
         fun one(

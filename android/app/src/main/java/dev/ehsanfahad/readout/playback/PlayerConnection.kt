@@ -10,9 +10,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** What the player holds: the chunk, and the lines the notification shows. */
+/** What the player holds: its media id, the chunk (null for a voice sample), and the lines the notification shows. */
 data class NowPlaying(
-    val chunk: ChunkRef,
+    val mediaId: String,
+    /** Null for something that is not a chunk, such as a voice sample. */
+    val chunk: ChunkRef?,
     val title: String,
     val detail: String,
 )
@@ -32,6 +34,10 @@ class PlayerConnection(
     /** True while playback is wanted and not finished (including buffering), so the UI shows Pause. */
     private val _playing = MutableStateFlow(false)
     val playing: StateFlow<Boolean> = _playing.asStateFlow()
+
+    /** True while playback is wanted but audio is still loading (a fresh chunk takes a few seconds). */
+    private val _loading = MutableStateFlow(false)
+    val loading: StateFlow<Boolean> = _loading.asStateFlow()
 
     private var controller: MediaController? = null
     private val connecting =
@@ -103,10 +109,16 @@ class PlayerConnection(
         val item = player.currentMediaItem
         val metadata = item?.mediaMetadata
         _nowPlaying.value =
-            ChunkRef.of(item?.mediaId)?.let {
-                NowPlaying(it, metadata?.title?.toString().orEmpty(), metadata?.artist?.toString().orEmpty())
+            item?.let {
+                NowPlaying(
+                    it.mediaId,
+                    ChunkRef.of(it.mediaId),
+                    metadata?.title?.toString().orEmpty(),
+                    metadata?.artist?.toString().orEmpty(),
+                )
             }
         _playing.value = player.playWhenReady && player.playbackState in ACTIVE
+        _loading.value = player.playWhenReady && player.playbackState == Player.STATE_BUFFERING
     }
 
     private companion object {

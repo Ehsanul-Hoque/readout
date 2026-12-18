@@ -1,0 +1,43 @@
+{
+  "tests": [
+    "*QueueTest",
+    "*ChunkSourceTest"
+  ],
+  "mutations": [
+    {
+      "name": "sample id parses as a chunk",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/Queue.kt",
+      "line": 81,
+      "old": "\"sample:$voiceId\"",
+      "new": "\"1:${voiceId.length}\""
+    },
+    {
+      "name": "sample plays the wrong URL",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/Queue.kt",
+      "line": 68,
+      "old": ".setUri(voice.previewUrl)",
+      "new": ".setUri(\"https://storage.example/\")"
+    },
+    {
+      "name": "sample untitled",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/Queue.kt",
+      "line": 73,
+      "old": "\"Voice sample: ${voice.name}\"",
+      "new": "voice.name"
+    },
+    {
+      "name": "every request recorded and timed",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
+      "line": 68,
+      "old": "if (!path.startsWith(\"/v1/chunks/\"))",
+      "new": "if (false)"
+    },
+    {
+      "name": "chunks skipped instead",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
+      "line": 68,
+      "old": "if (!path.startsWith(\"/v1/chunks/\"))",
+      "new": "if (path.startsWith(\"/v1/chunks/\"))"
+    }
+  ]
+}

@@ -8,12 +8,17 @@ from app.eleven import FakeElevenLabs, HttpElevenLabs
 from app.main import create_app
 from app.store import DiskStore
 
-SHORTLIST = {
-    "Brian": "nPczCjzI2devNBz1zQrb",
-    "Eric": "cjVigY5qzO86Huf0OWal",
-    "Daniel": "onwK4e9ZLuTAKqWW03F9",
-    "George": "JBFqnCBsd6RMkjVDRZzb",
-}
+# A woman after each man, Brian first so the default voice stays the same.
+SHORTLIST = [
+    ("Brian", "nPczCjzI2devNBz1zQrb"),
+    ("Bella", "hpp4J3VqNfWAUOO0d1Us"),
+    ("Eric", "cjVigY5qzO86Huf0OWal"),
+    ("Sarah", "EXAVITQu4vr4xnSDxMaL"),
+    ("Daniel", "onwK4e9ZLuTAKqWW03F9"),
+    ("Alice", "Xb7hH8MSUJpSbSDYk0k2"),
+    ("George", "JBFqnCBsd6RMkjVDRZzb"),
+    ("Lily", "pFZP5JQG7iQjIQuC4Bku"),
+]
 
 
 async def test_healthz_says_ok(client: httpx.AsyncClient) -> None:
@@ -23,13 +28,17 @@ async def test_healthz_says_ok(client: httpx.AsyncClient) -> None:
     assert response.json() == {"status": "ok"}
 
 
-async def test_voices_lists_the_four_narrators(client: httpx.AsyncClient) -> None:
+async def test_voices_lists_the_eight_narrators_in_order_with_samples(
+    client: httpx.AsyncClient,
+) -> None:
     response = await client.get("/v1/voices")
 
     assert response.status_code == 200
     voices = response.json()
-    assert {voice["name"]: voice["id"] for voice in voices} == SHORTLIST
+    assert [(voice["name"], voice["id"]) for voice in voices] == SHORTLIST
     assert all(voice["description"] for voice in voices)
+    # A public sample per voice, played by the app with no key (so it costs nothing).
+    assert all(voice["preview_url"].startswith("https://") for voice in voices)
 
 
 @pytest.mark.parametrize(

@@ -2,6 +2,7 @@ package dev.ehsanfahad.readout.playback
 
 import android.app.PendingIntent
 import android.content.Intent
+import android.os.Bundle
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -10,10 +11,16 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.session.CommandButton
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
+import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionResult
+import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.ListenableFuture
 import dev.ehsanfahad.readout.BuildConfig
 import dev.ehsanfahad.readout.MainActivity
+import dev.ehsanfahad.readout.R
 import dev.ehsanfahad.readout.ReadoutApp
 import dev.ehsanfahad.readout.data.ApiError
 import dev.ehsanfahad.readout.data.costAfterRepost
@@ -148,7 +155,17 @@ class PlaybackService : MediaSessionService() {
                 if (player.isPlaying) saveResume()
             }
         }
-        scope.launch { container.settings.speed.collect { player.setPlaybackSpeed(it) } }
+        scope.launch {
+            container.settings.speed.collect { speed ->
+                player.setPlaybackSpeed(speed)
+                // The notification's button shows the speed in its icon, so give Readout's own controllers the new one.
+                session?.let { session ->
+                    session.connectedControllers
+                        .filter { it.packageName == packageName }
+                        .forEach { session.setMediaButtonPreferences(it, listOf(speedButton(speed))) }
+                }
+            }
+        }
         player.logMeasurements(container.firstAudio) { reading, variant ->
             container.scope.launch { container.settings.saveFirstAudio(reading.ms, reading.hit, variant) }
         }
@@ -165,7 +182,7 @@ class PlaybackService : MediaSessionService() {
             MediaSession
                 .Builder(this, player)
                 .setSessionActivity(openApp)
-                .setCallback(onlyReadoutQueues)
+                .setCallback(callback)
                 .build()
     }
 
@@ -184,15 +201,27 @@ class PlaybackService : MediaSessionService() {
     /**
      * The service is exported so the system UI, Bluetooth and other media controllers can reach it. They may play,
      * pause and skip, but only Readout itself may choose what plays: a queued item from another app could point the
-     * key at its own server, or spend credits on chunks the user never chose.
+     * key at its own server, or spend credits on chunks the user never chose. Readout's own controllers (the app and
+     * its notification) also get the speed button.
      */
-    private val onlyReadoutQueues =
+    private val callback =
         object : MediaSession.Callback {
             override fun onConnect(
                 session: MediaSession,
                 controller: MediaSession.ControllerInfo,
             ): MediaSession.ConnectionResult {
-                if (controller.packageName == packageName) return super.onConnect(session, controller)
+                if (controller.packageName == packageName) {
+                    val commands =
+                        MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS
+                            .buildUpon()
+                            .add(SPEED)
+                            .build()
+                    return MediaSession.ConnectionResult
+                        .AcceptedResultBuilder(session)
+                        .setAvailableSessionCommands(commands)
+                        .setMediaButtonPreferences(listOf(speedButton(session.player.playbackParameters.speed)))
+                        .build()
+                }
                 val commands =
                     MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS
                         .buildUpon()
@@ -204,9 +233,44 @@ class PlaybackService : MediaSessionService() {
                     .setAvailablePlayerCommands(commands)
                     .build()
             }
+
+            // The notification's speed button: the next speed, saved to the setting Home and the mini player share
+            // (the speed collector above applies it to the player).
+            override fun onCustomCommand(
+                session: MediaSession,
+                controller: MediaSession.ControllerInfo,
+                customCommand: SessionCommand,
+                args: Bundle,
+            ): ListenableFuture<SessionResult> {
+                if (customCommand != SPEED) return super.onCustomCommand(session, controller, customCommand, args)
+                val next = Speeds.next(session.player.playbackParameters.speed)
+                val container = (application as ReadoutApp).container
+                container.scope.launch { container.settings.setSpeed(next) }
+                return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+            }
         }
 
+    /** The notification's speed button, its icon showing [speed] (the plain speed icon at 1×). */
+    private fun speedButton(speed: Float) =
+        CommandButton
+            .Builder(CommandButton.ICON_PLAYBACK_SPEED)
+            .setCustomIconResId(
+                when (speed) {
+                    0.5f -> R.drawable.ic_speed_0_5
+                    0.75f -> R.drawable.ic_speed_0_75
+                    1.25f -> R.drawable.ic_speed_1_25
+                    1.5f -> R.drawable.ic_speed_1_5
+                    2f -> R.drawable.ic_speed_2x
+                    else -> R.drawable.ic_speed
+                },
+            ).setDisplayName("Speed ${Speeds.label(speed)}")
+            .setSessionCommand(SPEED)
+            .setSlots(CommandButton.SLOT_OVERFLOW)
+            .build()
+
     private companion object {
+        val SPEED = SessionCommand("dev.ehsanfahad.readout.SPEED", Bundle.EMPTY)
+
         const val RESUME_TICK_MS = 5_000L
     }
 }

@@ -35,11 +35,13 @@ interface ReadoutApi {
     ): ManifestDto
 }
 
+/** [previewUrl] is ElevenLabs' public sample of the voice (free, keyless); null from a server that predates it. */
 @Serializable
 data class VoiceDto(
     val id: String,
     val name: String,
     val description: String,
+    @SerialName("preview_url") val previewUrl: String? = null,
 )
 
 /** A restricted key without account access is valid with [remainingCredits] null. */

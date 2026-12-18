@@ -4,6 +4,7 @@ import dev.ehsanfahad.readout.data.Chunk
 import dev.ehsanfahad.readout.data.ChunkStatus
 import dev.ehsanfahad.readout.data.Document
 import dev.ehsanfahad.readout.data.DocumentWithChunks
+import dev.ehsanfahad.readout.data.VoiceDto
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -66,6 +67,24 @@ class QueueTest {
         val (index, positionMs) = ChunkRef(7, 2).resumePoint(ended = true, positionMs = 1044)
         val queue = Queue.all(document(index, positionMs), base)
         assertEquals(0 to 0L, queue.startIndex to queue.startPositionMs)
+    }
+
+    @Test
+    fun aVoiceSampleIsItsOwnItemAndNoChunk() {
+        val voice = VoiceDto("v1", "Daniel", "Steady broadcaster.", "https://storage.example/daniel.mp3")
+        val queue = Queue.sample(voice)
+
+        assertEquals(listOf(Queue.sampleId("v1")), queue.ids)
+        assertEquals(listOf("https://storage.example/daniel.mp3"), queue.urls)
+        assertEquals(
+            "Voice sample: Daniel",
+            queue.items
+                .single()
+                .mediaMetadata.title
+                .toString(),
+        )
+        // Not a chunk: no resume point, no re-post, no listen-through log.
+        assertNull(ChunkRef.of(queue.ids.single()))
     }
 
     @Test

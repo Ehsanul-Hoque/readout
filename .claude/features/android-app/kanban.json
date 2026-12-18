@@ -1533,12 +1533,18 @@
             "Check on a device's home screen in light and dark",
             "Commit the change with a scoped feat(android): add app icon message"
         ],
-        "actual_steps": [],
-        "commit": null,
+        "actual_steps": [
+            "Created branch android-app/polish from main; gave the maintainer the icon prompt (flat single-colour amber #A34A07 book turning into a sound wave, transparent background, no text); the maintainer generated it and added a 2560 px PNG.",
+            "Converted it to drawable-nodpi/ic_launcher_glyph.webp (512 px, lossless, 8.5 KB; the PNG removed). The glyph filled the canvas, so drawable/ic_launcher_foreground.xml insets it 26% per side into the safe zone instead of editing pixels. mipmap-anydpi-v26/ic_launcher(_round).xml: background @color/paper, that foreground, and the same foreground as the monochrome layer (a single flat colour, so it themes cleanly). Manifest icon and roundIcon set.",
+            "Amended: lint suggests dropping -v26 from mipmap-anydpi-v26 (minSdk 26), but with mipmap-anydpi resource linking fails ('mipmap/ic_launcher not found', AGP re-qualifies adaptive icons to -v26), so the folder keeps -v26 and the ObsoleteSdkInt warning stays.",
+            "Device check by the maintainer on the Pixel 7 Pro (Claude stopped scripting the launcher because it shows personal content): normal (light and dark look the same), themed light and themed dark; screenshots cropped to the icon only: centred, good size, themed icons tint correctly.",
+            "Committed feat(android): add app icon."
+        ],
+        "commit": "f0aba56",
         "verify": [
             "device"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-16"
     },
     {
@@ -1554,12 +1560,18 @@
             "Check on a device",
             "Commit the change with a scoped style(android): polish screens from the UI checklist message"
         ],
-        "actual_steps": [],
-        "commit": null,
+        "actual_steps": [
+            "Ran the ui-ux-pro-max pre-delivery checklist (native app) and its Jetpack Compose stack guidance over Home and the Library; computed theme contrast: every text pair passes in both themes (light at least 5.2:1, dark at least 6.7:1); dividers were 1.2:1.",
+            "Fixed, smallest change each: outlineVariant strengthened (light #D8CCB8, dark #443A2F, about 1.5-1.7:1) so dividers show; live regions on Home's message, the key status line and the playback error banner; onClickLabel on the chunk row (show/hide spoken text); state description on the permissions expander; the text field flagged isError (and the count in error colour) over 10,000 characters; spacing made with spacers, not leading spaces (key status row, Play all with ButtonDefaults icon size and spacing); the variant chip reads 'A/B variant: <v>'.",
+            "Added (found on device at font scale 2.0): the card's Play all / Show chunks row became a FlowRow, because 'Show chunks' wrapped and pushed its arrow out of view; at large text it now moves to its own line.",
+            "Device check on the emulator readout-test (not the maintainer's phones): Home and Library in light and dark, the empty state, the loading state, font scale 2.0 and back to 1.0, and the variant label in the accessibility tree. Not run: TalkBack itself (live regions and click labels checked in code). Emulator left in light mode at font scale 1.0 and shut down.",
+            "Committed style(android): polish screens from the UI checklist."
+        ],
+        "commit": "13950e6",
         "verify": [
             "device"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-16"
     },
     {
@@ -1577,15 +1589,189 @@
             "No commit unless fixes are needed"
         ],
         "actual_steps": [
-            "Scope added from TASK-022 (maintainer, 2026-12-18): with real, longer audio, check Bluetooth headphone play/pause/next, that disconnecting headphones pauses, that the audio is heard, and a long screen-off run on the Poco X3 under MIUI."
+            "Scope added from TASK-022 (maintainer, 2026-12-18): with real, longer audio, check Bluetooth headphone play/pause/next, that disconnecting headphones pauses, that the audio is heard, and a long screen-off run on the Poco X3 under MIUI.",
+            "Agreed with the maintainer (2026-12-18): both phones, cap 3,000 credits, an original 1,190-character text about lighthouses (two chunks, about 75 s of speech). Backend restarted from an empty scratch folder with ELEVENLABS_FAKE=0 and ELEVENLABS_KEY= (no fallback key; /v1/me without a key 401); the maintainer entered the key in the app on both phones (never in chat): 65,591 credits.",
+            "Pixel 7 Pro (variant rules): chunk 1 generated: TTFA 3,410 ms (ElevenLabs first byte 2.0 s), 319 credits from X-Readout-Credits (estimate ~798, an upper bound); replay from cache: TTFA 977 ms, 0 credits; Play all asked consent for chunk 2 (~391), which cost 156; later cache replays 650-868 ms. Maintainer's hands-on: audio heard through Bluetooth earbuds, earbud play/pause worked, disconnecting paused (no next/previous buttons on those earbuds).",
+            "Poco X3 (variant api): same text, consent sheet, Play all with the screen asleep for the whole document (about 75 s): both chunks played to the end, service foreground, MIUI default settings, TTFA 2,781 ms (miss); 475 credits.",
+            "Total 950 credits (app records and /v1/me agree: 64,641 left). Maintainer noticed the notification shows a seekbar only for cached chunks: expected (a streamed miss has no length, so its duration is unknown); the mini player has no seekbar by design. No FIX items, no commit. Backend switched back to the fake client afterwards."
         ],
         "commit": null,
         "verify": [
             "device",
             "real-api"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-16"
+    },
+    {
+        "id": "TASK-029",
+        "category": "task",
+        "priority": 28,
+        "cycle": "polish",
+        "depends_on": "TASK-025",
+        "description": "One key button that reads Save while the field holds a new key and Refresh otherwise (re-checking /v1/me), and a wrapped key error that stays aligned.",
+        "steps": [
+            "Key section: a single button, Save when the input differs from the stored key, Refresh otherwise; Refresh re-checks the key with the existing Checking state",
+            "Key status row: the message wraps under its own first line beside the icon, not under the icon",
+            "Check on the Pixel: Save, Refresh after generating elsewhere, a long error wrapping",
+            "Commit the change with a scoped feat(android): refresh the key's credits from Home message"
+        ],
+        "actual_steps": [
+            "Key section: one button, Save while the field differs from the stored key (enabled when not blank), Refresh otherwise (re-checks the key through ReadoutViewModel.refresh, disabled while Checking).",
+            "Key status row aligned to the top: the icon (and the Checking spinner) sits beside the first line, and a wrapped message continues under its own first line. The misaligned wrap the maintainer saw came from the TASK-023 build's padding spaces; TASK-024 had removed those, and centring the icon on two lines still looked off.",
+            "Device check on the Pixel 7 Pro (in-app only): Refresh shown for the stored key, Checking key… then the credits; typing an invalid key switched the button to Save, and saving showed 'That doesn't look like an ElevenLabs API key.' wrapping cleanly beside the icon (screenshot cropped to the key area); relaunching restored the field and Refresh.",
+            "Amended at the maintainer's request: the icon is centred vertically against the message again (no top alignment or nudges); a two-line message still continues under its own first line because the text is one block. Checked on the Pixel with the invalid-key error, then the field restored by relaunching.",
+            "Committed feat(android): refresh the key's credits from Home."
+        ],
+        "commit": "6374b2b",
+        "verify": [
+            "device"
+        ],
+        "status": "done",
+        "created": "2026-12-18"
+    },
+    {
+        "id": "TASK-030",
+        "category": "task",
+        "priority": 28,
+        "cycle": "polish",
+        "depends_on": "TASK-025",
+        "description": "Backend voice list: eight premade narrators interleaved (Brian, Bella, Eric, Sarah, Daniel, Alice, George, Lily), each with its public preview_url.",
+        "steps": [
+            "Test first: the shortlist test expects the eight voices in order, each with a description and an https preview_url",
+            "Add the four voices and every voice's preview URL to the shortlist; return preview_url from GET /v1/voices",
+            "Update the API contract in backend/README.md",
+            "Mutation spec in mutations/TASK-030.json run with mutate-python.py; every mutation killed",
+            "Commit the change with a scoped feat(backend): add female voices and voice previews message"
+        ],
+        "actual_steps": [
+            "Fetched every voice's preview_url with the ElevenLabs CLI (voices get) and checked each answers 200 without a key; picked four premade female narrators to match the men: Bella and Sarah (American), Alice and Lily (British).",
+            "RED: test_voices_lists_the_eight_narrators_in_order_with_samples (ordered list, descriptions, https preview_url) failed on the four-voice list. GREEN: Voice gains preview_url; VOICES is Brian, Bella, Eric, Sarah, Daniel, Alice, George, Lily; GET /v1/voices returns the field. 265 backend tests and ruff pass; backend/README.md contract updated.",
+            "Mutation spec mutations/TASK-030.json (mutate-python.py): 4 of 4 killed after fixing one mutation that didn't compile; backend-core TASK-015 spec re-anchored, all killed. Fake backend restarted to serve the new list.",
+            "Committed feat(backend): add female voices and voice previews."
+        ],
+        "commit": "626a2b0",
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "status": "done",
+        "created": "2026-12-18"
+    },
+    {
+        "id": "TASK-031",
+        "category": "task",
+        "priority": 28,
+        "cycle": "polish",
+        "depends_on": "TASK-025",
+        "description": "Speed: add 0.5×, a tested next-speed rule, and a speed button in the mini player that opens the speed list.",
+        "steps": [
+            "Speeds 0.5, 0.75, 1, 1.25, 1.5, 2 in one place, with a pure next-speed function that wraps after 2× (test first, then mutation spec mutations/TASK-031.json)",
+            "Mini player: a button showing the current speed that opens the list and saves the choice",
+            "Check on the Pixel: changing speed while playing takes effect at once",
+            "Commit the change with a scoped feat(android): change speed from the mini player message"
+        ],
+        "actual_steps": [
+            "Added playback/Speeds.kt: ALL = 0.5, 0.75, 1, 1.25, 1.5, 2; next(current) = the next speed up, wrapping after 2× (a speed off the list moves to the next one up); label() moved from HomeScreen. RED: both next tests failed against a stub returning the current speed (the label test passed: moved code); GREEN.",
+            "Home's speed dropdown uses Speeds; the mini player gained a speed button (current speed, opens the list, saves the same setting; announced as 'Speed 1×'). ReadoutViewModel.SPEEDS removed.",
+            "Mutation spec mutations/TASK-031.json: 5 of 5 killed. Device check on the Pixel 7 Pro: Home lists 0.5× to 2×; the mini player's speed button opened the list, 0.5× chosen, the session played at speed 0.5; set back to 1×.",
+            "Committed feat(android): change speed from the mini player."
+        ],
+        "commit": "81ae50e",
+        "verify": [
+            "host-test",
+            "mutation-checked",
+            "device"
+        ],
+        "status": "done",
+        "created": "2026-12-18"
+    },
+    {
+        "id": "TASK-032",
+        "category": "task",
+        "priority": 28,
+        "cycle": "polish",
+        "depends_on": "TASK-031",
+        "description": "A speed button in the media notification (ic_speed) that moves to the next speed; the custom command is offered only to Readout's own controllers.",
+        "steps": [
+            "Session: a custom speed command and a notification button for it, available only to Readout's own controllers and the notification",
+            "The command saves the next speed (the same setting Home and the mini player use)",
+            "Check on the Pixel: the notification button cycles speeds and the mini player follows",
+            "Commit the change with a scoped feat(android): change speed from the notification message"
+        ],
+        "actual_steps": [
+            "PlaybackService session callback: Readout's own controllers (the app and its notification) get the default session commands plus a custom SPEED command and a media button preference: a CommandButton (ICON_PLAYBACK_SPEED with the custom ic_speed icon, 'Speed', overflow slot). onCustomCommand saves Speeds.next(current speed) to the shared setting, which the speed collector applies. Other apps' controllers get neither (FIX-020's rule).",
+            "Device check on the Pixel 7 Pro: dumpsys showed the 'Speed' custom action; the maintainer tapped the notification's speed button (shown right of the seekbar while a single chunk was loaded), speeds cycled and the mini player followed; screenshot supplied by the maintainer, viewed and deleted.",
+            "Added at the maintainer's request: the button's icon shows the current speed (Material Symbols speed_0_5, speed_0_75, speed_1_25, speed_1_5, speed_2x supplied by the maintainer; the plain ic_speed at 1×), and its name reads 'Speed <label>'. The service refreshes the button for Readout's own controllers whenever the speed changes, from any of the three places. Checked: dumpsys showed 'Speed 1×' then 'Speed 1.5×' after a mini player change; the maintainer saw each icon change with every notification tap, the mini player following.",
+            "Committed feat(android): change speed from the notification."
+        ],
+        "commit": "5e07aa8",
+        "verify": [
+            "device"
+        ],
+        "status": "done",
+        "created": "2026-12-18"
+    },
+    {
+        "id": "TASK-033",
+        "category": "task",
+        "priority": 28,
+        "cycle": "polish",
+        "depends_on": "TASK-030",
+        "description": "Voice samples: a play/pause button beside the Voice field plays the selected voice's preview through the player, as a non-chunk item.",
+        "steps": [
+            "VoiceDto gains an optional previewUrl",
+            "Tests first: a sample is not a chunk (its media id is no ChunkRef; ChunkSource records nothing for a non-chunk URL; loading it starts no first-audio clock)",
+            "Button beside the Voice field (ic_play_circle / ic_pause_circle), shown when the voice has a preview; plays through PlayerConnection as 'Voice sample: <name>'",
+            "Mutation spec in mutations/TASK-033.json; every mutation killed",
+            "Check on the Pixel: a sample plays and pauses, the notification shows it, no key goes with it, nothing is recorded",
+            "Commit the change with a scoped feat(android): play voice samples message"
+        ],
+        "actual_steps": [
+            "VoiceDto gains an optional previewUrl (null from an older server). Queue.sample(voice) builds one item 'sample:<voiceId>' with the preview URL, titled 'Voice sample: <name>'; NowPlaying carries the media id, with a nullable chunk.",
+            "A sample is not a chunk: ChunkSource only records and times requests under /v1/chunks/ (everything else just loads, and the key goes only to the Readout server anyway); PlayerConnection starts the first-audio clock only for chunk queues; the listening log skips non-chunk items; resume and the 404 re-create already skip them (ChunkRef.of is null). RED: aVoiceSampleIsItsOwnItemAndNoChunk (empty queue) and aRequestThatIsNoChunkIsNeitherRecordedNorTimed (timed as 'miss'); GREEN.",
+            "Home: a play/pause button (ic_play_circle / ic_pause_circle) beside the Voice field when the voice has a preview. Mutation spec mutations/TASK-033.json: 5 of 5 killed after simplifying the wrapped path check in ChunkSource (two mutations first didn't apply); TASK-018, REFACTOR-001, TASK-028, FIX-020, FIX-022, FIX-024 re-anchored, all killed.",
+            "Device check on the Pixel 7 Pro (in-app only): the voice menu lists the eight voices in order; the sample button played Daniel's preview from ElevenLabs (session 'Voice sample: Daniel', button 'Pause the Daniel sample'), no TTFA or Experiment lines were logged, and tapping again paused it at 4.0 s.",
+            "Amended at the maintainer's request: the sample button now sits inside the Voice field, before the name (it had looked misaligned beside the field, whose outline starts below its label). A button in the field's own leadingIcon slot also opened the menu, because the dropdown field takes every tap on it, so the field reserves the slot with a 48 dp spacer and SampleButton is drawn on top of it (the top-most element gets the tap). Choosing another voice stops a playing sample (ReadoutViewModel.selectVoice: the only items that are not chunks are samples); a document keeps playing. Checked on the Pixel: the icon centred in the outline, tapping it played without opening the menu, and switching to Bella mid-sample went from PLAYING to NONE.",
+            "Committed feat(android): play voice samples."
+        ],
+        "commit": "8f83e22",
+        "verify": [
+            "host-test",
+            "mutation-checked",
+            "device"
+        ],
+        "status": "done",
+        "created": "2026-12-18"
+    },
+    {
+        "id": "TASK-034",
+        "category": "task",
+        "priority": 28,
+        "cycle": "polish",
+        "depends_on": [
+            "TASK-031",
+            "TASK-033"
+        ],
+        "description": "Progress indicators: a spinner in Generate while posting, in the Voice field while voices load, and on the mini player button and the playing chunk row while audio loads.",
+        "steps": [
+            "PlayerConnection exposes whether the loaded item is buffering",
+            "Spinners: Generate button, Voice field, mini player button and the current chunk row",
+            "Check on the Pixel with a fresh chunk (a few seconds of loading) and a slow voice list",
+            "Commit the change with a scoped feat(android): show progress while loading message"
+        ],
+        "actual_steps": [
+            "PlayerConnection exposes loading (playback wanted, state BUFFERING); the view model passes it on.",
+            "Spinners: Generate (spinner plus 'Generating…'), the Voice field's leading slot while the voice list loads and hasn't failed, the mini player's button and the current chunk's row while loading, and the sample button while its audio loads. Added (not planned): each spinner that replaces an icon button's icon carries a content description ('Loading', 'Loading chunk N', 'Loading the <voice> sample') so TalkBack doesn't announce an unlabelled button.",
+            "Device check on the Pixel 7 Pro through a scratch proxy that delayed every request 3 s (adb reverse to 8001): the voice-field spinner (with the existing 'Checking key…'), the Generate spinner, and the chunk row and mini player spinners ('Loading chunk 1', 'Loading') all showed; screenshots in the app only. Proxy stopped, the reverse back on the fake backend, the voice set back to Daniel.",
+            "Committed feat(android): show progress while loading."
+        ],
+        "commit": "5cd444f",
+        "verify": [
+            "device"
+        ],
+        "status": "done",
+        "created": "2026-12-18"
     },
     {
         "id": "TASK-026",
@@ -1601,14 +1787,93 @@
             "Commit the change with a scoped docs(android): add app README message"
         ],
         "actual_steps": [
-            "Scope added from REVIEW-003 #4 (maintainer, 2026-12-18): document the known limitation that a miss cancelled before its headers arrive is still generated and charged on the server, while the app records no credits for it, so 'spent' can read low."
+            "Scope added from REVIEW-003 #4 (maintainer, 2026-12-18): document the known limitation that a miss cancelled before its headers arrive is still generated and charged on the server, while the app records no credits for it, so 'spent' can read low.",
+            "Wrote android/README.md: what the app does (Home, Library, playback, measurements), running it against the fake backend started outside backend/ (adb reverse, installDebug, a dummy key) and how to switch to the real API, the key permissions and trust copy matching the app (plus that the key goes only to the Readout server and other apps can't queue audio), the real-API measurements from TASK-025, a file map of the 19 Kotlin files (the plan said about 13; playback grew FirstAudio, Measurements, Queue, Speeds), the tests and mutation checks, and the known limitations (REVIEW-003 #4's uncounted cancelled generation, the estimate as an upper bound, no seekbar for a streaming chunk).",
+            "Committed docs(android): add app README."
         ],
-        "commit": null,
+        "commit": "23bb124",
         "verify": [
             "docs-only"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-16"
+    },
+    {
+        "id": "FIX-025",
+        "category": "fix",
+        "priority": 29,
+        "cycle": "polish",
+        "depends_on": "TASK-034",
+        "description": "Never time a voice sample as first audio (REVIEW-004 #1): a sample tapped while a chunk is still loading must cancel the running clock, not save a reading.",
+        "steps": [
+            "Measurements: when audio starts advancing on an item that is not a chunk, cancel the first-audio clock instead of saving a reading",
+            "PlayerConnection.play: call onLoad() for every loading tap again; the rule now lives in Measurements",
+            "Device check with the delaying proxy: tap an uncached chunk, then the voice sample before audio starts; no TTFA line and no reading on Home",
+            "Commit the change with a scoped fix(android): never time a voice sample as first audio message"
+        ],
+        "actual_steps": [
+            "Measurements.onAudioPositionAdvancing cancels the first-audio clock when the current item is not a chunk (ChunkRef.of is null), instead of saving a reading; PlayerConnection.play calls onLoad() for every loading tap again, so the rule lives in one place.",
+            "No JVM test or mutation spec: the change is ExoPlayer analytics wiring with no host-test seam; proven on a device instead (verify: device), with a control run on the old code.",
+            "Device check on the Pixel 7 Pro through a proxy delaying only /v1/chunks/ by 6 s: Play all, Back, voice sample within ~2 s. Old code logged 'TTFA 3714 ms, first chunk miss, variant null'; fixed code logged nothing. A chunk on its own still logged 'TTFA 6657 ms, first chunk hit, variant rules'. Details in progress.md.",
+            "Committed fix(android): never time a voice sample as first audio."
+        ],
+        "commit": "b8a0c57",
+        "verify": [
+            "device"
+        ],
+        "found_in": "REVIEW-004",
+        "status": "done",
+        "created": "2026-12-19"
+    },
+    {
+        "id": "FIX-026",
+        "category": "fix",
+        "priority": 29,
+        "cycle": "polish",
+        "depends_on": "FIX-025",
+        "description": "Bring comments that still describe only chunks or only retries up to date with voice samples and the key's Refresh button (REVIEW-004 #3, #4).",
+        "steps": [
+            "Reword the refresh() comment in ReadoutViewModel and the nowPlaying comment",
+            "Reword NowPlaying in PlayerConnection and the ChunkSource comments to cover voice samples",
+            "Commit the change with a scoped docs(android): update comments for voice samples and refresh message"
+        ],
+        "actual_steps": [
+            "Reworded comments with the reviewer's suggestions, adjusted: ReadoutViewModel refresh() (Retry and the key's Refresh) and nowPlaying (Library mini player and Home's sample button); NowPlaying in PlayerConnection; ChunkSource class doc (chunks and samples, key to the Readout server only, chunk responses recorded) and dataSourceFactory.",
+            "Comments only: spotlessCheck and the unit tests pass.",
+            "Committed docs(android): update comments for voice samples and refresh."
+        ],
+        "commit": "d80ec19",
+        "verify": [
+            "docs-only"
+        ],
+        "found_in": "REVIEW-004",
+        "status": "done",
+        "created": "2026-12-19"
+    },
+    {
+        "id": "FIX-027",
+        "category": "fix",
+        "priority": 29,
+        "cycle": "polish",
+        "depends_on": "FIX-026",
+        "description": "Show the loading spinner on a document card's Play all/Pause button while that document's chunk loads, so loading is visible with the chunk list hidden.",
+        "steps": [
+            "LibraryScreen: while the card's document is playing and the player is loading, the button's icon slot shows a small spinner labelled Loading; the button still pauses",
+            "Device check with the delaying proxy: spinner on the card button while loading, pause icon once audio starts, chunk list hidden",
+            "Commit the change with a scoped fix(android): show loading on the Play all button message"
+        ],
+        "actual_steps": [
+            "LibraryScreen DocumentCard: while the card's document is playing and the player is loading, the Play all/Pause button's icon slot shows a 2 dp-stroke spinner at ButtonDefaults.IconSize labelled Loading; the text stays Pause and a tap still pauses.",
+            "No JVM test (UI): device check on the Pixel 7 Pro through a proxy delaying chunks by 6 s, chunk list hidden: spinner with Pause while loading, a tap paused (PAUSED), Play all after the chunk ended. Screenshot checked with Readout in front.",
+            "Committed fix(android): show loading on the Play all button."
+        ],
+        "commit": "dbad65c",
+        "verify": [
+            "device"
+        ],
+        "found_in": "maintainer",
+        "status": "done",
+        "created": "2026-12-19"
     },
     {
         "id": "REVIEW-004",
@@ -1616,7 +1881,16 @@
         "priority": 30,
         "cycle": "polish",
         "depends_on": [
-            "TASK-026"
+            "TASK-026",
+            "TASK-029",
+            "TASK-030",
+            "TASK-031",
+            "TASK-032",
+            "TASK-033",
+            "TASK-034",
+            "FIX-025",
+            "FIX-026",
+            "FIX-027"
         ],
         "description": "Review cycle polish with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
         "steps": [
@@ -1630,12 +1904,19 @@
             "Close with the kanban commit; maintainer runs gh pr ready, then gh pr merge --merge --delete-branch, and checks every recorded SHA is reachable from main",
             "No commit from this item beyond the review-close docs commit: suggest a scoped docs(android-app): ... message for the maintainer"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "CI on draft PR 8 green (Android test, lint and build; backend lint and test). Full checks locally: gradlew testDebugUnitTest lintDebug spotlessCheck assembleDebug passed; backend ruff and 265 pytest passed.",
+            "Dispatched readout-code-reviewer from base 88be4ce: PASS-WITH-FIXES, one P2 and three P3s, all verified; it fixed the gitignored design doc's /v1/voices row itself.",
+            "Maintainer took every recommendation (2026-12-19): FIX-025 (b8a0c57, sample timed as first audio, device-checked with a control build) and FIX-026 (d80ec19, comments).",
+            "review-report-polish.md brought to its final state (fix status per finding, Resolution section); PR 8 description written; no commit beyond the review-close docs commit.",
+            "Reopened before the close commit: the maintainer's checks found no loading sign on the card's Play all/Pause button (FIX-027); network-retry banner overlap kept as is (maintainer decision, 2026-12-19).",
+            "Closed after FIX-027 (dbad65c); report Resolution notes the maintainer's checks."
+        ],
         "commit": null,
         "verify": [
             "review"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-16"
     }
 ]

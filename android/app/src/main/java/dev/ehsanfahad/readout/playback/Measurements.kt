@@ -10,8 +10,9 @@ import androidx.media3.exoplayer.analytics.AnalyticsListener
 
 /**
  * The player's measurements, logged to Logcat (no analytics backend):
- * - `TTFA`: time to first audio for each Play tap that loads audio, from [firstAudio]; also passed to [save].
- *   A pause before audio starts cancels the reading (the service cancels it on a failure too).
+ * - `TTFA`: time to first audio for each Play tap that loads chunk audio, from [firstAudio]; also passed to
+ *   [save]. A pause before audio starts cancels the reading (the service cancels it on a failure too), and so
+ *   does audio that starts on a voice sample.
  * - `Experiment`: listen-through for the A/B variant, a chunk heard to its end without a seek, and a chunk
  *   played again after being heard.
  */
@@ -26,6 +27,8 @@ fun ExoPlayer.logMeasurements(
                 eventTime: AnalyticsListener.EventTime,
                 playoutStartSystemTimeMs: Long,
             ) {
+                // A voice sample is never the wait being timed: drop a clock still running from a chunk tap.
+                if (ChunkRef.of(currentMediaItem?.mediaId) == null) return firstAudio.cancel()
                 val reading = firstAudio.audioStarted() ?: return
                 val variant = currentMediaItem.variant
                 Log.i("TTFA", "${reading.ms} ms, first chunk ${if (reading.hit) "hit" else "miss"}, variant $variant")
@@ -39,7 +42,7 @@ fun ExoPlayer.logMeasurements(
             var heard: String? = null // the chunk last heard to its end
 
             fun heardThrough(item: MediaItem?) {
-                val id = item?.mediaId ?: return
+                val id = item?.mediaId?.takeIf { ChunkRef.of(it) != null } ?: return // a voice sample is no chunk
                 if (id != seekedIn) Log.i("Experiment", "heard chunk $id, variant ${item.variant}")
                 seekedIn = null
                 heard = id

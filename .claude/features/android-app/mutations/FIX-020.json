@@ -7,28 +7,28 @@
     {
       "name": "key sent to any server",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Api.kt",
-      "line": 118,
+      "line": 120,
       "old": "takeIf { ours && ",
       "new": "takeIf { "
     },
     {
       "name": "host not compared",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Api.kt",
-      "line": 117,
+      "line": 119,
       "old": " && url.host == origin.host",
       "new": ""
     },
     {
       "name": "port not compared",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Api.kt",
-      "line": 117,
+      "line": 119,
       "old": " && url.port == origin.port",
       "new": ""
     },
     {
       "name": "key never sent",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Api.kt",
-      "line": 118,
+      "line": 120,
       "old": "takeIf { ours && ",
       "new": "takeIf { !ours && "
     }

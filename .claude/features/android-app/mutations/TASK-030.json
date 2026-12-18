@@ -1,0 +1,35 @@
+{
+  "tests": [
+    "tests/test_api_basics.py"
+  ],
+  "mutations": [
+    {
+      "name": "a female voice missing (Bella's id replaced by a male voice's)",
+      "file": "backend/app/voices.py",
+      "line": 35,
+      "old": "id=\"hpp4J3VqNfWAUOO0d1Us\"",
+      "new": "id=\"cjVigY5qzO86Huf0OWal\""
+    },
+    {
+      "name": "preview served over http",
+      "file": "backend/app/voices.py",
+      "line": 32,
+      "old": "preview_url=\"https://",
+      "new": "preview_url=\"http://"
+    },
+    {
+      "name": "preview empty",
+      "file": "backend/app/voices.py",
+      "line": 32,
+      "old": "preview_url=\"https://api.us.elevenlabs.io",
+      "new": "preview_url=\"\" and \"https://api.us.elevenlabs.io"
+    },
+    {
+      "name": "preview not part of the voice",
+      "file": "backend/app/voices.py",
+      "line": 23,
+      "old": "    preview_url: str",
+      "new": "    preview_url: str = __import__(\"pydantic\").Field(exclude=True)"
+    }
+  ]
+}

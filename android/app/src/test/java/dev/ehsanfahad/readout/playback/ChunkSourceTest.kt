@@ -55,9 +55,10 @@ class ChunkSourceTest {
                 .setQueryExecutor { it.run() }
                 .setTransactionExecutor { it.run() }
                 .build()
-        val repository = Repository(createApi(server.url("/").toString()) { key }, db.library(), { "install-1" })
-        chunks = ChunkSource(server.url("/").toString(), { key }, repository, CoroutineScope(Dispatchers.Unconfined))
+        chunks = ChunkSource(server.url("/").toString(), { key }, repository(), CoroutineScope(Dispatchers.Unconfined))
     }
+
+    private fun repository() = Repository(createApi(server.url("/").toString()) { key }, db.library(), { "install-1" })
 
     @After
     fun tearDown() {
@@ -142,6 +143,36 @@ class ChunkSourceTest {
         answer(200)
         openUrl("http://127.0.0.1:${server.port}/x.mp3")
         assertNull(server.takeRequest(5, TimeUnit.SECONDS)!!.headers[KEY_HEADER])
+    }
+
+    @Test
+    fun aRequestThatIsNoChunkIsNeitherRecordedNorTimed() {
+        // A voice sample: whatever its headers say, it is not a chunk the Library or the audio clock knows.
+        val served = mutableListOf<String?>()
+        chunks =
+            ChunkSource(server.url("/").toString(), { key }, repository(), CoroutineScope(Dispatchers.Unconfined)) {
+                served +=
+                    it
+            }
+        val id = library("preview")
+        answer(200, "X-Readout-Cache" to "miss", "X-Readout-Credits" to "253")
+
+        val source = chunks.dataSourceFactory().createDataSource()
+        source.open(DataSpec(Uri.parse(server.url("/voices/preview.mp3").toString())))
+        source.close()
+
+        assertEquals(emptyList<String?>(), served)
+        assertEquals(
+            ChunkStatus.NOT_FETCHED,
+            runBlocking {
+                db
+                    .library()
+                    .document(id)!!
+                    .chunks
+                    .single()
+                    .status
+            },
+        )
     }
 
     @Test

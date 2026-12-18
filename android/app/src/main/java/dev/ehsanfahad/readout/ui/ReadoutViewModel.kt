@@ -94,7 +94,7 @@ class ReadoutViewModel(
         viewModelScope.launch { container.settings.clearApiKey() }
     }
 
-    /** Retry after a failure: reload the voices and check the stored key again (it may have failed offline). */
+    /** Reloads the voices and checks the stored key again: Retry after a failure, and the key's Refresh button. */
     fun refresh() {
         loadVoices()
         if (storedKey.value != null) viewModelScope.launch { checkKey() }
@@ -112,6 +112,9 @@ class ReadoutViewModel(
     }
 
     fun selectVoice(id: String) {
+        // A sample of the previous voice stops: it no longer matches the field. (Only samples are not chunks.)
+        val current = nowPlaying.value
+        if (current != null && current.chunk == null && current.mediaId != Queue.sampleId(id)) player.stop()
         viewModelScope.launch { container.settings.setVoiceId(id) }
     }
 
@@ -155,9 +158,10 @@ class ReadoutViewModel(
         viewModelScope.launch { container.repository.delete(id) }
     }
 
-    /** The chunk in the player and whether it is playing: for the Library and its mini player. */
+    /** What is in the player and whether it plays: for the Library, its mini player and Home's sample button. */
     val nowPlaying: StateFlow<NowPlaying?> = player.nowPlaying
     val playing: StateFlow<Boolean> = player.playing
+    val loading: StateFlow<Boolean> = player.loading
 
     /** Why the last chunk failed to load (no key, out of credits, ...), or null. */
     val playbackError: StateFlow<String?> = container.chunks.error
@@ -172,6 +176,11 @@ class ReadoutViewModel(
     ) = play(Queue.one(doc, chunk, BuildConfig.BASE_URL))
 
     fun togglePlayback() = player.toggle()
+
+    /** Plays (or pauses) [voice]'s free sample through the player. */
+    fun playSample(voice: VoiceDto) {
+        if (voice.previewUrl != null) play(Queue.sample(voice))
+    }
 
     fun dismissPlaybackError() = container.chunks.report(null)
 
@@ -198,6 +207,5 @@ class ReadoutViewModel(
 
         /** The backend's cap on pasted text, counted as it counts: in Unicode code points (backend/app/textprep.py). */
         const val MAX_DOCUMENT_CHARS = 10_000
-        val SPEEDS = listOf(0.75f, 1f, 1.25f, 1.5f, 2f)
     }
 }

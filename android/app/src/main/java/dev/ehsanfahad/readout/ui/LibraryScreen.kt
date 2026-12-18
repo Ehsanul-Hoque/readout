@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,8 +21,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
@@ -37,11 +42,16 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -57,6 +67,7 @@ import dev.ehsanfahad.readout.data.statusLine
 import dev.ehsanfahad.readout.data.uncachedCredits
 import dev.ehsanfahad.readout.playback.ChunkRef
 import dev.ehsanfahad.readout.playback.NowPlaying
+import dev.ehsanfahad.readout.playback.Speeds
 import java.text.NumberFormat
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -70,7 +81,9 @@ fun LibraryScreen(
     val documents by model.library.collectAsStateWithLifecycle()
     val nowPlaying by model.nowPlaying.collectAsStateWithLifecycle()
     val playing by model.playing.collectAsStateWithLifecycle()
+    val loading by model.loading.collectAsStateWithLifecycle()
     val playbackError by model.playbackError.collectAsStateWithLifecycle()
+    val speed by model.speed.collectAsStateWithLifecycle()
     var deleting by rememberSaveable { mutableStateOf<Long?>(null) }
 
     // The document whose Play all is waiting for the user to accept its cost.
@@ -88,7 +101,18 @@ fun LibraryScreen(
                 },
             )
         },
-        bottomBar = { nowPlaying?.let { MiniPlayer(it, playing, onToggle = model::togglePlayback) } },
+        bottomBar = {
+            nowPlaying?.let {
+                MiniPlayer(
+                    it,
+                    playing,
+                    loading,
+                    speed,
+                    onToggle = model::togglePlayback,
+                    onSpeed = model::selectSpeed,
+                )
+            }
+        },
     ) { padding ->
         Column(Modifier.padding(padding)) {
             // Pinned above the list, so a failure shows wherever the list is scrolled.
@@ -107,6 +131,7 @@ fun LibraryScreen(
                             startExpanded = id == expandedId,
                             current = nowPlaying?.chunk,
                             playing = playing,
+                            loading = loading,
                             onPlayAll = { needsConsent ->
                                 if (needsConsent) confirming = id else model.playAll(doc)
                             },
@@ -154,6 +179,7 @@ private fun DocumentCard(
     startExpanded: Boolean,
     current: ChunkRef?,
     playing: Boolean,
+    loading: Boolean,
     onPlayAll: (needsConsent: Boolean) -> Unit,
     onPlayChunk: (Chunk) -> Unit,
     onDelete: () -> Unit,
@@ -186,19 +212,33 @@ private fun DocumentCard(
                 )
                 VariantChip(doc.document.variant)
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            // A FlowRow, so with large system text "Show chunks" moves to its own line instead of squeezing.
+            FlowRow(
+                horizontalArrangement = Arrangement.SpaceBetween,
+                itemVerticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
                 val docPlaying = playing && current?.documentId == doc.document.id
                 // Pausing is free; starting asks first when some chunks would be generated.
                 FilledTonalButton(onClick = { onPlayAll(!docPlaying && doc.consentForPlayAll() != null) }) {
-                    Icon(
-                        painterResource(if (docPlaying) R.drawable.ic_pause else R.drawable.ic_play_arrow),
-                        contentDescription = null,
-                    )
-                    Text(if (docPlaying) " Pause" else " Play all")
+                    // Audio still loading: a spinner in the icon slot (the chunk rows may be hidden), still Pause.
+                    if (docPlaying && loading) {
+                        CircularProgressIndicator(
+                            Modifier.size(ButtonDefaults.IconSize).semantics { contentDescription = "Loading" },
+                            strokeWidth = 2.dp,
+                        )
+                    } else {
+                        Icon(
+                            painterResource(if (docPlaying) R.drawable.ic_pause else R.drawable.ic_play_arrow),
+                            contentDescription = null,
+                            modifier = Modifier.size(ButtonDefaults.IconSize),
+                        )
+                    }
+                    Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+                    Text(if (docPlaying) "Pause" else "Play all", maxLines = 1)
                 }
-                Spacer(Modifier.weight(1f))
                 TextButton(onClick = { expanded = !expanded }) {
-                    Text(if (expanded) "Hide chunks" else "Show chunks")
+                    Text(if (expanded) "Hide chunks" else "Show chunks", maxLines = 1)
                     Icon(
                         painterResource(if (expanded) R.drawable.ic_expand_less else R.drawable.ic_expand_more),
                         contentDescription = null,
@@ -210,7 +250,13 @@ private fun DocumentCard(
                     doc.sortedChunks.forEach { chunk ->
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         val isCurrent = current == ChunkRef(chunk.documentId, chunk.index)
-                        ChunkRow(chunk, isCurrent, playing = isCurrent && playing, onToggle = { onPlayChunk(chunk) })
+                        ChunkRow(
+                            chunk,
+                            isCurrent,
+                            playing = isCurrent && playing,
+                            loading = isCurrent && loading,
+                            onToggle = { onPlayChunk(chunk) },
+                        )
                     }
                 }
             }
@@ -227,7 +273,8 @@ private fun VariantChip(variant: String) {
         modifier =
             Modifier
                 .background(MaterialTheme.colorScheme.primaryContainer, CircleShape)
-                .padding(horizontal = 8.dp, vertical = 2.dp),
+                .padding(horizontal = 8.dp, vertical = 2.dp)
+                .semantics { contentDescription = "A/B variant: $variant" },
     )
 }
 
@@ -236,14 +283,16 @@ private fun ChunkRow(
     chunk: Chunk,
     isCurrent: Boolean,
     playing: Boolean,
+    loading: Boolean,
     onToggle: () -> Unit,
 ) {
     var showSpoken by rememberSaveable(chunk.documentId, chunk.index) { mutableStateOf(false) }
     Column(
         Modifier
             .fillMaxWidth()
-            .clickable { showSpoken = !showSpoken }
-            .padding(vertical = 10.dp),
+            .clickable(onClickLabel = if (showSpoken) "Hide spoken text" else "Show spoken text") {
+                showSpoken = !showSpoken
+            }.padding(vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -280,10 +329,17 @@ private fun ChunkRow(
                 )
             }
             IconButton(onClick = onToggle) {
-                Icon(
-                    painterResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play_arrow),
-                    contentDescription = "${if (playing) "Pause" else "Play"} chunk ${chunk.index + 1}",
-                )
+                if (loading) {
+                    CircularProgressIndicator(
+                        Modifier.size(24.dp).semantics { contentDescription = "Loading chunk ${chunk.index + 1}" },
+                        strokeWidth = 2.dp,
+                    )
+                } else {
+                    Icon(
+                        painterResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play_arrow),
+                        contentDescription = "${if (playing) "Pause" else "Play"} chunk ${chunk.index + 1}",
+                    )
+                }
             }
         }
         AnimatedVisibility(showSpoken) {
@@ -310,8 +366,11 @@ private fun ErrorBanner(
     Surface(
         color = MaterialTheme.colorScheme.errorContainer,
         shape = MaterialTheme.shapes.medium,
-        // The bottom gap keeps scrolled cards from running into the banner.
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+        // The bottom gap keeps scrolled cards from running into the banner; the live region reads it out.
+        modifier =
+            Modifier
+                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp)
+                .semantics { liveRegion = LiveRegionMode.Polite },
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -367,7 +426,10 @@ private fun ConsentSheet(
 private fun MiniPlayer(
     nowPlaying: NowPlaying,
     playing: Boolean,
+    loading: Boolean,
+    speed: Float,
     onToggle: () -> Unit,
+    onSpeed: (Float) -> Unit,
 ) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
         Row(
@@ -388,10 +450,45 @@ private fun MiniPlayer(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            SpeedButton(speed, onSpeed)
             IconButton(onClick = onToggle) {
-                Icon(
-                    painterResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play_arrow),
-                    contentDescription = if (playing) "Pause" else "Play",
+                // Audio still loading (a fresh chunk takes a few seconds): a spinner, still tappable to pause.
+                if (loading) {
+                    CircularProgressIndicator(
+                        Modifier.size(24.dp).semantics { contentDescription = "Loading" },
+                        strokeWidth = 2.dp,
+                    )
+                } else {
+                    Icon(
+                        painterResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play_arrow),
+                        contentDescription = if (playing) "Pause" else "Play",
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** The current speed; opens the speed list. The same setting as Home's, applied by the player at once. */
+@Composable
+private fun SpeedButton(
+    speed: Float,
+    onSpeed: (Float) -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        TextButton(
+            onClick = { open = true },
+            modifier = Modifier.semantics { contentDescription = "Speed ${Speeds.label(speed)}" },
+        ) { Text(Speeds.label(speed)) }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            Speeds.ALL.forEach { option ->
+                DropdownMenuItem(
+                    text = { Text(Speeds.label(option)) },
+                    onClick = {
+                        onSpeed(option)
+                        open = false
+                    },
                 )
             }
         }

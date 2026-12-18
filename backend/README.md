@@ -77,7 +77,7 @@ All paths are under `/v1`, except the health check. Error bodies are JSON:
 | Method and path | What it does | Key | Responses |
 |---|---|---|---|
 | `GET /healthz` | Liveness check | no | 200 |
-| `GET /v1/voices` | The four narrator voices: id, name, description | no | 200 |
+| `GET /v1/voices` | The eight narrator voices (a woman after each man): id, name, description, and `preview_url`, a public ElevenLabs sample that plays without a key | no | 200 |
 | `GET /v1/me` | Checks the key; remaining credits and reset date. A restricted key is valid with credits `null` | yes | 200, 401, 402, 429, 502 |
 | `GET /v1/config?install_id=…` | The install's text-preparation variant: `{"text_prep_variant": "rules"\|"api"}` | no | 200, 422 |
 | `POST /v1/documents` | Body `{"text", "voice_id", "install_id"?}`. Prepares and chunks the text, returns the manifest. **Spends no credits** | yes | 200, 400 empty, 413 over 10,000 characters, 422 unknown voice, 401, 429 |

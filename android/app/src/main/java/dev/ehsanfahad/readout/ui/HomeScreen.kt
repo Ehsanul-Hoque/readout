@@ -2,8 +2,10 @@ package dev.ehsanfahad.readout.ui
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
@@ -13,6 +15,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -39,7 +42,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -48,6 +57,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.ehsanfahad.readout.R
 import dev.ehsanfahad.readout.data.FirstAudioTimes
 import dev.ehsanfahad.readout.data.estimateCredits
+import dev.ehsanfahad.readout.playback.Queue
+import dev.ehsanfahad.readout.playback.Speeds
 import java.text.NumberFormat
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -67,6 +78,9 @@ fun HomeScreen(
     val generating by model.generating.collectAsStateWithLifecycle()
     val error by model.homeError.collectAsStateWithLifecycle()
     val created by model.created.collectAsStateWithLifecycle()
+    val nowPlaying by model.nowPlaying.collectAsStateWithLifecycle()
+    val playing by model.playing.collectAsStateWithLifecycle()
+    val loading by model.loading.collectAsStateWithLifecycle()
     var text by rememberSaveable { mutableStateOf("") }
     val voice = voices.firstOrNull { it.id == voiceId } ?: voices.firstOrNull()
     val openDocument by rememberUpdatedState(onOpenDocument)
@@ -100,21 +114,51 @@ fun HomeScreen(
                 .padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            KeySection(storedKey, keyStatus, model::saveKey, model::clearKey)
+            KeySection(storedKey, keyStatus, model::saveKey, model::clearKey, onRefresh = model::refresh)
             HorizontalDivider()
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Choice(
-                    label = "Voice",
-                    selected = voice?.name ?: "…",
-                    options = voices.map { it.name to it.description },
-                    onSelect = { i -> model.selectVoice(voices[i].id) },
-                    modifier = Modifier.weight(2f),
-                )
+                Box(Modifier.weight(2f)) {
+                    val sampled = voice?.takeIf { it.previewUrl != null }
+                    Choice(
+                        label = "Voice",
+                        selected = voice?.name ?: "…",
+                        options = voices.map { it.name to it.description },
+                        onSelect = { i -> model.selectVoice(voices[i].id) },
+                        // Room for the sample button, which is drawn on top: a button inside the field itself
+                        // would also open the menu, since the field takes every tap on it.
+                        leadingIcon =
+                            when {
+                                sampled != null -> {
+                                    { Spacer(Modifier.size(48.dp)) }
+                                }
+
+                                // The voice list is loading (and hasn't failed: Home then shows the error).
+                                voices.isEmpty() && error == null -> {
+                                    { CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) }
+                                }
+
+                                else -> {
+                                    null
+                                }
+                            },
+                    )
+                    if (sampled != null) {
+                        val sampling = playing && nowPlaying?.mediaId == Queue.sampleId(sampled.id)
+                        SampleButton(
+                            sampled.name,
+                            sampling,
+                            loading = sampling && loading,
+                            onClick = { model.playSample(sampled) },
+                            // The field's outline starts below its floating label, so centre on the outline.
+                            modifier = Modifier.align(Alignment.CenterStart).padding(top = 8.dp, start = 4.dp),
+                        )
+                    }
+                }
                 Choice(
                     label = "Speed",
-                    selected = speedLabel(speed),
-                    options = ReadoutViewModel.SPEEDS.map { speedLabel(it) to null },
-                    onSelect = { i -> model.selectSpeed(ReadoutViewModel.SPEEDS[i]) },
+                    selected = Speeds.label(speed),
+                    options = Speeds.ALL.map { Speeds.label(it) to null },
+                    onSelect = { i -> model.selectSpeed(Speeds.ALL[i]) },
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -146,6 +190,10 @@ fun HomeScreen(
                 enabled = blocker == null && !generating,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             ) {
+                if (generating) {
+                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+                }
                 Text(if (generating) "Generating…" else "Generate")
             }
             val message = error ?: blocker
@@ -155,6 +203,7 @@ fun HomeScreen(
                     message,
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (error != null) colors.error else colors.onSurfaceVariant,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
             if (error != null || keyStatus is KeyStatus.Problem) {
@@ -165,32 +214,58 @@ fun HomeScreen(
     }
 }
 
-private fun speedLabel(speed: Float) = "${speed.toString().removeSuffix(".0")}×"
-
 @Composable
 private fun TextSection(
     text: String,
     onTextChange: (String) -> Unit,
 ) {
+    val chars = text.codePointCount(0, text.length)
+    val tooLong = chars > ReadoutViewModel.MAX_DOCUMENT_CHARS
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         OutlinedTextField(
             value = text,
             onValueChange = onTextChange,
             label = { Text("Text to narrate") },
+            isError = tooLong,
             minLines = 8,
             modifier = Modifier.fillMaxWidth(),
         )
-        val chars = text.codePointCount(0, text.length)
         val format = NumberFormat.getIntegerInstance()
         Text(
             "${format.format(chars)} chars · ~${format.format(estimateCredits(text))} credits",
             style = MaterialTheme.typography.labelLarge,
+            color = if (tooLong) MaterialTheme.colorScheme.error else Color.Unspecified,
         )
         Text(
             "Don't paste personal or sensitive information. Text and generated audio are cached on the server " +
                 "for up to 90 days and replay for anyone who submits the same text.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/** Plays or pauses a voice's free sample; sits inside the Voice field. */
+@Composable
+private fun SampleButton(
+    name: String,
+    sampling: Boolean,
+    loading: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    IconButton(onClick = onClick, modifier = modifier) {
+        if (loading) {
+            CircularProgressIndicator(
+                Modifier.size(24.dp).semantics { contentDescription = "Loading the $name sample" },
+                strokeWidth = 2.dp,
+            )
+            return@IconButton
+        }
+        Icon(
+            painterResource(if (sampling) R.drawable.ic_pause_circle else R.drawable.ic_play_circle),
+            contentDescription = if (sampling) "Pause the $name sample" else "Play a sample of $name",
+            tint = MaterialTheme.colorScheme.primary,
         )
     }
 }
@@ -204,6 +279,7 @@ private fun Choice(
     options: List<Pair<String, String?>>,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    leadingIcon: (@Composable () -> Unit)? = null,
 ) {
     var open by remember { mutableStateOf(false) }
     ExposedDropdownMenuBox(expanded = open, onExpandedChange = { open = it }, modifier = modifier) {
@@ -213,6 +289,7 @@ private fun Choice(
             readOnly = true,
             singleLine = true,
             label = { Text(label) },
+            leadingIcon = leadingIcon,
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = open) },
             modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
         )
@@ -249,6 +326,7 @@ private fun KeySection(
     status: KeyStatus,
     onSave: (String) -> Unit,
     onClear: () -> Unit,
+    onRefresh: () -> Unit,
 ) {
     // Plain remember, not rememberSaveable: the saved-state Bundle would hold the key in plaintext, and the
     // effect below refills the field from the stored key whenever the screen is recreated anyway.
@@ -279,8 +357,12 @@ private fun KeySection(
             if (storedKey != null) {
                 TextButton(onClick = onClear) { Text("Clear") }
             }
-            TextButton(onClick = { onSave(input) }, enabled = input.isNotBlank() && input.trim() != storedKey) {
-                Text("Save")
+            // Save while the field holds a new key; otherwise Refresh re-checks the stored one (credits change as
+            // audio is generated, here or on another device).
+            if (storedKey != null && input.trim() == storedKey) {
+                TextButton(onClick = onRefresh, enabled = status !is KeyStatus.Checking) { Text("Refresh") }
+            } else {
+                TextButton(onClick = { onSave(input) }, enabled = input.isNotBlank()) { Text("Save") }
             }
         }
         Text(
@@ -298,7 +380,11 @@ private fun KeyStatusLine(
     status: KeyStatus,
     modifier: Modifier = Modifier,
 ) {
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         when (status) {
             KeyStatus.None -> {
                 Text("No key saved", style = MaterialTheme.typography.bodyMedium)
@@ -306,7 +392,7 @@ private fun KeyStatusLine(
 
             KeyStatus.Checking -> {
                 CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                Text("  Checking key…", style = MaterialTheme.typography.bodyMedium)
+                Text("Checking key…", style = MaterialTheme.typography.bodyMedium)
             }
 
             is KeyStatus.Valid -> {
@@ -317,8 +403,8 @@ private fun KeyStatusLine(
                     modifier = Modifier.size(18.dp),
                 )
                 Text(
-                    status.credits?.let { "  ${NumberFormat.getIntegerInstance().format(it)} credits left" }
-                        ?: "  Key works · credits hidden",
+                    status.credits?.let { "${NumberFormat.getIntegerInstance().format(it)} credits left" }
+                        ?: "Key works · credits hidden",
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
@@ -331,7 +417,7 @@ private fun KeyStatusLine(
                     modifier = Modifier.size(18.dp),
                 )
                 Text(
-                    "  ${status.message}",
+                    status.message,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.error,
                 )
@@ -344,7 +430,10 @@ private fun KeyStatusLine(
 private fun KeyPermissions() {
     var open by rememberSaveable { mutableStateOf(false) }
     Column {
-        TextButton(onClick = { open = !open }, modifier = Modifier.fillMaxWidth()) {
+        TextButton(
+            onClick = { open = !open },
+            modifier = Modifier.fillMaxWidth().semantics { stateDescription = if (open) "Expanded" else "Collapsed" },
+        ) {
             Text("Which permissions does the key need?", Modifier.weight(1f))
             Icon(
                 painterResource(if (open) R.drawable.ic_expand_less else R.drawable.ic_expand_more),
