@@ -12,7 +12,9 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /** What the player holds: the chunk, and the lines the notification shows. */
 data class NowPlaying(
-    val chunk: ChunkRef,
+    val mediaId: String,
+    /** Null for something that is not a chunk, such as a voice sample. */
+    val chunk: ChunkRef?,
     val title: String,
     val detail: String,
 )
@@ -72,7 +74,8 @@ class PlayerConnection(
             toggle()
             return
         }
-        onLoad()
+        // Only chunk audio is timed (a voice sample is not what the listener waits for).
+        if (ChunkRef.of(queue.items.first().mediaId) != null) onLoad()
         player.setMediaItems(queue.items, queue.startIndex, queue.startPositionMs)
         player.prepare()
         player.play()
@@ -103,8 +106,13 @@ class PlayerConnection(
         val item = player.currentMediaItem
         val metadata = item?.mediaMetadata
         _nowPlaying.value =
-            ChunkRef.of(item?.mediaId)?.let {
-                NowPlaying(it, metadata?.title?.toString().orEmpty(), metadata?.artist?.toString().orEmpty())
+            item?.let {
+                NowPlaying(
+                    it.mediaId,
+                    ChunkRef.of(it.mediaId),
+                    metadata?.title?.toString().orEmpty(),
+                    metadata?.artist?.toString().orEmpty(),
+                )
             }
         _playing.value = player.playWhenReady && player.playbackState in ACTIVE
     }

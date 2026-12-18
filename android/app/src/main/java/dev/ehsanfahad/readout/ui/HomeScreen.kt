@@ -2,8 +2,10 @@ package dev.ehsanfahad.readout.ui
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
@@ -53,6 +55,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.ehsanfahad.readout.R
 import dev.ehsanfahad.readout.data.FirstAudioTimes
 import dev.ehsanfahad.readout.data.estimateCredits
+import dev.ehsanfahad.readout.playback.Queue
 import dev.ehsanfahad.readout.playback.Speeds
 import java.text.NumberFormat
 
@@ -73,6 +76,8 @@ fun HomeScreen(
     val generating by model.generating.collectAsStateWithLifecycle()
     val error by model.homeError.collectAsStateWithLifecycle()
     val created by model.created.collectAsStateWithLifecycle()
+    val nowPlaying by model.nowPlaying.collectAsStateWithLifecycle()
+    val playing by model.playing.collectAsStateWithLifecycle()
     var text by rememberSaveable { mutableStateOf("") }
     val voice = voices.firstOrNull { it.id == voiceId } ?: voices.firstOrNull()
     val openDocument by rememberUpdatedState(onOpenDocument)
@@ -109,13 +114,28 @@ fun HomeScreen(
             KeySection(storedKey, keyStatus, model::saveKey, model::clearKey, onRefresh = model::refresh)
             HorizontalDivider()
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Choice(
-                    label = "Voice",
-                    selected = voice?.name ?: "…",
-                    options = voices.map { it.name to it.description },
-                    onSelect = { i -> model.selectVoice(voices[i].id) },
-                    modifier = Modifier.weight(2f),
-                )
+                Box(Modifier.weight(2f)) {
+                    val sampled = voice?.takeIf { it.previewUrl != null }
+                    Choice(
+                        label = "Voice",
+                        selected = voice?.name ?: "…",
+                        options = voices.map { it.name to it.description },
+                        onSelect = { i -> model.selectVoice(voices[i].id) },
+                        // Room for the sample button, which is drawn on top: a button inside the field itself
+                        // would also open the menu, since the field takes every tap on it.
+                        leadingIcon = sampled?.let { { Spacer(Modifier.size(48.dp)) } },
+                    )
+                    if (sampled != null) {
+                        val sampling = playing && nowPlaying?.mediaId == Queue.sampleId(sampled.id)
+                        SampleButton(
+                            sampled.name,
+                            sampling,
+                            onClick = { model.playSample(sampled) },
+                            // The field's outline starts below its floating label, so centre on the outline.
+                            modifier = Modifier.align(Alignment.CenterStart).padding(top = 8.dp, start = 4.dp),
+                        )
+                    }
+                }
                 Choice(
                     label = "Speed",
                     selected = Speeds.label(speed),
@@ -203,6 +223,23 @@ private fun TextSection(
     }
 }
 
+/** Plays or pauses a voice's free sample; sits inside the Voice field. */
+@Composable
+private fun SampleButton(
+    name: String,
+    sampling: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    IconButton(onClick = onClick, modifier = modifier) {
+        Icon(
+            painterResource(if (sampling) R.drawable.ic_pause_circle else R.drawable.ic_play_circle),
+            contentDescription = if (sampling) "Pause the $name sample" else "Play a sample of $name",
+            tint = MaterialTheme.colorScheme.primary,
+        )
+    }
+}
+
 /** A labelled dropdown; [options] are (name, optional description) pairs. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -212,6 +249,7 @@ private fun Choice(
     options: List<Pair<String, String?>>,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    leadingIcon: (@Composable () -> Unit)? = null,
 ) {
     var open by remember { mutableStateOf(false) }
     ExposedDropdownMenuBox(expanded = open, onExpandedChange = { open = it }, modifier = modifier) {
@@ -221,6 +259,7 @@ private fun Choice(
             readOnly = true,
             singleLine = true,
             label = { Text(label) },
+            leadingIcon = leadingIcon,
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = open) },
             modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
         )

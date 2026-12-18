@@ -1702,13 +1702,14 @@
         "actual_steps": [
             "PlaybackService session callback: Readout's own controllers (the app and its notification) get the default session commands plus a custom SPEED command and a media button preference: a CommandButton (ICON_PLAYBACK_SPEED with the custom ic_speed icon, 'Speed', overflow slot). onCustomCommand saves Speeds.next(current speed) to the shared setting, which the speed collector applies. Other apps' controllers get neither (FIX-020's rule).",
             "Device check on the Pixel 7 Pro: dumpsys showed the 'Speed' custom action; the maintainer tapped the notification's speed button (shown right of the seekbar while a single chunk was loaded), speeds cycled and the mini player followed; screenshot supplied by the maintainer, viewed and deleted.",
-            "Added at the maintainer's request: the button's icon shows the current speed (Material Symbols speed_0_5, speed_0_75, speed_1_25, speed_1_5, speed_2x supplied by the maintainer; the plain ic_speed at 1×), and its name reads 'Speed <label>'. The service refreshes the button for Readout's own controllers whenever the speed changes, from any of the three places. Checked: dumpsys showed 'Speed 1×' then 'Speed 1.5×' after a mini player change; the maintainer saw each icon change with every notification tap, the mini player following."
+            "Added at the maintainer's request: the button's icon shows the current speed (Material Symbols speed_0_5, speed_0_75, speed_1_25, speed_1_5, speed_2x supplied by the maintainer; the plain ic_speed at 1×), and its name reads 'Speed <label>'. The service refreshes the button for Readout's own controllers whenever the speed changes, from any of the three places. Checked: dumpsys showed 'Speed 1×' then 'Speed 1.5×' after a mini player change; the maintainer saw each icon change with every notification tap, the mini player following.",
+            "Committed feat(android): change speed from the notification."
         ],
-        "commit": null,
+        "commit": "5e07aa8",
         "verify": [
             "device"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-18"
     },
     {
@@ -1726,14 +1727,20 @@
             "Check on the Pixel: a sample plays and pauses, the notification shows it, no key goes with it, nothing is recorded",
             "Commit the change with a scoped feat(android): play voice samples message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "VoiceDto gains an optional previewUrl (null from an older server). Queue.sample(voice) builds one item 'sample:<voiceId>' with the preview URL, titled 'Voice sample: <name>'; NowPlaying carries the media id, with a nullable chunk.",
+            "A sample is not a chunk: ChunkSource only records and times requests under /v1/chunks/ (everything else just loads, and the key goes only to the Readout server anyway); PlayerConnection starts the first-audio clock only for chunk queues; the listening log skips non-chunk items; resume and the 404 re-create already skip them (ChunkRef.of is null). RED: aVoiceSampleIsItsOwnItemAndNoChunk (empty queue) and aRequestThatIsNoChunkIsNeitherRecordedNorTimed (timed as 'miss'); GREEN.",
+            "Home: a play/pause button (ic_play_circle / ic_pause_circle) beside the Voice field when the voice has a preview. Mutation spec mutations/TASK-033.json: 5 of 5 killed after simplifying the wrapped path check in ChunkSource (two mutations first didn't apply); TASK-018, REFACTOR-001, TASK-028, FIX-020, FIX-022, FIX-024 re-anchored, all killed.",
+            "Device check on the Pixel 7 Pro (in-app only): the voice menu lists the eight voices in order; the sample button played Daniel's preview from ElevenLabs (session 'Voice sample: Daniel', button 'Pause the Daniel sample'), no TTFA or Experiment lines were logged, and tapping again paused it at 4.0 s.",
+            "Amended at the maintainer's request: the sample button now sits inside the Voice field, before the name (it had looked misaligned beside the field, whose outline starts below its label). A button in the field's own leadingIcon slot also opened the menu, because the dropdown field takes every tap on it, so the field reserves the slot with a 48 dp spacer and SampleButton is drawn on top of it (the top-most element gets the tap). Choosing another voice stops a playing sample (ReadoutViewModel.selectVoice: the only items that are not chunks are samples); a document keeps playing. Checked on the Pixel: the icon centred in the outline, tapping it played without opening the menu, and switching to Bella mid-sample went from PLAYING to NONE."
+        ],
         "commit": null,
         "verify": [
             "host-test",
             "mutation-checked",
             "device"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-18"
     },
     {

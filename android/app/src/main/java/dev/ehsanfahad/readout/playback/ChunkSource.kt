@@ -63,6 +63,9 @@ class ChunkSource(
         DefaultMediaSourceFactory(dataSourceFactory()).setLoadErrorHandlingPolicy(NoHttpRetry)
 
     private fun record(chain: Interceptor.Chain): Response {
+        // Only chunk audio is recorded and timed; anything else (a voice sample) just loads.
+        val path = chain.request().url.encodedPath
+        if (!path.startsWith("/v1/chunks/")) return chain.proceed(chain.request())
         val keySent = chain.request().header(KEY_HEADER) != null
         val response =
             try {

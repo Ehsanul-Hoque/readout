@@ -39,7 +39,7 @@ fun ExoPlayer.logMeasurements(
             var heard: String? = null // the chunk last heard to its end
 
             fun heardThrough(item: MediaItem?) {
-                val id = item?.mediaId ?: return
+                val id = item?.mediaId?.takeIf { ChunkRef.of(it) != null } ?: return // a voice sample is no chunk
                 if (id != seekedIn) Log.i("Experiment", "heard chunk $id, variant ${item.variant}")
                 seekedIn = null
                 heard = id

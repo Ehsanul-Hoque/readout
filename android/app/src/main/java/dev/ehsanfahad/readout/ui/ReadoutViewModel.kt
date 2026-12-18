@@ -112,6 +112,9 @@ class ReadoutViewModel(
     }
 
     fun selectVoice(id: String) {
+        // A sample of the previous voice stops: it no longer matches the field. (Only samples are not chunks.)
+        val current = nowPlaying.value
+        if (current != null && current.chunk == null && current.mediaId != Queue.sampleId(id)) player.stop()
         viewModelScope.launch { container.settings.setVoiceId(id) }
     }
 
@@ -172,6 +175,11 @@ class ReadoutViewModel(
     ) = play(Queue.one(doc, chunk, BuildConfig.BASE_URL))
 
     fun togglePlayback() = player.toggle()
+
+    /** Plays (or pauses) [voice]'s free sample through the player. */
+    fun playSample(voice: VoiceDto) {
+        if (voice.previewUrl != null) play(Queue.sample(voice))
+    }
 
     fun dismissPlaybackError() = container.chunks.report(null)
 
