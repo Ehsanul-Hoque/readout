@@ -351,3 +351,9 @@
 - Total: 950 credits. The app's records (475 + 475) and ElevenLabs (`/v1/me`: 64,641 left) agree exactly. Well inside the 3,000 cap.
 - Afterwards the real backend was stopped and the fake backend restarted (`/v1/me` without a key 401). The real key is still saved in the app on both phones, the maintainer's call whether to clear it.
 - No FIX items, no commit (device run).
+
+## [2026-12-18 22:05] TASK-029: Save/Refresh key button, aligned key error
+- What changed: the key section has one action button besides Clear. It reads Save while the field holds something other than the stored key (enabled when not blank) and Refresh when it shows the stored key; Refresh re-checks the key (`ReadoutViewModel.refresh`, which also reloads the voices) and is disabled while the check runs. This answers the maintainer's report that credits went stale on the Poco after generating on the Pixel.
+- Alignment: the key status row now aligns to the top, with the icon (or the Checking spinner) nudged to sit beside the first line, so a two-line message such as "That doesn't look like an ElevenLabs API key." continues under its own first line. Then, at the maintainer's request, the icon went back to vertical centring against the whole message (no nudges): the wrap stays correct, because the message is one text block, and the centred icon looks balanced. Checked on the Pixel. (The original misalignment came from the padding spaces in the TASK-023 build; with those gone in TASK-024, a vertically centred icon next to two lines still looked off.)
+- Device check (Pixel 7 Pro, fake backend, in-app screenshots only): Refresh → "Checking key…" → "10,000 credits left"; typed "not a key" → button read Save → error shown, wrapping cleanly; relaunch restored the stored key and Refresh.
+- Files modified: `ui/HomeScreen.kt`.

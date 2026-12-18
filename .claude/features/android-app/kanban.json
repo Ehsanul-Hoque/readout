@@ -1616,12 +1616,17 @@
             "Check on the Pixel: Save, Refresh after generating elsewhere, a long error wrapping",
             "Commit the change with a scoped feat(android): refresh the key's credits from Home message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Key section: one button, Save while the field differs from the stored key (enabled when not blank), Refresh otherwise (re-checks the key through ReadoutViewModel.refresh, disabled while Checking).",
+            "Key status row aligned to the top: the icon (and the Checking spinner) sits beside the first line, and a wrapped message continues under its own first line. The misaligned wrap the maintainer saw came from the TASK-023 build's padding spaces; TASK-024 had removed those, and centring the icon on two lines still looked off.",
+            "Device check on the Pixel 7 Pro (in-app only): Refresh shown for the stored key, Checking key… then the credits; typing an invalid key switched the button to Save, and saving showed 'That doesn't look like an ElevenLabs API key.' wrapping cleanly beside the icon (screenshot cropped to the key area); relaunching restored the field and Refresh.",
+            "Amended at the maintainer's request: the icon is centred vertically against the message again (no top alignment or nudges); a two-line message still continues under its own first line because the text is one block. Checked on the Pixel with the invalid-key error, then the field restored by relaunching."
+        ],
         "commit": null,
         "verify": [
             "device"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-18"
     },
     {

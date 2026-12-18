@@ -105,7 +105,7 @@ fun HomeScreen(
                 .padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            KeySection(storedKey, keyStatus, model::saveKey, model::clearKey)
+            KeySection(storedKey, keyStatus, model::saveKey, model::clearKey, onRefresh = model::refresh)
             HorizontalDivider()
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Choice(
@@ -258,6 +258,7 @@ private fun KeySection(
     status: KeyStatus,
     onSave: (String) -> Unit,
     onClear: () -> Unit,
+    onRefresh: () -> Unit,
 ) {
     // Plain remember, not rememberSaveable: the saved-state Bundle would hold the key in plaintext, and the
     // effect below refills the field from the stored key whenever the screen is recreated anyway.
@@ -288,8 +289,12 @@ private fun KeySection(
             if (storedKey != null) {
                 TextButton(onClick = onClear) { Text("Clear") }
             }
-            TextButton(onClick = { onSave(input) }, enabled = input.isNotBlank() && input.trim() != storedKey) {
-                Text("Save")
+            // Save while the field holds a new key; otherwise Refresh re-checks the stored one (credits change as
+            // audio is generated, here or on another device).
+            if (storedKey != null && input.trim() == storedKey) {
+                TextButton(onClick = onRefresh, enabled = status !is KeyStatus.Checking) { Text("Refresh") }
+            } else {
+                TextButton(onClick = { onSave(input) }, enabled = input.isNotBlank()) { Text("Save") }
             }
         }
         Text(
