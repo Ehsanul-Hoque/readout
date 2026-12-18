@@ -1268,15 +1268,16 @@
             "Added playback/Measurements.kt (ExoPlayer.logMeasurements): onAudioPositionAdvancing closes the reading, logs Log.i(\"TTFA\", ...) with hit/miss and the variant, and saves it (Settings: last fresh and cached ms and the variant); Home shows 'Time to first audio: fresh N ms · cached N ms · variant X'. The variant travels in the media item's metadata extras.",
             "Amended: listen-through logs a chunk heard to its end without a seek (not a 90% position check; reaching the end without a seek covers it with no threshold maths) and a replay of the last heard chunk, as Log.i(\"Experiment\", ...).",
             "FirstAudioTest (5 tests; 'a response before the tap does not tag it' passed against the stub). Mutations: first run 8 of 10, two survivors showed served()'s tappedAt guard was redundant (tapped() already clears the tag); the guard was removed and its mutation dropped: 9 of 9 killed. TASK-018, REFACTOR-001 and TASK-028 specs re-anchored, all killed.",
-            "Device check on the Pixel 7 Pro: miss 626 ms then hit 303 ms logged with variant rules; 'heard chunk 6:0', 'replayed chunk 6:0'; Play all with a skip after 250 ms logged no 'heard' for the skipped chunk 5:0 and 'heard' for 5:1 and 5:2; a pause right after the tap gave no TTFA line; Home showed the line. Details in progress.md."
+            "Device check on the Pixel 7 Pro: miss 626 ms then hit 303 ms logged with variant rules; 'heard chunk 6:0', 'replayed chunk 6:0'; Play all with a skip after 250 ms logged no 'heard' for the skipped chunk 5:0 and 'heard' for 5:1 and 5:2; a pause right after the tap gave no TTFA line; Home showed the line. Details in progress.md.",
+            "Committed feat(android): measure time to first audio."
         ],
-        "commit": null,
+        "commit": "7fb1aa6",
         "verify": [
             "host-test",
             "mutation-checked",
             "device"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-16"
     },
     {
@@ -1297,13 +1298,155 @@
             "Record results and TTFA numbers in progress.md; add FIX items for anything broken",
             "No commit unless fixes are needed"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Pixel 7 Pro (Android 17, variant rules), fake backend, speed 0.75: consent sheet ('2 chunks not cached · ~1,540 credits'), Play all through two misses (TTFA 1,018 ms; both chunks heard; 1,540 spent); screen off (Dozing): foreground mediaPlayback service, speed 0.75, both chunks played; notification Play/Pause tapped in the shade (PLAYING, then PAUSED at 389 ms); force-stop and relaunch resumed chunk 1 of 2 at 389 ms; no-key miss showed 'Add your ElevenLabs key...'; expired chunk: GET 404, POST 200, GET 200 and played on, spent +797 (one generation).",
+            "Poco X3 (Android 12, MIUI 13 / V130, variant api): consent sheet, Play all (TTFA miss 1,032 ms, hit 380 ms); screen asleep: both chunks played, service foreground; media-key pause (the headphone route) at 51 ms; notification Play and Pause (PAUSED at 738 ms); force-stop and relaunch (pid 2889 to 5438) resumed chunk 1 at 738 ms and played on. MIUI: background allowed by default, standby bucket ACTIVE, no setting needed for these runs.",
+            "Moved to TASK-025 at the maintainer's request (the fake audio is a one-second clip, too short to test by hand): Bluetooth headphone controls, headphones disconnecting pauses, hearing the audio, and a long screen-off run on the Poco under MIUI.",
+            "No FIX items: nothing broke. Noted: a re-created chunk's miss was requested twice (the second a free cache hit, spent counted once). No commit: device run only."
+        ],
         "commit": null,
         "verify": [
             "device"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-16"
+    },
+    {
+        "id": "FIX-019",
+        "category": "fix",
+        "priority": 24,
+        "cycle": "playback",
+        "depends_on": "TASK-022",
+        "description": "Keep the reviewer's readability edits (REVIEW-003 #7): NoHttpRetry as a block body, the audio-attributes chain one call per line, NowPlaying built on one line.",
+        "steps": [
+            "Check the three formatting-only edits and run the checks",
+            "Commit the change with a scoped style(android): apply the playback review's formatting message"
+        ],
+        "actual_steps": [
+            "Checked the reviewer's three edits (ChunkSource.NoHttpRetry as a block body, PlaybackService audio-attributes chain one call per line, PlayerConnection.sync building NowPlaying on one line): formatting only, no behaviour change. Tests, lint and spotless pass; TASK-028 mutations still 12 of 12 killed."
+        ],
+        "commit": null,
+        "verify": [
+            "review"
+        ],
+        "found_in": "REVIEW-003",
+        "status": "to-be-tested",
+        "created": "2026-12-18"
+    },
+    {
+        "id": "FIX-020",
+        "category": "fix",
+        "priority": 24,
+        "cycle": "playback",
+        "depends_on": "FIX-019",
+        "description": "Stop other apps stealing the key or spending credits through the exported media session (REVIEW-003 #1): only Readout may set or change the queue, and the key is sent only to the Readout server's host.",
+        "steps": [
+            "Session callback: controllers from other packages get the default commands minus setting and changing media items",
+            "ChunkSource: add the key only for requests to the configured server host; test that another host gets no key",
+            "Mutation spec in mutations/FIX-020.json; every mutation killed",
+            "Check on a device that the notification and media keys still work",
+            "Commit the change with a scoped fix(android): keep the key and the queue to Readout itself message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked",
+            "device"
+        ],
+        "found_in": "REVIEW-003",
+        "status": "todo",
+        "created": "2026-12-18"
+    },
+    {
+        "id": "FIX-021",
+        "category": "fix",
+        "priority": 24,
+        "cycle": "playback",
+        "depends_on": "FIX-020",
+        "description": "After a 404 re-post, keep playing only if what comes next is free (REVIEW-003 #2): otherwise stop with the regeneration cost, so Play all asks consent again and a chunk row shows its estimate.",
+        "steps": [
+            "Pure rule (tested): after a re-post, continue only when the chunks to play have nothing to generate",
+            "Service: continue or stop with 'Expired on the server: play again to generate it (~N credits)'",
+            "Amend PRD story 42 and the edge-case line",
+            "Mutation spec in mutations/FIX-021.json; every mutation killed",
+            "Check on a device with an expired chunk under Play all and single play",
+            "Commit the change with a scoped fix(android): ask again before regenerating expired chunks message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked",
+            "device"
+        ],
+        "found_in": "REVIEW-003",
+        "status": "todo",
+        "created": "2026-12-18"
+    },
+    {
+        "id": "FIX-022",
+        "category": "fix",
+        "priority": 24,
+        "cycle": "playback",
+        "depends_on": "FIX-021",
+        "description": "A load the player cancels (another chunk tapped, a skip, a delete) no longer shows 'Can't reach the Readout server.' (REVIEW-003 #3).",
+        "steps": [
+            "ChunkSourceTest (RED): an interrupted or cancelled load leaves no error",
+            "Skip the unreachable message for a cancelled call or an interrupted read",
+            "Mutation spec in mutations/FIX-022.json; every mutation killed",
+            "Commit the change with a scoped fix(android): stay quiet when the player cancels a load message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "found_in": "REVIEW-003",
+        "status": "todo",
+        "created": "2026-12-18"
+    },
+    {
+        "id": "FIX-023",
+        "category": "fix",
+        "priority": 24,
+        "cycle": "playback",
+        "depends_on": "FIX-022",
+        "description": "End the time-to-first-audio clock when a re-post fails or finds nothing to play (REVIEW-003 #5), so a later play doesn't save a bogus reading.",
+        "steps": [
+            "Cancel FirstAudio in every branch of the re-create that stops",
+            "Commit the change with a scoped fix(android): end the audio clock when a re-create stops message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "review"
+        ],
+        "found_in": "REVIEW-003",
+        "status": "todo",
+        "created": "2026-12-18"
+    },
+    {
+        "id": "FIX-024",
+        "category": "fix",
+        "priority": 24,
+        "cycle": "playback",
+        "depends_on": "FIX-023",
+        "description": "Don't show the 404 banner while the automatic re-create is running (REVIEW-003 #6); show the not-found message only if the service gives up.",
+        "steps": [
+            "ChunkSource: no message for a 404; the service reports it when it stops",
+            "Adjust ChunkSourceTest for the 404 case",
+            "Commit the change with a scoped fix(android): show not-found only when the re-create gives up message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test"
+        ],
+        "found_in": "REVIEW-003",
+        "status": "todo",
+        "created": "2026-12-18"
     },
     {
         "id": "REVIEW-003",
@@ -1317,7 +1460,13 @@
             "FIX-018",
             "REFACTOR-001",
             "TASK-027",
-            "TASK-028"
+            "TASK-028",
+            "FIX-019",
+            "FIX-020",
+            "FIX-021",
+            "FIX-022",
+            "FIX-023",
+            "FIX-024"
         ],
         "description": "Review cycle playback with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
         "steps": [
@@ -1396,7 +1545,9 @@
             "Log the credits used and the measurements in progress.md",
             "No commit unless fixes are needed"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Scope added from TASK-022 (maintainer, 2026-12-18): with real, longer audio, check Bluetooth headphone play/pause/next, that disconnecting headphones pauses, that the audio is heard, and a long screen-off run on the Poco X3 under MIUI."
+        ],
         "commit": null,
         "verify": [
             "device",
@@ -1418,7 +1569,9 @@
             "File map of the ~13 Kotlin files and what each does; how to run the tests and mutation checks",
             "Commit the change with a scoped docs(android): add app README message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Scope added from REVIEW-003 #4 (maintainer, 2026-12-18): document the known limitation that a miss cancelled before its headers arrive is still generated and charged on the server, while the app records no credits for it, so 'spent' can read low."
+        ],
         "commit": null,
         "verify": [
             "docs-only"

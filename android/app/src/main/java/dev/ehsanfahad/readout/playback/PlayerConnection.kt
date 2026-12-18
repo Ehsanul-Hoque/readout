@@ -101,21 +101,10 @@ class PlayerConnection(
 
     private fun sync(player: Player) {
         val item = player.currentMediaItem
+        val metadata = item?.mediaMetadata
         _nowPlaying.value =
             ChunkRef.of(item?.mediaId)?.let {
-                NowPlaying(
-                    it,
-                    item
-                        ?.mediaMetadata
-                        ?.title
-                        ?.toString()
-                        .orEmpty(),
-                    item
-                        ?.mediaMetadata
-                        ?.artist
-                        ?.toString()
-                        .orEmpty(),
-                )
+                NowPlaying(it, metadata?.title?.toString().orEmpty(), metadata?.artist?.toString().orEmpty())
             }
         _playing.value = player.playWhenReady && player.playbackState in ACTIVE
     }

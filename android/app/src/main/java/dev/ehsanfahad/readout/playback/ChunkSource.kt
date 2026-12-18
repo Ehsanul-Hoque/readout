@@ -98,14 +98,9 @@ class ChunkSource(
      * ElevenLabs to generate again. Network errors keep Media3's default retries.
      */
     internal object NoHttpRetry : DefaultLoadErrorHandlingPolicy() {
-        override fun getRetryDelayMsFor(info: LoadErrorHandlingPolicy.LoadErrorInfo): Long =
-            if (info.exception is HttpDataSource.InvalidResponseCodeException) {
-                C.TIME_UNSET
-            } else {
-                super
-                    .getRetryDelayMsFor(
-                        info,
-                    )
-            }
+        override fun getRetryDelayMsFor(info: LoadErrorHandlingPolicy.LoadErrorInfo): Long {
+            if (info.exception is HttpDataSource.InvalidResponseCodeException) return C.TIME_UNSET
+            return super.getRetryDelayMsFor(info)
+        }
     }
 }

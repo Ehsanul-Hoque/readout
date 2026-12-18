@@ -46,9 +46,8 @@ class PlaybackService : MediaSessionService() {
         val speech =
             AudioAttributes
                 .Builder()
-                .setUsage(
-                    C.USAGE_MEDIA,
-                ).setContentType(C.AUDIO_CONTENT_TYPE_SPEECH)
+                .setUsage(C.USAGE_MEDIA)
+                .setContentType(C.AUDIO_CONTENT_TYPE_SPEECH)
                 .build()
         val player =
             ExoPlayer
