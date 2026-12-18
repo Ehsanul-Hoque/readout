@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** What the player holds: the chunk, and the lines the notification shows. */
+/** What the player holds: its media id, the chunk (null for a voice sample), and the lines the notification shows. */
 data class NowPlaying(
     val mediaId: String,
     /** Null for something that is not a chunk, such as a voice sample. */

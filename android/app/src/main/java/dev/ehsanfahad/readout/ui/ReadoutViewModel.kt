@@ -94,7 +94,7 @@ class ReadoutViewModel(
         viewModelScope.launch { container.settings.clearApiKey() }
     }
 
-    /** Retry after a failure: reload the voices and check the stored key again (it may have failed offline). */
+    /** Reloads the voices and checks the stored key again: Retry after a failure, and the key's Refresh button. */
     fun refresh() {
         loadVoices()
         if (storedKey.value != null) viewModelScope.launch { checkKey() }
@@ -158,7 +158,7 @@ class ReadoutViewModel(
         viewModelScope.launch { container.repository.delete(id) }
     }
 
-    /** The chunk in the player and whether it is playing: for the Library and its mini player. */
+    /** What is in the player and whether it plays: for the Library, its mini player and Home's sample button. */
     val nowPlaying: StateFlow<NowPlaying?> = player.nowPlaying
     val playing: StateFlow<Boolean> = player.playing
     val loading: StateFlow<Boolean> = player.loading

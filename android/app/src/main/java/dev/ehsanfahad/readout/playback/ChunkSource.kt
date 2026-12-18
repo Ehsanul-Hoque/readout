@@ -26,9 +26,10 @@ import okhttp3.Response
 import java.io.IOException
 
 /**
- * How the player downloads chunk audio: Media3's OkHttp data source over a client that sends the key and
- * reads each chunk response. A success records `X-Readout-Cache` and `X-Readout-Credits` in the Library;
- * a failure becomes the message in [error], with the same wording as the rest of the app.
+ * How the player downloads audio, chunks and voice samples alike: Media3's OkHttp data source over a client
+ * that sends the key to the Readout server only, and reads each chunk response. A chunk's success records
+ * `X-Readout-Cache` and `X-Readout-Credits` in the Library; its failure becomes the message in [error], with
+ * the same wording as the rest of the app.
  */
 @OptIn(UnstableApi::class) // Media3 marks its data-source and load-policy hooks as unstable API
 class ChunkSource(
@@ -56,7 +57,7 @@ class ChunkSource(
             .addInterceptor(::record)
             .build()
 
-    /** Opens chunk URLs through [client]: what the player reads with, and what the tests drive. */
+    /** Opens audio URLs (chunks and voice samples) through [client]: what the player reads with and the tests drive. */
     fun dataSourceFactory(): DataSource.Factory = OkHttpDataSource.Factory(client)
 
     fun mediaSourceFactory(): MediaSource.Factory =
