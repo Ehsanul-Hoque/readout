@@ -66,26 +66,26 @@ fun AboutScreen(
             )
             Section(
                 "Credits",
-                "Generate is free: it only prepares the text. A chunk spends your credits the first time it " +
-                    "plays, about one credit per character. Replaying a chunk that is already on the server is " +
-                    "free. Play all asks first when it would spend credits, and each document shows what it " +
-                    "has cost.",
+                "Generate is free: it prepares the text without making audio. A chunk spends your credits the " +
+                    "first time it plays: at most one per character, often less on your plan. Replaying a chunk " +
+                    "that is already on the server is free. Play all asks first when it would spend credits, and " +
+                    "each document shows what it has cost.",
             )
             Section(
                 "Cache",
-                "The server keeps generated audio for up to 90 days and replays it for anyone who sends the " +
-                    "same text, so audio someone already paid for plays at once and free. A chunk is the same " +
-                    "when its spoken text, voice, model, voice settings and text-preparation version match. " +
-                    "Playback speed and the text around a chunk are not part of it.",
+                "The server keeps your text and its generated audio for up to 90 days, and replays the audio " +
+                    "for anyone who sends the same text, so audio someone already paid for plays at once and " +
+                    "free. A chunk is the same when its spoken text, voice, model, voice settings and " +
+                    "text-preparation version match. Playback speed and the text around a chunk are not part " +
+                    "of it.",
             )
             Section(
                 "Rules or api",
                 "Each install is given one of two ways to prepare text, half and half, and the chip on each " +
-                    "document shows which. \"rules\": Readout's own rules turn numbers, maths, links, email " +
-                    "addresses, code and Markdown into words. \"api\": only Markdown and code are removed, and " +
-                    "ElevenLabs' own " +
-                    "normalization reads the rest. The app logs how many chunks are heard to the end, to " +
-                    "compare the two.",
+                    "document shows which. \"rules\": Readout's own rules rewrite numbers, maths, links and " +
+                    "email addresses for speech. \"api\": ElevenLabs' own normalization reads those instead. " +
+                    "Both drop Markdown, skip code blocks and read code names aloud. The app logs how many " +
+                    "chunks are heard to the end, to compare the two.",
             )
             Column {
                 Text(
