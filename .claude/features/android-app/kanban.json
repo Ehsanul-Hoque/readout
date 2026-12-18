@@ -1620,13 +1620,14 @@
             "Key section: one button, Save while the field differs from the stored key (enabled when not blank), Refresh otherwise (re-checks the key through ReadoutViewModel.refresh, disabled while Checking).",
             "Key status row aligned to the top: the icon (and the Checking spinner) sits beside the first line, and a wrapped message continues under its own first line. The misaligned wrap the maintainer saw came from the TASK-023 build's padding spaces; TASK-024 had removed those, and centring the icon on two lines still looked off.",
             "Device check on the Pixel 7 Pro (in-app only): Refresh shown for the stored key, Checking key… then the credits; typing an invalid key switched the button to Save, and saving showed 'That doesn't look like an ElevenLabs API key.' wrapping cleanly beside the icon (screenshot cropped to the key area); relaunching restored the field and Refresh.",
-            "Amended at the maintainer's request: the icon is centred vertically against the message again (no top alignment or nudges); a two-line message still continues under its own first line because the text is one block. Checked on the Pixel with the invalid-key error, then the field restored by relaunching."
+            "Amended at the maintainer's request: the icon is centred vertically against the message again (no top alignment or nudges); a two-line message still continues under its own first line because the text is one block. Checked on the Pixel with the invalid-key error, then the field restored by relaunching.",
+            "Committed feat(android): refresh the key's credits from Home."
         ],
-        "commit": null,
+        "commit": "6374b2b",
         "verify": [
             "device"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-18"
     },
     {
@@ -1643,13 +1644,17 @@
             "Mutation spec in mutations/TASK-030.json run with mutate-python.py; every mutation killed",
             "Commit the change with a scoped feat(backend): add female voices and voice previews message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Fetched every voice's preview_url with the ElevenLabs CLI (voices get) and checked each answers 200 without a key; picked four premade female narrators to match the men: Bella and Sarah (American), Alice and Lily (British).",
+            "RED: test_voices_lists_the_eight_narrators_in_order_with_samples (ordered list, descriptions, https preview_url) failed on the four-voice list. GREEN: Voice gains preview_url; VOICES is Brian, Bella, Eric, Sarah, Daniel, Alice, George, Lily; GET /v1/voices returns the field. 265 backend tests and ruff pass; backend/README.md contract updated.",
+            "Mutation spec mutations/TASK-030.json (mutate-python.py): 4 of 4 killed after fixing one mutation that didn't compile; backend-core TASK-015 spec re-anchored, all killed. Fake backend restarted to serve the new list."
+        ],
         "commit": null,
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-18"
     },
     {
