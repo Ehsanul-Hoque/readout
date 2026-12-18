@@ -309,3 +309,9 @@
 - Fix: `ChunkSource.record` now takes the interceptor chain and only reports unreachable when `chain.call().isCanceled()` is false.
 - Test: `aLoadThePlayerCancelsShowsNoError` delays the response by 2 s, interrupts the loading thread after 300 ms and expects no error (RED showed the unreachable message). It waits on real time, so it was rerun five times: all passed. Mutations 2 of 2 killed (always report; report only cancelled). TASK-028 and FIX-020 specs re-anchored, all killed.
 - Files modified: `playback/ChunkSource.kt`, test `playback/ChunkSourceTest.kt`, `mutations/FIX-022.json` (new).
+
+## [2026-12-18 15:15] FIX-023: a re-create that stops also stops the audio clock
+- REVIEW-003 #5 (P3): the 404 re-create could give up in four ways (the re-post fails, the document was deleted meanwhile, carrying on would cost credits, the chunk is gone from the new manifest), and only the cost branch cancelled `FirstAudio`. A later Play from the notification or the mini player then closed the old tap's clock and saved a bogus time to first audio on Home.
+- Fix: the re-create is split into `queueAfterRepost(chunk, single)`, which returns the queue to play or null after reporting why, and `recreate`, which cancels the clock once whenever it gets null.
+- Device (Pixel): a stub on 8001 answered the chunk with 404 and the re-post with 502; the banner showed the 502 message. With the reverse back on the backend, the mini player's Play played the chunk ("heard chunk 8:0") and no TTFA line was logged.
+- Files modified: `playback/PlaybackService.kt`.

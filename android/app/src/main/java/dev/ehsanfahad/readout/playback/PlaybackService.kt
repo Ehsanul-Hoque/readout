@@ -71,35 +71,41 @@ class PlaybackService : MediaSessionService() {
         // The chunk last re-created after a 404, so a second 404 on it stops instead of looping.
         var reposted: ChunkRef? = null
 
-        /**
-         * The server forgot this chunk (its spec expired): post the document again, which re-creates every
-         * chunk, and play the same queue again. Runs after the resume point taken at the error is saved. A 404
-         * means the audio is gone too, so playing on would generate it: that only happens when it is free
-         * (costAfterRepost); otherwise playback stops with the cost, and the next play asks as usual.
-         */
+        // The server forgot this chunk (its spec expired): post the document again, which re-creates every chunk,
+        // and return the same queue to play again, or null (with the reason reported) to stop. Runs after the
+        // resume point taken at the error is saved. A 404 means the audio is gone too, so playing on would generate
+        // it: that only happens when it is free (costAfterRepost); otherwise playback stops with the cost, and the
+        // next play asks as usual.
+        suspend fun queueAfterRepost(
+            chunk: ChunkRef,
+            single: Boolean,
+        ): Queue? {
+            val doc =
+                try {
+                    withContext(saves) { container.repository.repost(chunk.documentId) }
+                } catch (e: Exception) {
+                    container.chunks.report(e.toApiError().message)
+                    return null
+                } ?: return null // deleted meanwhile
+            doc.costAfterRepost(onlyChunk = if (single) chunk.index else null)?.let { cost ->
+                val credits = NumberFormat.getIntegerInstance().format(cost.credits)
+                container.chunks.report("Expired on the server. Play again to generate it (~$credits credits).")
+                return null
+            }
+            if (!single) return Queue.all(doc, BuildConfig.BASE_URL)
+            return doc.chunks.find { it.index == chunk.index }?.let { Queue.one(doc, it, BuildConfig.BASE_URL) }
+        }
+
         fun recreate(chunk: ChunkRef) {
             reposted = chunk
             val single = player.mediaItemCount == 1
             scope.launch {
-                val doc =
-                    try {
-                        withContext(saves) { container.repository.repost(chunk.documentId) }
-                    } catch (e: Exception) {
-                        container.chunks.report(e.toApiError().message)
-                        return@launch
-                    } ?: return@launch
-                doc.costAfterRepost(onlyChunk = if (single) chunk.index else null)?.let { cost ->
-                    val credits = NumberFormat.getIntegerInstance().format(cost.credits)
-                    container.chunks.report("Expired on the server. Play again to generate it (~$credits credits).")
+                val queue = queueAfterRepost(chunk, single)
+                if (queue == null) {
+                    // Stopped: no time-to-first-audio reading for this tap.
                     container.firstAudio.cancel()
                     return@launch
                 }
-                val queue =
-                    if (single) {
-                        doc.chunks.find { it.index == chunk.index }?.let { Queue.one(doc, it, BuildConfig.BASE_URL) }
-                    } else {
-                        Queue.all(doc, BuildConfig.BASE_URL)
-                    } ?: return@launch
                 player.setMediaItems(queue.items, queue.startIndex, queue.startPositionMs)
                 player.prepare()
                 player.play()

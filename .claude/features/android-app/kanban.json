@@ -1413,15 +1413,16 @@
         "actual_steps": [
             "RED: ChunkSourceTest.aLoadThePlayerCancelsShowsNoError (a slow response, the loading thread interrupted as Media3's Loader does) failed with 'Can't reach the Readout server.'.",
             "GREEN: ChunkSource.record takes the interceptor chain and skips the unreachable message when chain.call().isCanceled(); all tests pass, and the new test passed five reruns in a row (it is timing-based).",
-            "Mutation spec mutations/FIX-022.json: 2 of 2 killed; TASK-028 and FIX-020 re-anchored, all killed. No device check (host-test item)."
+            "Mutation spec mutations/FIX-022.json: 2 of 2 killed; TASK-028 and FIX-020 re-anchored, all killed. No device check (host-test item).",
+            "Committed fix(android): stay quiet when the player cancels a load."
         ],
-        "commit": null,
+        "commit": "fa59b78",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
         "found_in": "REVIEW-003",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-18"
     },
     {
@@ -1435,13 +1436,16 @@
             "Cancel FirstAudio in every branch of the re-create that stops",
             "Commit the change with a scoped fix(android): end the audio clock when a re-create stops message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Split PlaybackService.recreate: a local queueAfterRepost(chunk, single) re-posts and returns the queue to play, or null after reporting why (re-post failed, document deleted, would cost credits, chunk gone); recreate cancels the first-audio clock once on any null. Comments merged into one line comment (ktlint: no KDoc inside a block).",
+            "Device check on the Pixel 7 Pro with a stub (chunk GET 404, POST 502): the re-create failed with the banner; with the backend restored, Play in the mini player played the chunk and logged no TTFA reading. No unit test (service wiring; review-verified item)."
+        ],
         "commit": null,
         "verify": [
             "review"
         ],
         "found_in": "REVIEW-003",
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-18"
     },
     {
