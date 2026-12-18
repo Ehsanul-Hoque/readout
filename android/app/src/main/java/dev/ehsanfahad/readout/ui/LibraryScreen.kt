@@ -221,11 +221,19 @@ private fun DocumentCard(
                 val docPlaying = playing && current?.documentId == doc.document.id
                 // Pausing is free; starting asks first when some chunks would be generated.
                 FilledTonalButton(onClick = { onPlayAll(!docPlaying && doc.consentForPlayAll() != null) }) {
-                    Icon(
-                        painterResource(if (docPlaying) R.drawable.ic_pause else R.drawable.ic_play_arrow),
-                        contentDescription = null,
-                        modifier = Modifier.size(ButtonDefaults.IconSize),
-                    )
+                    // Audio still loading: a spinner in the icon slot (the chunk rows may be hidden), still Pause.
+                    if (docPlaying && loading) {
+                        CircularProgressIndicator(
+                            Modifier.size(ButtonDefaults.IconSize).semantics { contentDescription = "Loading" },
+                            strokeWidth = 2.dp,
+                        )
+                    } else {
+                        Icon(
+                            painterResource(if (docPlaying) R.drawable.ic_pause else R.drawable.ic_play_arrow),
+                            contentDescription = null,
+                            modifier = Modifier.size(ButtonDefaults.IconSize),
+                        )
+                    }
                     Spacer(Modifier.size(ButtonDefaults.IconSpacing))
                     Text(if (docPlaying) "Pause" else "Play all", maxLines = 1)
                 }
