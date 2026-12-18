@@ -303,3 +303,9 @@
 - Tests: two CreditsTest cases (Play all goes on only when nothing needs generating; one chunk goes on only when that chunk is free). Mutations 5 of 5 killed, including "a free chunk is charged", which the stub-passing null case needed. TASK-010 re-anchored, all killed.
 - Device (Pixel, fake backend): Play all on "Device run one" with chunk 1 expired: `GET 404`, `POST 200`, nothing more; banner "~797 credits"; card "~797 cr to play"; next Play all: sheet "1 chunk not cached · ~797 credits" (cancelled). Chunk 2 expired, row tapped: `GET 404`, `POST 200`, banner "~743 credits", row "not fetched"; tapped again: `GET 200`, row fresh, spent 2,337 to 3,080.
 - Files modified: `data/Credits.kt`, `playback/PlaybackService.kt`, test `data/CreditsTest.kt`, `prd.md`, `mutations/FIX-021.json` (new).
+
+## [2026-12-18 14:25] FIX-022: a load the player cancels is not "can't reach the server"
+- REVIEW-003 #3 (P2): when the player abandons a load (another chunk tapped, a skip, a seek, a deleted document), Media3 interrupts the loading thread and OkHttpDataSource cancels the call; the interceptor saw the resulting `IOException` and showed "Can't reach the Readout server.", which stayed up after a delete.
+- Fix: `ChunkSource.record` now takes the interceptor chain and only reports unreachable when `chain.call().isCanceled()` is false.
+- Test: `aLoadThePlayerCancelsShowsNoError` delays the response by 2 s, interrupts the loading thread after 300 ms and expects no error (RED showed the unreachable message). It waits on real time, so it was rerun five times: all passed. Mutations 2 of 2 killed (always report; report only cancelled). TASK-028 and FIX-020 specs re-anchored, all killed.
+- Files modified: `playback/ChunkSource.kt`, test `playback/ChunkSourceTest.kt`, `mutations/FIX-022.json` (new).

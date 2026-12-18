@@ -1384,16 +1384,17 @@
             "Added DocumentWithChunks.costAfterRepost(onlyChunk) in Credits.kt: for Play all, consentForPlayAll(); for one chunk, Consent(1, chars) if it is not fetched; null when free. RED: both new CreditsTest cases failed against a null stub (the null cases passed against it, broken later by mutations); GREEN.",
             "PlaybackService.recreate: after the re-post, if costAfterRepost is not null, report 'Expired on the server. Play again to generate it (~N credits).', cancel the first-audio clock and stop; otherwise reload and play as before. PRD story 42 and the 404 edge-case line amended (2026-12-18).",
             "Mutation spec mutations/FIX-021.json: 5 of 5 killed; TASK-010 re-anchored, all killed.",
-            "Device check on the Pixel 7 Pro: Play all with an expired chunk: GET 404, POST 200, then a stop with '~797 credits' (no generation), card '~797 cr to play', next Play all showed the consent sheet. Single chunk expired: GET 404, POST 200, stop with '~743 credits', row 'not fetched'; tapping again generated it (spent +743)."
+            "Device check on the Pixel 7 Pro: Play all with an expired chunk: GET 404, POST 200, then a stop with '~797 credits' (no generation), card '~797 cr to play', next Play all showed the consent sheet. Single chunk expired: GET 404, POST 200, stop with '~743 credits', row 'not fetched'; tapping again generated it (spent +743).",
+            "Committed fix(android): ask again before regenerating expired chunks."
         ],
-        "commit": null,
+        "commit": "fd3874b",
         "verify": [
             "host-test",
             "mutation-checked",
             "device"
         ],
         "found_in": "REVIEW-003",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-18"
     },
     {
@@ -1409,14 +1410,18 @@
             "Mutation spec in mutations/FIX-022.json; every mutation killed",
             "Commit the change with a scoped fix(android): stay quiet when the player cancels a load message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "RED: ChunkSourceTest.aLoadThePlayerCancelsShowsNoError (a slow response, the loading thread interrupted as Media3's Loader does) failed with 'Can't reach the Readout server.'.",
+            "GREEN: ChunkSource.record takes the interceptor chain and skips the unreachable message when chain.call().isCanceled(); all tests pass, and the new test passed five reruns in a row (it is timing-based).",
+            "Mutation spec mutations/FIX-022.json: 2 of 2 killed; TASK-028 and FIX-020 re-anchored, all killed. No device check (host-test item)."
+        ],
         "commit": null,
         "verify": [
             "host-test",
             "mutation-checked"
         ],
         "found_in": "REVIEW-003",
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-18"
     },
     {

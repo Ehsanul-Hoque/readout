@@ -33,6 +33,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import java.io.IOException
 import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 
 /** Chunk downloads through Media3's real OkHttp data source, against a MockWebServer standing in for the backend. */
 @androidx.annotation.OptIn(UnstableApi::class)
@@ -177,6 +178,31 @@ class ChunkSourceTest {
         open("aaaa")
 
         open("aaaa")
+
+        assertNull(chunks.error.value)
+    }
+
+    @Test
+    fun aLoadThePlayerCancelsShowsNoError() {
+        // The player cancels a load by interrupting its thread (another chunk tapped, a skip, a delete).
+        server.enqueue(
+            MockResponse
+                .Builder()
+                .headersDelay(2, TimeUnit.SECONDS)
+                .body("mp3")
+                .build(),
+        )
+        val loader =
+            thread {
+                try {
+                    open("aaaa")
+                } catch (_: IOException) {
+                }
+            }
+        Thread.sleep(300)
+        loader.interrupt()
+        loader.join(5_000)
+        Thread.sleep(500) // the cancelled call finishes on OkHttp's thread
 
         assertNull(chunks.error.value)
     }

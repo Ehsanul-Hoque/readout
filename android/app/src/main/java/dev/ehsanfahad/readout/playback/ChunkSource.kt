@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Response
 import java.io.IOException
@@ -52,9 +53,8 @@ class ChunkSource(
             .Builder()
             .addInterceptor(keyInterceptor(server, key))
             // After the key interceptor, so it sees whether a key was sent.
-            .addInterceptor { chain ->
-                record(chain.request().header(KEY_HEADER) != null) { chain.proceed(chain.request()) }
-            }.build()
+            .addInterceptor(::record)
+            .build()
 
     /** Opens chunk URLs through [client]: what the player reads with, and what the tests drive. */
     fun dataSourceFactory(): DataSource.Factory = OkHttpDataSource.Factory(client)
@@ -62,15 +62,14 @@ class ChunkSource(
     fun mediaSourceFactory(): MediaSource.Factory =
         DefaultMediaSourceFactory(dataSourceFactory()).setLoadErrorHandlingPolicy(NoHttpRetry)
 
-    private fun record(
-        keySent: Boolean,
-        proceed: () -> Response,
-    ): Response {
+    private fun record(chain: Interceptor.Chain): Response {
+        val keySent = chain.request().header(KEY_HEADER) != null
         val response =
             try {
-                proceed()
+                chain.proceed(chain.request())
             } catch (e: IOException) {
-                _error.value = ApiError.Unreachable.message
+                // A load the player cancelled (another chunk, a skip, a delete) is not a network failure.
+                if (!chain.call().isCanceled()) _error.value = ApiError.Unreachable.message
                 throw e
             }
         val hash =
