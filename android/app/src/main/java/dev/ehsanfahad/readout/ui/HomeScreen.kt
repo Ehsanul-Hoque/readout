@@ -53,6 +53,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.ehsanfahad.readout.R
 import dev.ehsanfahad.readout.data.FirstAudioTimes
 import dev.ehsanfahad.readout.data.estimateCredits
+import dev.ehsanfahad.readout.playback.Speeds
 import java.text.NumberFormat
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -117,9 +118,9 @@ fun HomeScreen(
                 )
                 Choice(
                     label = "Speed",
-                    selected = speedLabel(speed),
-                    options = ReadoutViewModel.SPEEDS.map { speedLabel(it) to null },
-                    onSelect = { i -> model.selectSpeed(ReadoutViewModel.SPEEDS[i]) },
+                    selected = Speeds.label(speed),
+                    options = Speeds.ALL.map { Speeds.label(it) to null },
+                    onSelect = { i -> model.selectSpeed(Speeds.ALL[i]) },
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -170,8 +171,6 @@ fun HomeScreen(
         }
     }
 }
-
-private fun speedLabel(speed: Float) = "${speed.toString().removeSuffix(".0")}×"
 
 @Composable
 private fun TextSection(

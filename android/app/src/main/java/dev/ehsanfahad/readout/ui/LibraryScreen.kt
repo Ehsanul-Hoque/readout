@@ -24,6 +24,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
@@ -39,6 +41,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -63,6 +66,7 @@ import dev.ehsanfahad.readout.data.statusLine
 import dev.ehsanfahad.readout.data.uncachedCredits
 import dev.ehsanfahad.readout.playback.ChunkRef
 import dev.ehsanfahad.readout.playback.NowPlaying
+import dev.ehsanfahad.readout.playback.Speeds
 import java.text.NumberFormat
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -77,6 +81,7 @@ fun LibraryScreen(
     val nowPlaying by model.nowPlaying.collectAsStateWithLifecycle()
     val playing by model.playing.collectAsStateWithLifecycle()
     val playbackError by model.playbackError.collectAsStateWithLifecycle()
+    val speed by model.speed.collectAsStateWithLifecycle()
     var deleting by rememberSaveable { mutableStateOf<Long?>(null) }
 
     // The document whose Play all is waiting for the user to accept its cost.
@@ -94,7 +99,17 @@ fun LibraryScreen(
                 },
             )
         },
-        bottomBar = { nowPlaying?.let { MiniPlayer(it, playing, onToggle = model::togglePlayback) } },
+        bottomBar = {
+            nowPlaying?.let {
+                MiniPlayer(
+                    it,
+                    playing,
+                    speed,
+                    onToggle = model::togglePlayback,
+                    onSpeed = model::selectSpeed,
+                )
+            }
+        },
     ) { padding ->
         Column(Modifier.padding(padding)) {
             // Pinned above the list, so a failure shows wherever the list is scrolled.
@@ -384,7 +399,9 @@ private fun ConsentSheet(
 private fun MiniPlayer(
     nowPlaying: NowPlaying,
     playing: Boolean,
+    speed: Float,
     onToggle: () -> Unit,
+    onSpeed: (Float) -> Unit,
 ) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
         Row(
@@ -405,10 +422,37 @@ private fun MiniPlayer(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            SpeedButton(speed, onSpeed)
             IconButton(onClick = onToggle) {
                 Icon(
                     painterResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play_arrow),
                     contentDescription = if (playing) "Pause" else "Play",
+                )
+            }
+        }
+    }
+}
+
+/** The current speed; opens the speed list. The same setting as Home's, applied by the player at once. */
+@Composable
+private fun SpeedButton(
+    speed: Float,
+    onSpeed: (Float) -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        TextButton(
+            onClick = { open = true },
+            modifier = Modifier.semantics { contentDescription = "Speed ${Speeds.label(speed)}" },
+        ) { Text(Speeds.label(speed)) }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            Speeds.ALL.forEach { option ->
+                DropdownMenuItem(
+                    text = { Text(Speeds.label(option)) },
+                    onClick = {
+                        onSpeed(option)
+                        open = false
+                    },
                 )
             }
         }

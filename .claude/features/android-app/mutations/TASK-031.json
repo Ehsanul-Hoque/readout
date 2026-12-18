@@ -1,0 +1,42 @@
+{
+  "tests": [
+    "*SpeedsTest"
+  ],
+  "mutations": [
+    {
+      "name": "next stays put",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/Speeds.kt",
+      "line": 8,
+      "old": "it > current",
+      "new": "it >= current"
+    },
+    {
+      "name": "next goes down",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/Speeds.kt",
+      "line": 8,
+      "old": "it > current",
+      "new": "it < current"
+    },
+    {
+      "name": "no wrap after the fastest",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/Speeds.kt",
+      "line": 8,
+      "old": "?: ALL.first()",
+      "new": "?: ALL.last()"
+    },
+    {
+      "name": "0.5x missing",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/Speeds.kt",
+      "line": 5,
+      "old": "listOf(0.5f, ",
+      "new": "listOf("
+    },
+    {
+      "name": "label keeps .0",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/Speeds.kt",
+      "line": 10,
+      "old": ".removeSuffix(\".0\")",
+      "new": ""
+    }
+  ]
+}

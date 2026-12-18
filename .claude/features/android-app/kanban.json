@@ -1647,14 +1647,15 @@
         "actual_steps": [
             "Fetched every voice's preview_url with the ElevenLabs CLI (voices get) and checked each answers 200 without a key; picked four premade female narrators to match the men: Bella and Sarah (American), Alice and Lily (British).",
             "RED: test_voices_lists_the_eight_narrators_in_order_with_samples (ordered list, descriptions, https preview_url) failed on the four-voice list. GREEN: Voice gains preview_url; VOICES is Brian, Bella, Eric, Sarah, Daniel, Alice, George, Lily; GET /v1/voices returns the field. 265 backend tests and ruff pass; backend/README.md contract updated.",
-            "Mutation spec mutations/TASK-030.json (mutate-python.py): 4 of 4 killed after fixing one mutation that didn't compile; backend-core TASK-015 spec re-anchored, all killed. Fake backend restarted to serve the new list."
+            "Mutation spec mutations/TASK-030.json (mutate-python.py): 4 of 4 killed after fixing one mutation that didn't compile; backend-core TASK-015 spec re-anchored, all killed. Fake backend restarted to serve the new list.",
+            "Committed feat(backend): add female voices and voice previews."
         ],
-        "commit": null,
+        "commit": "626a2b0",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-18"
     },
     {
@@ -1670,14 +1671,18 @@
             "Check on the Pixel: changing speed while playing takes effect at once",
             "Commit the change with a scoped feat(android): change speed from the mini player message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Added playback/Speeds.kt: ALL = 0.5, 0.75, 1, 1.25, 1.5, 2; next(current) = the next speed up, wrapping after 2× (a speed off the list moves to the next one up); label() moved from HomeScreen. RED: both next tests failed against a stub returning the current speed (the label test passed: moved code); GREEN.",
+            "Home's speed dropdown uses Speeds; the mini player gained a speed button (current speed, opens the list, saves the same setting; announced as 'Speed 1×'). ReadoutViewModel.SPEEDS removed.",
+            "Mutation spec mutations/TASK-031.json: 5 of 5 killed. Device check on the Pixel 7 Pro: Home lists 0.5× to 2×; the mini player's speed button opened the list, 0.5× chosen, the session played at speed 0.5; set back to 1×."
+        ],
         "commit": null,
         "verify": [
             "host-test",
             "mutation-checked",
             "device"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-18"
     },
     {

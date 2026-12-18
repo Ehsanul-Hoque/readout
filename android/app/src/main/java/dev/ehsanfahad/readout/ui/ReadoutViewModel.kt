@@ -198,6 +198,5 @@ class ReadoutViewModel(
 
         /** The backend's cap on pasted text, counted as it counts: in Unicode code points (backend/app/textprep.py). */
         const val MAX_DOCUMENT_CHARS = 10_000
-        val SPEEDS = listOf(0.75f, 1f, 1.25f, 1.5f, 2f)
     }
 }
