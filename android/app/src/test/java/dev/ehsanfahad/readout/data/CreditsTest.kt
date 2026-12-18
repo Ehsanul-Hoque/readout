@@ -52,4 +52,18 @@ class CreditsTest {
         val free = document(chunk(0, 465, ChunkStatus.CACHED), chunk(1, 253, ChunkStatus.FRESH, credits = 102))
         assertNull(free.consentForPlayAll())
     }
+
+    @Test
+    fun afterARepostPlayAllGoesOnOnlyWhenNothingNeedsGenerating() {
+        assertEquals(Consent(chunks = 2, credits = 737), mixed.costAfterRepost(onlyChunk = null))
+        val free = document(chunk(0, 465, ChunkStatus.CACHED), chunk(1, 253, ChunkStatus.FRESH, credits = 102))
+        assertNull(free.costAfterRepost(onlyChunk = null))
+    }
+
+    @Test
+    fun afterARepostOneChunkGoesOnOnlyWhenThatChunkIsFree() {
+        assertEquals(Consent(chunks = 1, credits = 437), mixed.costAfterRepost(onlyChunk = 2))
+        // Chunk 0 is cached; chunks 2 and 3 still need generating, but they are not being played.
+        assertNull(mixed.costAfterRepost(onlyChunk = 0))
+    }
 }

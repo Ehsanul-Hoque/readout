@@ -1352,16 +1352,17 @@
             "keyInterceptor(server, key) adds the key only to requests with the server's scheme, host and port (used by createApi and ChunkSource; ChunkSource takes the server URL). RED: ChunkSourceTest.theKeyGoesOnlyToTheReadoutServer failed with the key sent to another server; GREEN. The test covers another port and another host name for the same server.",
             "PlaybackService session callback: controllers from other packages connect with the default player commands minus COMMAND_SET_MEDIA_ITEM and COMMAND_CHANGE_MEDIA_ITEMS (play, pause and skip still work); Readout's own controller gets everything. Manifest notes why the service is exported (lint ExportedService answered).",
             "Mutation spec mutations/FIX-020.json: 4 of 4 killed (key to any server, host not compared, port not compared, key never sent); the scheme comparison has no mutation (it needs a TLS server to test). TASK-009, FIX-002 and TASK-028 specs re-anchored, all killed.",
-            "Device check on the Pixel 7 Pro: a never-fetched chunk generated with the key (fresh); notification Play and Pause and a media-key play still control playback. Not checked on a device: a third-party controller being refused (no such app at hand); relies on Media3's per-controller command check."
+            "Device check on the Pixel 7 Pro: a never-fetched chunk generated with the key (fresh); notification Play and Pause and a media-key play still control playback. Not checked on a device: a third-party controller being refused (no such app at hand); relies on Media3's per-controller command check.",
+            "Committed fix(android): keep the key and the queue to Readout itself."
         ],
-        "commit": null,
+        "commit": "f21e82e",
         "verify": [
             "host-test",
             "mutation-checked",
             "device"
         ],
         "found_in": "REVIEW-003",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-18"
     },
     {
@@ -1379,7 +1380,12 @@
             "Check on a device with an expired chunk under Play all and single play",
             "Commit the change with a scoped fix(android): ask again before regenerating expired chunks message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Added DocumentWithChunks.costAfterRepost(onlyChunk) in Credits.kt: for Play all, consentForPlayAll(); for one chunk, Consent(1, chars) if it is not fetched; null when free. RED: both new CreditsTest cases failed against a null stub (the null cases passed against it, broken later by mutations); GREEN.",
+            "PlaybackService.recreate: after the re-post, if costAfterRepost is not null, report 'Expired on the server. Play again to generate it (~N credits).', cancel the first-audio clock and stop; otherwise reload and play as before. PRD story 42 and the 404 edge-case line amended (2026-12-18).",
+            "Mutation spec mutations/FIX-021.json: 5 of 5 killed; TASK-010 re-anchored, all killed.",
+            "Device check on the Pixel 7 Pro: Play all with an expired chunk: GET 404, POST 200, then a stop with '~797 credits' (no generation), card '~797 cr to play', next Play all showed the consent sheet. Single chunk expired: GET 404, POST 200, stop with '~743 credits', row 'not fetched'; tapping again generated it (spent +743)."
+        ],
         "commit": null,
         "verify": [
             "host-test",
@@ -1387,7 +1393,7 @@
             "device"
         ],
         "found_in": "REVIEW-003",
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-18"
     },
     {

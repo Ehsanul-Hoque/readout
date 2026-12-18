@@ -15,6 +15,7 @@ import androidx.media3.session.MediaSessionService
 import dev.ehsanfahad.readout.BuildConfig
 import dev.ehsanfahad.readout.MainActivity
 import dev.ehsanfahad.readout.ReadoutApp
+import dev.ehsanfahad.readout.data.costAfterRepost
 import dev.ehsanfahad.readout.data.toApiError
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -23,6 +24,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.text.NumberFormat
 
 /**
  * Owns the one ExoPlayer and its media session. Media3 turns the session into the media notification and
@@ -71,7 +73,9 @@ class PlaybackService : MediaSessionService() {
 
         /**
          * The server forgot this chunk (its spec expired): post the document again, which re-creates every
-         * chunk, and play the same queue again. Runs after the resume point taken at the error is saved.
+         * chunk, and play the same queue again. Runs after the resume point taken at the error is saved. A 404
+         * means the audio is gone too, so playing on would generate it: that only happens when it is free
+         * (costAfterRepost); otherwise playback stops with the cost, and the next play asks as usual.
          */
         fun recreate(chunk: ChunkRef) {
             reposted = chunk
@@ -84,6 +88,12 @@ class PlaybackService : MediaSessionService() {
                         container.chunks.report(e.toApiError().message)
                         return@launch
                     } ?: return@launch
+                doc.costAfterRepost(onlyChunk = if (single) chunk.index else null)?.let { cost ->
+                    val credits = NumberFormat.getIntegerInstance().format(cost.credits)
+                    container.chunks.report("Expired on the server. Play again to generate it (~$credits credits).")
+                    container.firstAudio.cancel()
+                    return@launch
+                }
                 val queue =
                     if (single) {
                         doc.chunks.find { it.index == chunk.index }?.let { Queue.one(doc, it, BuildConfig.BASE_URL) }

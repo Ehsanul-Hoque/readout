@@ -76,7 +76,7 @@ The look is "Paper": a warm reading app. Light theme on a cream page with ink te
 39. As a user, I want "spent" to reflect what ElevenLabs actually charged (from the server's response), not the estimate, so that the numbers are honest.
 40. As a user without a key, I want cached chunks to still play and uncached ones to say "Add your ElevenLabs key to generate this chunk", so that I can still listen to what's already there.
 41. As a user whose key ran out of credits, I want playback to stop with "Not enough ElevenLabs credits left for this key", so that I know why.
-42. As a user returning to an old document whose server-side chunk data expired, I want the app to re-create it automatically and keep playing, so that old documents keep working.
+42. As a user returning to an old document whose server-side chunk data expired, I want the app to re-create it automatically and keep playing, so that old documents keep working. (Amended 2026-12-18 after REVIEW-003: the re-post is automatic and free, and playback keeps going only when what it is about to play is still cached; audio the server lost must be generated again, so playback stops with the cost and the next play asks as any other play does.)
 
 ### Verbose / developer view
 
@@ -160,7 +160,7 @@ The look is "Paper": a warm reading app. Light theme on a cream page with ink te
 
 - Text that is only whitespace, or over 10,000 characters: Generate is disabled with the reason shown; a server 400/413 is still mapped if it happens.
 - Key removed while a document plays: cached chunks keep playing; the next uncached chunk stops with the "add your key" message.
-- A chunk 404 during Play all: re-post once with `install_id`; if the re-post fails or the hash disappears, stop with the mapped error rather than looping.
+- A chunk 404 during Play all: re-post once with `install_id`; if the re-post fails or the hash disappears, stop with the mapped error rather than looping. (Amended 2026-12-18: after the re-post, continue only if nothing to be played needs generating; otherwise stop with "Expired on the server. Play again to generate it (~N credits)." A 404 means the audio is gone too, so continuing would spend credits without consent.)
 - A document whose re-post produces different hashes (prep version changed on the server): its chunk list is replaced, statuses reset, the resume point is clamped to the new chunk count.
 - Deleting the document that is currently playing stops playback first.
 - Process death while playing: the resume point saved at the last transition/pause/5 s tick is used on the next play.
