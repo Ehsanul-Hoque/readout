@@ -1918,5 +1918,55 @@
         ],
         "status": "done",
         "created": "2026-12-16"
+    },
+    {
+        "id": "TASK-035",
+        "category": "task",
+        "priority": 31,
+        "cycle": "about",
+        "depends_on": "REVIEW-004",
+        "description": "Add a static About screen, opened from an info icon in Home's toolbar, that explains what Readout is, the key, credits, the shared cache and its key, and the rules/api variants, with links to the Android and backend READMEs.",
+        "steps": [
+            "Create branch android-app/about from main",
+            "Add an About destination to the navigation graph, with a top bar titled About Readout and a back arrow",
+            "Add an info icon button (ic_info, labelled About) to Home's toolbar beside Library",
+            "Write the screen: short scrollable sections for what Readout is, your key, credits, cache (90 days, shared, the cache key and what is not in it) and the A/B variant, using the wording in the PRD's About screen decision and checked against the backend",
+            "Add two links that open the public repository's android/README.md and backend/README.md in the browser",
+            "Device check on the Pixel 7 Pro: opens from Home, back returns, light and dark, large font, both links open",
+            "Commit the change with a scoped feat(android): add an About screen message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "device"
+        ],
+        "status": "todo",
+        "created": "2026-12-19"
+    },
+    {
+        "id": "REVIEW-005",
+        "category": "review",
+        "priority": 32,
+        "cycle": "about",
+        "depends_on": "TASK-035",
+        "description": "Review cycle about with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
+        "steps": [
+            "Run the full Android checks from android/: ./gradlew testDebugUnitTest lintDebug spotlessCheck assembleDebug",
+            "Maintainer pushes branch android-app/about and opens a draft PR with a real description, so CI runs before the review",
+            "Dispatch the readout-code-reviewer subagent with the folder .claude/features/android-app/, base ref = the commit before this cycle's first commit, and tell it to write review-report-about.md; it must check every fact on the About screen against the backend and the READMEs; it must not read backend/.env or call the real API",
+            "Verify every reviewer claim before reporting it; present open findings with a recommendation each and let the maintainer decide",
+            "Add one FIX item (found_in this review id) per accepted finding, each with its own commit; a BLOCKED verdict means the cycle is not done until they are",
+            "Bring review-report-about.md to its final state: fix status per finding with SHAs, and a Resolution section",
+            "Run validate_kanban.py with --repo . to prove every commit SHA in this cycle exists",
+            "Close with the kanban commit; maintainer runs gh pr ready, then gh pr merge --merge --delete-branch, and checks every recorded SHA is reachable from main",
+            "No commit from this item beyond the review-close docs commit: suggest a scoped docs(android-app): ... message for the maintainer"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "review"
+        ],
+        "status": "todo",
+        "created": "2026-12-19"
     }
 ]
