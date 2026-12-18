@@ -66,6 +66,7 @@ import java.text.NumberFormat
 fun HomeScreen(
     model: ReadoutViewModel,
     onOpenLibrary: () -> Unit,
+    onOpenAbout: () -> Unit,
     onOpenDocument: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -97,6 +98,9 @@ fun HomeScreen(
             TopAppBar(
                 title = { Text("Readout") },
                 actions = {
+                    IconButton(onClick = onOpenAbout) {
+                        Icon(painterResource(R.drawable.ic_info), contentDescription = "About")
+                    }
                     IconButton(onClick = onOpenLibrary) {
                         Icon(painterResource(R.drawable.ic_menu_book), contentDescription = "Library")
                     }
