@@ -1763,13 +1763,14 @@
         "actual_steps": [
             "PlayerConnection exposes loading (playback wanted, state BUFFERING); the view model passes it on.",
             "Spinners: Generate (spinner plus 'Generating…'), the Voice field's leading slot while the voice list loads and hasn't failed, the mini player's button and the current chunk's row while loading, and the sample button while its audio loads. Added (not planned): each spinner that replaces an icon button's icon carries a content description ('Loading', 'Loading chunk N', 'Loading the <voice> sample') so TalkBack doesn't announce an unlabelled button.",
-            "Device check on the Pixel 7 Pro through a scratch proxy that delayed every request 3 s (adb reverse to 8001): the voice-field spinner (with the existing 'Checking key…'), the Generate spinner, and the chunk row and mini player spinners ('Loading chunk 1', 'Loading') all showed; screenshots in the app only. Proxy stopped, the reverse back on the fake backend, the voice set back to Daniel."
+            "Device check on the Pixel 7 Pro through a scratch proxy that delayed every request 3 s (adb reverse to 8001): the voice-field spinner (with the existing 'Checking key…'), the Generate spinner, and the chunk row and mini player spinners ('Loading chunk 1', 'Loading') all showed; screenshots in the app only. Proxy stopped, the reverse back on the fake backend, the voice set back to Daniel.",
+            "Committed feat(android): show progress while loading."
         ],
-        "commit": null,
+        "commit": "5cd444f",
         "verify": [
             "device"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-18"
     },
     {
@@ -1786,13 +1787,14 @@
             "Commit the change with a scoped docs(android): add app README message"
         ],
         "actual_steps": [
-            "Scope added from REVIEW-003 #4 (maintainer, 2026-12-18): document the known limitation that a miss cancelled before its headers arrive is still generated and charged on the server, while the app records no credits for it, so 'spent' can read low."
+            "Scope added from REVIEW-003 #4 (maintainer, 2026-12-18): document the known limitation that a miss cancelled before its headers arrive is still generated and charged on the server, while the app records no credits for it, so 'spent' can read low.",
+            "Wrote android/README.md: what the app does (Home, Library, playback, measurements), running it against the fake backend started outside backend/ (adb reverse, installDebug, a dummy key) and how to switch to the real API, the key permissions and trust copy matching the app (plus that the key goes only to the Readout server and other apps can't queue audio), the real-API measurements from TASK-025, a file map of the 19 Kotlin files (the plan said about 13; playback grew FirstAudio, Measurements, Queue, Speeds), the tests and mutation checks, and the known limitations (REVIEW-003 #4's uncounted cancelled generation, the estimate as an upper bound, no seekbar for a streaming chunk)."
         ],
         "commit": null,
         "verify": [
             "docs-only"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-16"
     },
     {
