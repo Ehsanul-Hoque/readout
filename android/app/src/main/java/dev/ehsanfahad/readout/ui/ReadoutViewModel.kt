@@ -36,7 +36,7 @@ sealed interface KeyStatus {
     ) : KeyStatus
 }
 
-/** One view model for both screens: they share the key, the voice and the Library. */
+/** One view model for Home and the Library: they share the key, the voice and the documents. */
 class ReadoutViewModel(
     private val container: AppContainer,
     private val player: PlayerConnection,

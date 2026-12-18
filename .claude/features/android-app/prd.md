@@ -107,6 +107,14 @@ The look is "Paper": a warm reading app. Light theme on a cream page with ink te
 58. As a user, I want female voices as well as male ones in the voice list, so that I can choose the voice I prefer.
 59. As a user, I want to see that something is happening while the app waits for the server or for audio, so that I don't tap again or think it froze.
 
+### Getting started (added 2026-12-19)
+
+60. As a new user, I want a short About screen reachable from Home, so that I understand what Readout does without reading the README.
+61. As a user, I want the About screen to explain when credits are spent and when replays are free, so that I'm not surprised by what generating costs.
+62. As a user, I want the About screen to explain the shared server cache and what makes two chunks the same, so that I know why some audio plays at once and free, and what is stored.
+63. As a curious user or reviewer, I want the About screen to explain the "rules" and "api" variant chip, so that the label on my documents makes sense.
+64. As a reviewer, I want links from the About screen to the app's and the backend's READMEs, so that I can read the details when I want them.
+
 ## Implementation Decisions
 
 **Project and stack**
@@ -180,6 +188,13 @@ The look is "Paper": a warm reading app. Light theme on a cream page with ink te
 - (Added 2026-12-18) **Voice samples:** the backend's voice list gains a public `preview_url` per voice, fixed in the shortlist next to the voice id (the hosted server holds no key, so it can't look them up). They were checked with the ElevenLabs CLI on 2026-12-18: each answers without a key, so samples cost nothing. The app treats the field as optional, so an older server still works. A play/pause button beside the Voice field plays the selected voice's sample through the normal player (the notification and mini player read "Voice sample: <name>"). A sample is not a chunk: it is not timed as first audio, records no chunk result, saves no resume point and is never re-posted on a 404; the key is never sent with it (the key goes only to the Readout server).
 - (Added 2026-12-18) **Voices:** eight premade narrators, a woman after each man: Brian, Bella, Eric, Sarah, Daniel, Alice, George, Lily (two American and two British of each). Brian stays first, so the default voice is unchanged.
 - (Added 2026-12-18) **Progress:** the Generate button shows a spinner while the document is posted; the Voice field shows a spinner while the voice list loads; while audio is loading (a fresh chunk takes a few seconds), the mini player's button and the playing chunk's row show a spinner in place of the pause icon.
+- (Added 2026-12-19; wording made exact after REVIEW-005) **About screen:** a third destination, opened from an info icon in Home's toolbar beside Library (it never opens by itself), with a back arrow. Static, scrollable text in short sections, only what a new user needs:
+  - what Readout is: paste text, hear it read by an ElevenLabs voice, chunk by chunk;
+  - your key: stored encrypted on this phone, sent only to the Readout server and never saved or logged there; Home lists which permissions to grant;
+  - credits: generating a document is free and makes no audio; a chunk spends credits (at most one per character with `eleven_multilingual_v2`, often less on the user's plan) only the first time it is played; replaying a cached chunk is free; Play all asks first when it would spend credits;
+  - cache: the server keeps the text and its generated audio for up to 90 days and replays the audio for anyone who sends the same text; a chunk's cache key is its spoken text, the voice, the model, the voice settings and the text-preparation version; playback speed and the neighbouring text are not part of it;
+  - the A/B variant: each install is given "rules" (Readout's own rules rewrite numbers, maths, links and email addresses; ElevenLabs normalization off) or "api" (those are left to ElevenLabs normalization, on), half and half; both drop Markdown, skip code blocks and read code names, and the chip on each document shows which prepared it.
+  Two links open the public repository's Android and backend READMEs in the browser. No live values (they are already on Home and in the Library).
 
 ## Testing Decisions
 
@@ -195,6 +210,7 @@ The look is "Paper": a warm reading app. Light theme on a cream page with ink te
   - TTFA: measured from the Play tap to the first audio position advance, tagged hit or miss.
   - (Amended 2026-12-17, after FIX-016) a chunk's credit lifecycle as one sequence (generate, hit, re-post cached, hit, re-post not cached, generate again), since per-rule tests missed a bug in how the rules combine; the chunk data source's HTTP side (headers recorded, error messages, no retry of an HTTP error status, which would generate again); and the resume-point rule, moved out of the service into a pure function.
 - (Added 2026-12-18) The speed list's next-speed rule (wraps after 2×) and the rule that a sample is not a chunk (no first-audio reading, no chunk recording) get small JVM tests; the backend's shortlist test covers the eight voices and that every voice has a preview URL. The buttons, spinners and notification button are checked on a device.
+- (Added 2026-12-19) The About screen is static copy and navigation, so it gets no unit test: it is checked on a device (opens from Home, back returns, text readable in light, dark and large font, both links open), and its facts are checked against the backend by the reviewer agent.
 - **What does not get unit tests:** the ViewModel and composables (thin; checked in device runs), the Retrofit interface and DTOs (exercised through the repository tests), the playback service's wiring (checked on a device, where real Media3 runs), listen-through logging (Logcat only), theme and copy (checked in device runs and by the reviewer agent).
 - **Mutation checks:** every item that adds tested logic carries a mutation spec run with `mutate-android.py`; each mutation must be killed (or fail to compile, or hang). Items without tests (UI, playback wiring) are verified on a device instead.
 - **Device runs:** the screens and playback cycles each end with a device-run item (emulator plus the Pixel 7 Pro; the Poco X3 for playback), against the local backend with the fake ElevenLabs client, so no credits are spent. One real-API check in the polish cycle, with a credit budget agreed beforehand and the credits logged in `progress.md`.
@@ -215,10 +231,16 @@ The look is "Paper": a warm reading app. Light theme on a cream page with ink te
 - Credits: development and device runs use the backend's fake ElevenLabs client. Any real-API check needs a budget agreed with the author first; the key goes only into the app on the device or the backend's gitignored `.env`, never into chat.
 - The backend hand-off in `.claude/features/backend-core/progress.md` (REVIEW-004 entry) lists the contract details this app must honour: `install_id` on every post, `X-Readout-Credits` as the true charge, the error statuses, and restricted keys on `/v1/me`.
 - Brainstorming mockups for the visual direction are in the gitignored `.superpowers/` folder.
+- (Added 2026-12-19) The About screen links only to the Android and backend READMEs because the top-level README does not exist yet. When the **release** feature writes it, the About screen gains it as the first link (the Android and backend READMEs stay for details). The 90 days that the About screen and the warning under Home's text field promise is not enforced yet: the local store keeps everything, and the expiry is the storage lifecycle rule planned for the **hosting** feature, which must set it before any release build ships (found in REVIEW-005). If hosting chooses a different period, both texts change together.
 
 ## Update Log
 
 ### [2026-12-18] Listening controls, voice samples, female voices and progress feedback
 - **Why:** the maintainer's requests after the real-API check (TASK-025): credits went stale on the second phone after generating on the first; speed could only be changed on Home; 0.5× was missing; there was no way to hear a voice before choosing it; the voice list was all male; loading had little visible feedback; and a wrapped key error was misaligned.
 - **What changed:** added user stories 53–59 under "Listening controls and feedback"; appended five bullets to Implementation Decisions (key button, speed everywhere, voice samples, voices, progress); appended one bullet to Testing Decisions. The backend contract gains an optional `preview_url` per voice.
+- **Superseded items:** none.
+
+### [2026-12-19] About screen to get users started
+- **Why:** the maintainer wants new users and reviewers to understand the app (credits, the shared cache and its key, the A/B variants) without reading the whole README.
+- **What changed:** added user stories 60–64 under "Getting started"; appended an "About screen" bullet to Implementation Decisions; appended one bullet to Testing Decisions; appended one bullet to Further Notes (the root README link and the retention wording, for the release and hosting features). New cycle `about` (one task and its review). No backend change.
 - **Superseded items:** none.

@@ -23,6 +23,8 @@ Retrofit with kotlinx.serialization, OkHttp. No DI framework: one `AppContainer`
 - **Playback:** a mini player with speed, the media notification (with a speed button that shows
   the current speed), Bluetooth controls, pause when headphones disconnect, and resume points saved
   on pause, on each chunk change and every 5 seconds.
+- **About:** a short page, from the info icon on Home, on the key, credits, the shared cache and
+  its key, and the A/B variants, linking here for the details.
 - **Measurements:** time to first audio (from the tap to the first sound, fresh or cached) on Home
   and in Logcat (`TTFA`), and chunks heard through and replayed (`Experiment`).
 
@@ -95,7 +97,7 @@ to the end with the screen off under MIUI's default battery settings.
 ```
 app/src/main/java/dev/ehsanfahad/readout/
   ReadoutApp.kt            AppContainer: settings, API client, database, repository, player plumbing
-  MainActivity.kt          Two screens with Navigation Compose
+  MainActivity.kt          Three screens with Navigation Compose
   data/
     Api.kt                 Retrofit API and DTOs, the key interceptor (Readout's server only), error messages
     Repository.kt          Documents and chunks: create, record a chunk's result, resume point, re-post
@@ -113,9 +115,10 @@ app/src/main/java/dev/ehsanfahad/readout/
     FirstAudio.kt          The time-to-first-audio clock
     Measurements.kt        Logs time to first audio and listen-through
   ui/
-    ReadoutViewModel.kt    One view model for both screens
+    ReadoutViewModel.kt    One view model for Home and the Library
     HomeScreen.kt          Key, voice and sample, speed, text, Generate
     LibraryScreen.kt       Documents, chunks, consent sheet, mini player, error banner
+    AboutScreen.kt         A minute's reading for new users: key, credits, cache, the A/B variant
     Theme.kt               "Paper" (light) and "Warm night" (dark)
 ```
 

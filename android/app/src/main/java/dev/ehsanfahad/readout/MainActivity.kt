@@ -12,6 +12,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import dev.ehsanfahad.readout.playback.PlayerConnection
+import dev.ehsanfahad.readout.ui.AboutScreen
 import dev.ehsanfahad.readout.ui.HomeScreen
 import dev.ehsanfahad.readout.ui.LibraryScreen
 import dev.ehsanfahad.readout.ui.ReadoutTheme
@@ -20,6 +21,9 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 object Home
+
+@Serializable
+object About
 
 /** [expand] is the document to open expanded, such as the one Generate just created. */
 @Serializable
@@ -47,9 +51,11 @@ class MainActivity : ComponentActivity() {
                         HomeScreen(
                             model = model,
                             onOpenLibrary = { navController.navigate(Library()) },
+                            onOpenAbout = { navController.navigate(About) },
                             onOpenDocument = { id -> navController.navigate(Library(expand = id)) },
                         )
                     }
+                    composable<About> { AboutScreen(onBack = { navController.popBackStack() }) }
                     composable<Library> { entry ->
                         LibraryScreen(
                             model = model,
