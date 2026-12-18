@@ -97,6 +97,16 @@ The look is "Paper": a warm reading app. Light theme on a cream page with ink te
 51. As the developer, I want a mutation-check script for Kotlin tests like the Python one, so that every item's tests are proven to catch breakage.
 52. As the developer, I want CI to run unit tests, lint, formatting, and a debug build on every pull request touching the app, so that regressions are caught before merge.
 
+### Listening controls and feedback (added 2026-12-18)
+
+53. As a user, I want to refresh my remaining credits from Home, so that the number is current after audio was generated on this or another device.
+54. As a user, I want a key error that wraps onto two lines to stay aligned, so that it reads cleanly.
+55. As a listener, I want to change speed from the mini player and from the notification, so that I don't have to go back to Home while listening.
+56. As a listener, I want a 0.5× speed, so that I can follow difficult text slowly.
+57. As a user, I want to hear a short sample of a voice before choosing it, without spending credits, so that I pick a voice I like.
+58. As a user, I want female voices as well as male ones in the voice list, so that I can choose the voice I prefer.
+59. As a user, I want to see that something is happening while the app waits for the server or for audio, so that I don't tap again or think it froze.
+
 ## Implementation Decisions
 
 **Project and stack**
@@ -165,6 +175,11 @@ The look is "Paper": a warm reading app. Light theme on a cream page with ink te
 - Deleting the document that is currently playing stops playback first.
 - Process death while playing: the resume point saved at the last transition/pause/5 s tick is used on the next play.
 - Backend unreachable (debug without `adb reverse`, no network): a clear "Can't reach the Readout server" message, no crash.
+- (Added 2026-12-18) **Key button:** one button under the key field reads Save while the field differs from the stored key and Refresh otherwise; Refresh re-checks `/v1/me` and shows the existing "Checking key…" state. A key error that wraps keeps its second line under its first, beside the icon.
+- (Added 2026-12-18) **Speed everywhere:** speeds are 0.5×, 0.75×, 1×, 1.25×, 1.5×, 2×, one persisted setting. The mini player shows the current speed and opens the same list; the media notification has a speed button (a custom session command, offered only to Readout's own controllers, in line with the rule that other apps may play and pause but not change the queue) that moves to the next speed and wraps around. Speed stays purely in the player: nothing is sent to ElevenLabs and nothing is regenerated.
+- (Added 2026-12-18) **Voice samples:** the backend's voice list gains a public `preview_url` per voice, fixed in the shortlist next to the voice id (the hosted server holds no key, so it can't look them up). They were checked with the ElevenLabs CLI on 2026-12-18: each answers without a key, so samples cost nothing. The app treats the field as optional, so an older server still works. A play/pause button beside the Voice field plays the selected voice's sample through the normal player (the notification and mini player read "Voice sample: <name>"). A sample is not a chunk: it is not timed as first audio, records no chunk result, saves no resume point and is never re-posted on a 404; the key is never sent with it (the key goes only to the Readout server).
+- (Added 2026-12-18) **Voices:** eight premade narrators, a woman after each man: Brian, Bella, Eric, Sarah, Daniel, Alice, George, Lily (two American and two British of each). Brian stays first, so the default voice is unchanged.
+- (Added 2026-12-18) **Progress:** the Generate button shows a spinner while the document is posted; the Voice field shows a spinner while the voice list loads; while audio is loading (a fresh chunk takes a few seconds), the mini player's button and the playing chunk's row show a spinner in place of the pause icon.
 
 ## Testing Decisions
 
@@ -179,6 +194,7 @@ The look is "Paper": a warm reading app. Light theme on a cream page with ink te
   - queue building: play all from a resume point, and play one;
   - TTFA: measured from the Play tap to the first audio position advance, tagged hit or miss.
   - (Amended 2026-12-17, after FIX-016) a chunk's credit lifecycle as one sequence (generate, hit, re-post cached, hit, re-post not cached, generate again), since per-rule tests missed a bug in how the rules combine; the chunk data source's HTTP side (headers recorded, error messages, no retry of an HTTP error status, which would generate again); and the resume-point rule, moved out of the service into a pure function.
+- (Added 2026-12-18) The speed list's next-speed rule (wraps after 2×) and the rule that a sample is not a chunk (no first-audio reading, no chunk recording) get small JVM tests; the backend's shortlist test covers the eight voices and that every voice has a preview URL. The buttons, spinners and notification button are checked on a device.
 - **What does not get unit tests:** the ViewModel and composables (thin; checked in device runs), the Retrofit interface and DTOs (exercised through the repository tests), the playback service's wiring (checked on a device, where real Media3 runs), listen-through logging (Logcat only), theme and copy (checked in device runs and by the reviewer agent).
 - **Mutation checks:** every item that adds tested logic carries a mutation spec run with `mutate-android.py`; each mutation must be killed (or fail to compile, or hang). Items without tests (UI, playback wiring) are verified on a device instead.
 - **Device runs:** the screens and playback cycles each end with a device-run item (emulator plus the Pixel 7 Pro; the Poco X3 for playback), against the local backend with the fake ElevenLabs client, so no credits are spent. One real-API check in the polish cycle, with a credit budget agreed beforehand and the credits logged in `progress.md`.
@@ -199,3 +215,10 @@ The look is "Paper": a warm reading app. Light theme on a cream page with ink te
 - Credits: development and device runs use the backend's fake ElevenLabs client. Any real-API check needs a budget agreed with the author first; the key goes only into the app on the device or the backend's gitignored `.env`, never into chat.
 - The backend hand-off in `.claude/features/backend-core/progress.md` (REVIEW-004 entry) lists the contract details this app must honour: `install_id` on every post, `X-Readout-Credits` as the true charge, the error statuses, and restricted keys on `/v1/me`.
 - Brainstorming mockups for the visual direction are in the gitignored `.superpowers/` folder.
+
+## Update Log
+
+### [2026-12-18] Listening controls, voice samples, female voices and progress feedback
+- **Why:** the maintainer's requests after the real-API check (TASK-025): credits went stale on the second phone after generating on the first; speed could only be changed on Home; 0.5× was missing; there was no way to hear a voice before choosing it; the voice list was all male; loading had little visible feedback; and a wrapped key error was misaligned.
+- **What changed:** added user stories 53–59 under "Listening controls and feedback"; appended five bullets to Implementation Decisions (key button, speed everywhere, voice samples, voices, progress); appended one bullet to Testing Decisions. The backend contract gains an optional `preview_url` per voice.
+- **Superseded items:** none.

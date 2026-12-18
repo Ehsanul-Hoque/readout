@@ -1564,13 +1564,14 @@
             "Ran the ui-ux-pro-max pre-delivery checklist (native app) and its Jetpack Compose stack guidance over Home and the Library; computed theme contrast: every text pair passes in both themes (light at least 5.2:1, dark at least 6.7:1); dividers were 1.2:1.",
             "Fixed, smallest change each: outlineVariant strengthened (light #D8CCB8, dark #443A2F, about 1.5-1.7:1) so dividers show; live regions on Home's message, the key status line and the playback error banner; onClickLabel on the chunk row (show/hide spoken text); state description on the permissions expander; the text field flagged isError (and the count in error colour) over 10,000 characters; spacing made with spacers, not leading spaces (key status row, Play all with ButtonDefaults icon size and spacing); the variant chip reads 'A/B variant: <v>'.",
             "Added (found on device at font scale 2.0): the card's Play all / Show chunks row became a FlowRow, because 'Show chunks' wrapped and pushed its arrow out of view; at large text it now moves to its own line.",
-            "Device check on the emulator readout-test (not the maintainer's phones): Home and Library in light and dark, the empty state, the loading state, font scale 2.0 and back to 1.0, and the variant label in the accessibility tree. Not run: TalkBack itself (live regions and click labels checked in code). Emulator left in light mode at font scale 1.0 and shut down."
+            "Device check on the emulator readout-test (not the maintainer's phones): Home and Library in light and dark, the empty state, the loading state, font scale 2.0 and back to 1.0, and the variant label in the accessibility tree. Not run: TalkBack itself (live regions and click labels checked in code). Emulator left in light mode at font scale 1.0 and shut down.",
+            "Committed style(android): polish screens from the UI checklist."
         ],
-        "commit": null,
+        "commit": "13950e6",
         "verify": [
             "device"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-16"
     },
     {
@@ -1588,15 +1589,156 @@
             "No commit unless fixes are needed"
         ],
         "actual_steps": [
-            "Scope added from TASK-022 (maintainer, 2026-12-18): with real, longer audio, check Bluetooth headphone play/pause/next, that disconnecting headphones pauses, that the audio is heard, and a long screen-off run on the Poco X3 under MIUI."
+            "Scope added from TASK-022 (maintainer, 2026-12-18): with real, longer audio, check Bluetooth headphone play/pause/next, that disconnecting headphones pauses, that the audio is heard, and a long screen-off run on the Poco X3 under MIUI.",
+            "Agreed with the maintainer (2026-12-18): both phones, cap 3,000 credits, an original 1,190-character text about lighthouses (two chunks, about 75 s of speech). Backend restarted from an empty scratch folder with ELEVENLABS_FAKE=0 and ELEVENLABS_KEY= (no fallback key; /v1/me without a key 401); the maintainer entered the key in the app on both phones (never in chat): 65,591 credits.",
+            "Pixel 7 Pro (variant rules): chunk 1 generated: TTFA 3,410 ms (ElevenLabs first byte 2.0 s), 319 credits from X-Readout-Credits (estimate ~798, an upper bound); replay from cache: TTFA 977 ms, 0 credits; Play all asked consent for chunk 2 (~391), which cost 156; later cache replays 650-868 ms. Maintainer's hands-on: audio heard through Bluetooth earbuds, earbud play/pause worked, disconnecting paused (no next/previous buttons on those earbuds).",
+            "Poco X3 (variant api): same text, consent sheet, Play all with the screen asleep for the whole document (about 75 s): both chunks played to the end, service foreground, MIUI default settings, TTFA 2,781 ms (miss); 475 credits.",
+            "Total 950 credits (app records and /v1/me agree: 64,641 left). Maintainer noticed the notification shows a seekbar only for cached chunks: expected (a streamed miss has no length, so its duration is unknown); the mini player has no seekbar by design. No FIX items, no commit. Backend switched back to the fake client afterwards."
         ],
         "commit": null,
         "verify": [
             "device",
             "real-api"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-16"
+    },
+    {
+        "id": "TASK-029",
+        "category": "task",
+        "priority": 28,
+        "cycle": "polish",
+        "depends_on": "TASK-025",
+        "description": "One key button that reads Save while the field holds a new key and Refresh otherwise (re-checking /v1/me), and a wrapped key error that stays aligned.",
+        "steps": [
+            "Key section: a single button, Save when the input differs from the stored key, Refresh otherwise; Refresh re-checks the key with the existing Checking state",
+            "Key status row: the message wraps under its own first line beside the icon, not under the icon",
+            "Check on the Pixel: Save, Refresh after generating elsewhere, a long error wrapping",
+            "Commit the change with a scoped feat(android): refresh the key's credits from Home message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "device"
+        ],
+        "status": "todo",
+        "created": "2026-12-18"
+    },
+    {
+        "id": "TASK-030",
+        "category": "task",
+        "priority": 28,
+        "cycle": "polish",
+        "depends_on": "TASK-025",
+        "description": "Backend voice list: eight premade narrators interleaved (Brian, Bella, Eric, Sarah, Daniel, Alice, George, Lily), each with its public preview_url.",
+        "steps": [
+            "Test first: the shortlist test expects the eight voices in order, each with a description and an https preview_url",
+            "Add the four voices and every voice's preview URL to the shortlist; return preview_url from GET /v1/voices",
+            "Update the API contract in backend/README.md",
+            "Mutation spec in mutations/TASK-030.json run with mutate-python.py; every mutation killed",
+            "Commit the change with a scoped feat(backend): add female voices and voice previews message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "status": "todo",
+        "created": "2026-12-18"
+    },
+    {
+        "id": "TASK-031",
+        "category": "task",
+        "priority": 28,
+        "cycle": "polish",
+        "depends_on": "TASK-025",
+        "description": "Speed: add 0.5×, a tested next-speed rule, and a speed button in the mini player that opens the speed list.",
+        "steps": [
+            "Speeds 0.5, 0.75, 1, 1.25, 1.5, 2 in one place, with a pure next-speed function that wraps after 2× (test first, then mutation spec mutations/TASK-031.json)",
+            "Mini player: a button showing the current speed that opens the list and saves the choice",
+            "Check on the Pixel: changing speed while playing takes effect at once",
+            "Commit the change with a scoped feat(android): change speed from the mini player message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked",
+            "device"
+        ],
+        "status": "todo",
+        "created": "2026-12-18"
+    },
+    {
+        "id": "TASK-032",
+        "category": "task",
+        "priority": 28,
+        "cycle": "polish",
+        "depends_on": "TASK-031",
+        "description": "A speed button in the media notification (ic_speed) that moves to the next speed; the custom command is offered only to Readout's own controllers.",
+        "steps": [
+            "Session: a custom speed command and a notification button for it, available only to Readout's own controllers and the notification",
+            "The command saves the next speed (the same setting Home and the mini player use)",
+            "Check on the Pixel: the notification button cycles speeds and the mini player follows",
+            "Commit the change with a scoped feat(android): change speed from the notification message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "device"
+        ],
+        "status": "todo",
+        "created": "2026-12-18"
+    },
+    {
+        "id": "TASK-033",
+        "category": "task",
+        "priority": 28,
+        "cycle": "polish",
+        "depends_on": "TASK-030",
+        "description": "Voice samples: a play/pause button beside the Voice field plays the selected voice's preview through the player, as a non-chunk item.",
+        "steps": [
+            "VoiceDto gains an optional previewUrl",
+            "Tests first: a sample is not a chunk (its media id is no ChunkRef; ChunkSource records nothing for a non-chunk URL; loading it starts no first-audio clock)",
+            "Button beside the Voice field (ic_play_circle / ic_pause_circle), shown when the voice has a preview; plays through PlayerConnection as 'Voice sample: <name>'",
+            "Mutation spec in mutations/TASK-033.json; every mutation killed",
+            "Check on the Pixel: a sample plays and pauses, the notification shows it, no key goes with it, nothing is recorded",
+            "Commit the change with a scoped feat(android): play voice samples message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked",
+            "device"
+        ],
+        "status": "todo",
+        "created": "2026-12-18"
+    },
+    {
+        "id": "TASK-034",
+        "category": "task",
+        "priority": 28,
+        "cycle": "polish",
+        "depends_on": [
+            "TASK-031",
+            "TASK-033"
+        ],
+        "description": "Progress indicators: a spinner in Generate while posting, in the Voice field while voices load, and on the mini player button and the playing chunk row while audio loads.",
+        "steps": [
+            "PlayerConnection exposes whether the loaded item is buffering",
+            "Spinners: Generate button, Voice field, mini player button and the current chunk row",
+            "Check on the Pixel with a fresh chunk (a few seconds of loading) and a slow voice list",
+            "Commit the change with a scoped feat(android): show progress while loading message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "device"
+        ],
+        "status": "todo",
+        "created": "2026-12-18"
     },
     {
         "id": "TASK-026",
@@ -1627,7 +1769,13 @@
         "priority": 30,
         "cycle": "polish",
         "depends_on": [
-            "TASK-026"
+            "TASK-026",
+            "TASK-029",
+            "TASK-030",
+            "TASK-031",
+            "TASK-032",
+            "TASK-033",
+            "TASK-034"
         ],
         "description": "Review cycle polish with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
         "steps": [
