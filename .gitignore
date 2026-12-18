@@ -22,3 +22,21 @@ local.properties
 
 # Brainstorming mockups (visual companion)
 .superpowers/
+
+# ElevenLabs companion skills (npx skills add elevenlabs/skills): local tooling, not part of the project.
+.agents/
+skills-lock.json
+.claude/skills/agents
+.claude/skills/dubbing
+.claude/skills/migration
+.claude/skills/music
+.claude/skills/onboarding
+.claude/skills/realtime
+.claude/skills/setup-api-key
+.claude/skills/sound-effects
+.claude/skills/speech-engine
+.claude/skills/speech-to-text
+.claude/skills/text-to-speech
+.claude/skills/update-skills-from-changelog
+.claude/skills/voice-changer
+.claude/skills/voice-isolator
