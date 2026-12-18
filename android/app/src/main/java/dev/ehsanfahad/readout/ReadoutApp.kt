@@ -30,5 +30,6 @@ class AppContainer(
     val firstAudio = FirstAudio()
 
     /** Chunk downloads for the player; shared so the screens can show its errors. */
-    val chunks = ChunkSource({ settings.apiKey.value }, repository, scope, onServed = firstAudio::served)
+    val chunks =
+        ChunkSource(BuildConfig.BASE_URL, { settings.apiKey.value }, repository, scope, onServed = firstAudio::served)
 }

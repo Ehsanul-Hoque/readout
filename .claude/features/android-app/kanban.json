@@ -1323,14 +1323,15 @@
             "Commit the change with a scoped style(android): apply the playback review's formatting message"
         ],
         "actual_steps": [
-            "Checked the reviewer's three edits (ChunkSource.NoHttpRetry as a block body, PlaybackService audio-attributes chain one call per line, PlayerConnection.sync building NowPlaying on one line): formatting only, no behaviour change. Tests, lint and spotless pass; TASK-028 mutations still 12 of 12 killed."
+            "Checked the reviewer's three edits (ChunkSource.NoHttpRetry as a block body, PlaybackService audio-attributes chain one call per line, PlayerConnection.sync building NowPlaying on one line): formatting only, no behaviour change. Tests, lint and spotless pass; TASK-028 mutations still 12 of 12 killed.",
+            "Committed style(android): apply the playback review's formatting."
         ],
-        "commit": null,
+        "commit": "87a47f6",
         "verify": [
             "review"
         ],
         "found_in": "REVIEW-003",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-18"
     },
     {
@@ -1347,7 +1348,12 @@
             "Check on a device that the notification and media keys still work",
             "Commit the change with a scoped fix(android): keep the key and the queue to Readout itself message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "keyInterceptor(server, key) adds the key only to requests with the server's scheme, host and port (used by createApi and ChunkSource; ChunkSource takes the server URL). RED: ChunkSourceTest.theKeyGoesOnlyToTheReadoutServer failed with the key sent to another server; GREEN. The test covers another port and another host name for the same server.",
+            "PlaybackService session callback: controllers from other packages connect with the default player commands minus COMMAND_SET_MEDIA_ITEM and COMMAND_CHANGE_MEDIA_ITEMS (play, pause and skip still work); Readout's own controller gets everything. Manifest notes why the service is exported (lint ExportedService answered).",
+            "Mutation spec mutations/FIX-020.json: 4 of 4 killed (key to any server, host not compared, port not compared, key never sent); the scheme comparison has no mutation (it needs a TLS server to test). TASK-009, FIX-002 and TASK-028 specs re-anchored, all killed.",
+            "Device check on the Pixel 7 Pro: a never-fetched chunk generated with the key (fresh); notification Play and Pause and a media-key play still control playback. Not checked on a device: a third-party controller being refused (no such app at hand); relies on Media3's per-controller command check."
+        ],
         "commit": null,
         "verify": [
             "host-test",
@@ -1355,7 +1361,7 @@
             "device"
         ],
         "found_in": "REVIEW-003",
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-18"
     },
     {

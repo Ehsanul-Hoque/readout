@@ -31,6 +31,7 @@ import java.io.IOException
  */
 @OptIn(UnstableApi::class) // Media3 marks its data-source and load-policy hooks as unstable API
 class ChunkSource(
+    server: String,
     key: () -> String?,
     private val repository: Repository,
     private val scope: CoroutineScope,
@@ -49,7 +50,7 @@ class ChunkSource(
     private val client =
         OkHttpClient
             .Builder()
-            .addInterceptor(keyInterceptor(key))
+            .addInterceptor(keyInterceptor(server, key))
             // After the key interceptor, so it sees whether a key was sent.
             .addInterceptor { chain ->
                 record(chain.request().header(KEY_HEADER) != null) { chain.proceed(chain.request()) }

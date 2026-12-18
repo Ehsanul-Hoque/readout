@@ -55,7 +55,7 @@ class ChunkSourceTest {
                 .setTransactionExecutor { it.run() }
                 .build()
         val repository = Repository(createApi(server.url("/").toString()) { key }, db.library(), { "install-1" })
-        chunks = ChunkSource({ key }, repository, CoroutineScope(Dispatchers.Unconfined))
+        chunks = ChunkSource(server.url("/").toString(), { key }, repository, CoroutineScope(Dispatchers.Unconfined))
     }
 
     @After
@@ -120,6 +120,27 @@ class ChunkSourceTest {
         assertEquals(listOf(ChunkStatus.FRESH to 253, ChunkStatus.CACHED to 0), stored.map { it.status to it.credits })
         assertEquals("sk_test_key_0123456789", server.takeRequest(5, TimeUnit.SECONDS)!!.headers[KEY_HEADER])
         assertNull(chunks.error.value)
+    }
+
+    @Test
+    fun theKeyGoesOnlyToTheReadoutServer() {
+        // A queued URL elsewhere (another app could queue one through the media session) gets no key:
+        // another port on the same host, and the same port under another host name.
+        fun openUrl(url: String) {
+            val source = chunks.dataSourceFactory().createDataSource()
+            source.open(DataSpec(Uri.parse(url)))
+            source.close()
+        }
+        MockWebServer().use { other ->
+            other.start()
+            other.enqueue(MockResponse.Builder().body("mp3").build())
+            openUrl(other.url("/x.mp3").toString())
+            assertNull(other.takeRequest(5, TimeUnit.SECONDS)!!.headers[KEY_HEADER])
+        }
+        assertEquals("localhost", server.url("/").host)
+        answer(200)
+        openUrl("http://127.0.0.1:${server.port}/x.mp3")
+        assertNull(server.takeRequest(5, TimeUnit.SECONDS)!!.headers[KEY_HEADER])
     }
 
     @Test

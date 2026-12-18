@@ -133,7 +133,12 @@ class PlaybackService : MediaSessionService() {
                 Intent(this, MainActivity::class.java),
                 PendingIntent.FLAG_IMMUTABLE,
             )
-        session = MediaSession.Builder(this, player).setSessionActivity(openApp).build()
+        session =
+            MediaSession
+                .Builder(this, player)
+                .setSessionActivity(openApp)
+                .setCallback(onlyReadoutQueues)
+                .build()
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
@@ -147,6 +152,31 @@ class PlaybackService : MediaSessionService() {
         session = null
         super.onDestroy()
     }
+
+    /**
+     * The service is exported so the system UI, Bluetooth and other media controllers can reach it. They may play,
+     * pause and skip, but only Readout itself may choose what plays: a queued item from another app could point the
+     * key at its own server, or spend credits on chunks the user never chose.
+     */
+    private val onlyReadoutQueues =
+        object : MediaSession.Callback {
+            override fun onConnect(
+                session: MediaSession,
+                controller: MediaSession.ControllerInfo,
+            ): MediaSession.ConnectionResult {
+                if (controller.packageName == packageName) return super.onConnect(session, controller)
+                val commands =
+                    MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS
+                        .buildUpon()
+                        .remove(Player.COMMAND_SET_MEDIA_ITEM)
+                        .remove(Player.COMMAND_CHANGE_MEDIA_ITEMS)
+                        .build()
+                return MediaSession.ConnectionResult
+                    .AcceptedResultBuilder(session)
+                    .setAvailablePlayerCommands(commands)
+                    .build()
+            }
+        }
 
     private companion object {
         const val RESUME_TICK_MS = 5_000L
