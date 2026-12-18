@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The author's glyph (book turning into a sound wave), inset so it sits inside the adaptive icon's safe zone.
+     Also the monochrome layer: it is a single flat colour, so its shape alone reads as a themed icon. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/ic_launcher_glyph"
+    android:inset="26%" />

@@ -1533,12 +1533,17 @@
             "Check on a device's home screen in light and dark",
             "Commit the change with a scoped feat(android): add app icon message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Created branch android-app/polish from main; gave the maintainer the icon prompt (flat single-colour amber #A34A07 book turning into a sound wave, transparent background, no text); the maintainer generated it and added a 2560 px PNG.",
+            "Converted it to drawable-nodpi/ic_launcher_glyph.webp (512 px, lossless, 8.5 KB; the PNG removed). The glyph filled the canvas, so drawable/ic_launcher_foreground.xml insets it 26% per side into the safe zone instead of editing pixels. mipmap-anydpi-v26/ic_launcher(_round).xml: background @color/paper, that foreground, and the same foreground as the monochrome layer (a single flat colour, so it themes cleanly). Manifest icon and roundIcon set.",
+            "Amended: lint suggests dropping -v26 from mipmap-anydpi-v26 (minSdk 26), but with mipmap-anydpi resource linking fails ('mipmap/ic_launcher not found', AGP re-qualifies adaptive icons to -v26), so the folder keeps -v26 and the ObsoleteSdkInt warning stays.",
+            "Device check by the maintainer on the Pixel 7 Pro (Claude stopped scripting the launcher because it shows personal content): normal (light and dark look the same), themed light and themed dark; screenshots cropped to the icon only: centred, good size, themed icons tint correctly."
+        ],
         "commit": null,
         "verify": [
             "device"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-16"
     },
     {
