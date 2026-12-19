@@ -1,0 +1,399 @@
+[
+    {
+        "id": "TASK-001",
+        "category": "task",
+        "priority": 1,
+        "cycle": "storage",
+        "depends_on": null,
+        "description": "Add R2Store, an AudioStore over R2's S3 API, passing the same behaviour tests as DiskStore against a local S3 stand-in.",
+        "steps": [
+            "Create branch hosting/storage from main; commit the hosting idea.md and prd.md (and this kanban) first as the planning commit",
+            "Add boto3 as a dependency and moto (server mode) as a dev dependency with uv",
+            "Make the existing store tests run against both DiskStore and an R2Store on moto: spec round trip, missing spec, audio size and missing audio, ranged reads, a completed write, a failed stream stores nothing, key checking",
+            "Implement R2Store (specs/<key>.json, audio/<key>.mp3): boto3 calls in a worker thread; audio collected in memory and put only when the stream completes; HEAD for size; Range for reads",
+            "Write mutations/TASK-001.json and run mutate-python.py; every mutation killed",
+            "Commit the change with a scoped feat(backend): add an R2 audio store message"
+        ],
+        "actual_steps": [
+            "Added boto3 (dependency) and moto[s3] (dev) with uv.",
+            "Store tests now run against both stores: the store fixture is parametrized over DiskStore and R2Store on moto's in-memory S3 (mock_aws), so every behaviour test runs twice; the aborted-write check lists files or bucket objects; key checks now also cover read_audio and write_audio; an empty span reads as nothing (added).",
+            "Amended: moto's in-process mock_aws instead of its server mode (works across the worker threads, no port); R2Store takes a boto3 client and bucket name, so TASK-003 builds the client from settings.",
+            "RED: R2Store stub failed 9 R2 cases on assertions; 'unknown key has no spec and no audio' passed against the stub and is broken by two mutations. GREEN: R2Store with put/get/head/ranged get in worker threads, audio joined in memory and put once the stream completes, missing objects read as None.",
+            "mutations/TASK-001.json: 13 of 13 killed. Backend: ruff clean, 275 tests pass."
+        ],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "status": "to-be-tested",
+        "created": "2026-12-19"
+    },
+    {
+        "id": "TASK-002",
+        "category": "task",
+        "priority": 2,
+        "cycle": "storage",
+        "depends_on": "TASK-001",
+        "description": "Keep a chunk's audio at least as fresh as its spec in R2Store: writing a spec whose audio exists refreshes the audio's age, so audio never expires before its spec.",
+        "steps": [
+            "Check Cloudflare's R2 S3-compatibility docs for CopyObject onto the same key (and the metadata directive it needs); fall back to re-uploading the audio if it isn't supported",
+            "Test: writing a spec whose audio exists leaves the audio's last-modified time no older than the spec's; writing a spec with no audio creates no audio object",
+            "Implement the refresh in R2Store.put_spec",
+            "Write mutations/TASK-002.json and run mutate-python.py; every mutation killed",
+            "Commit the change with a scoped feat(backend): refresh audio age when its spec is written message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "status": "todo",
+        "created": "2026-12-19"
+    },
+    {
+        "id": "TASK-003",
+        "category": "task",
+        "priority": 3,
+        "cycle": "storage",
+        "depends_on": "TASK-001",
+        "description": "Choose the store from configuration: STORE=disk|r2 with the R2 settings, failing fast when STORE=r2 is missing any of them.",
+        "steps": [
+            "Tests: STORE defaults to disk; STORE=r2 without its settings fails at startup with a clear message naming what is missing; with them the app uses R2Store",
+            "Add STORE and R2_ACCOUNT_ID (or endpoint), R2_BUCKET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY (SecretStr) to Settings; the app factory picks the store",
+            "Document the settings in backend/README.md and .env.example (no real values)",
+            "Write mutations/TASK-003.json and run mutate-python.py; every mutation killed",
+            "Commit the change with a scoped feat(backend): choose the store from settings message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "status": "todo",
+        "created": "2026-12-19"
+    },
+    {
+        "id": "REVIEW-001",
+        "category": "review",
+        "priority": 4,
+        "cycle": "storage",
+        "depends_on": [
+            "TASK-002",
+            "TASK-003"
+        ],
+        "description": "Review cycle storage with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
+        "steps": [
+            "Run the full backend checks from backend/: uv run ruff check, uv run ruff format --check, uv run pytest",
+            "Maintainer pushes branch hosting/storage and opens a draft PR with a real description, so CI runs before the review",
+            "Dispatch the readout-code-reviewer subagent with the folder .claude/features/hosting/, base ref = the commit before this cycle's first commit, and tell it to write review-report-storage.md; it must not read backend/.env, call the real API, or touch any cloud account",
+            "Verify every reviewer claim before reporting it; present open findings with a recommendation each and let the maintainer decide",
+            "Add one FIX item (found_in this review id) per accepted finding, each with its own commit; a BLOCKED verdict means the cycle is not done until they are",
+            "Bring review-report-storage.md to its final state: fix status per finding with SHAs, and a Resolution section",
+            "Run validate_kanban.py with --repo . to prove every commit SHA in this cycle exists",
+            "Close with the kanban commit; maintainer runs gh pr ready, then gh pr merge --merge --delete-branch, and checks every recorded SHA is reachable from main",
+            "No commit from this item beyond the review-close docs commit: suggest a scoped docs(hosting): ... message for the maintainer"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "review"
+        ],
+        "status": "todo",
+        "created": "2026-12-19"
+    },
+    {
+        "id": "TASK-004",
+        "category": "task",
+        "priority": 5,
+        "cycle": "deploy",
+        "depends_on": "REVIEW-001",
+        "description": "Move the health endpoint from /healthz to /health, because Cloud Run reserves some paths ending in z.",
+        "steps": [
+            "Create branch hosting/deploy from main",
+            "Test: GET /health answers; /healthz is gone",
+            "Rename the route; update tests, backend/README.md and any other live reference",
+            "Commit the change with a scoped fix(backend): serve health on /health for Cloud Run message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test"
+        ],
+        "status": "todo",
+        "created": "2026-12-19"
+    },
+    {
+        "id": "TASK-005",
+        "category": "task",
+        "priority": 6,
+        "cycle": "deploy",
+        "depends_on": "TASK-004",
+        "description": "Rate-limit POST /v1/documents by the caller's real IP behind Cloud Run: the address Cloud Run appends to X-Forwarded-For, never a forgeable first entry; the socket address when there is no header.",
+        "steps": [
+            "Tests: two callers with different appended addresses land in different buckets; a forged first entry doesn't change a caller's bucket; no header uses the socket address",
+            "Implement a small client-IP helper used by the documents limit",
+            "Write mutations/TASK-005.json and run mutate-python.py; every mutation killed",
+            "Note in progress.md that the rule is confirmed on the first deploy (TASK-008)",
+            "Commit the change with a scoped feat(backend): limit documents by the caller's forwarded IP message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "status": "todo",
+        "created": "2026-12-19"
+    },
+    {
+        "id": "TASK-006",
+        "category": "task",
+        "priority": 7,
+        "cycle": "deploy",
+        "depends_on": "TASK-005",
+        "description": "Add a Dockerfile and .dockerignore for the backend: Python 3.12 slim with uv, locked dependencies without dev tools, a non-root user, uvicorn on $PORT, no .env or keys inside.",
+        "steps": [
+            "Write backend/Dockerfile and backend/.dockerignore (excluding .env, caches, tests, the local audio cache)",
+            "Build the image locally and run it with ELEVENLABS_FAKE=1 and STORE=disk; check /health, /v1/voices and a fake chunk with curl",
+            "Check the image holds no .env and runs as a non-root user",
+            "Commit the change with a scoped build(backend): add a Docker image message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test"
+        ],
+        "status": "todo",
+        "created": "2026-12-19"
+    },
+    {
+        "id": "TASK-007",
+        "category": "task",
+        "priority": 8,
+        "cycle": "deploy",
+        "depends_on": "TASK-006",
+        "description": "Guide the maintainer through the Google Cloud and R2 setup before the first deploy, and write it up as the first part of docs/deploy.md.",
+        "steps": [
+            "Maintainer runs, guided: project and billing, a $5 monthly budget alert, enabling Cloud Run, Artifact Registry, Secret Manager and IAM Credentials APIs, an Artifact Registry Docker repository in europe-west1",
+            "Maintainer runs, guided: the R2 bucket readout-audio and an R2 API token limited to it; the token's id and secret stored in Secret Manager; a runtime service account with only secret access",
+            "Write docs/deploy.md part one: each step's command or console path, what it does, why, and how to check it, with placeholders for private identifiers",
+            "Commit the change with a scoped docs(deploy): add the setup steps message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "docs-only"
+        ],
+        "status": "todo",
+        "created": "2026-12-19"
+    },
+    {
+        "id": "TASK-008",
+        "category": "task",
+        "priority": 9,
+        "cycle": "deploy",
+        "depends_on": "TASK-007",
+        "description": "Guide the first manual build and deploy of the readout service, confirm the client-IP rule from the real X-Forwarded-For header, and measure cold and warm start.",
+        "steps": [
+            "Maintainer builds and pushes the image to Artifact Registry and deploys readout: europe-west1, min 0, max 1 instance, 1 vCPU and 512 MiB to start, unauthenticated, the runtime account, STORE=r2 with the R2 secrets mounted, ELEVENLABS_FAKE=0, no ELEVENLABS_KEY",
+            "Check: /health answers; /v1/voices answers; /v1/me without a key answers 401 (no fallback key); logs carry no key",
+            "Log X-Forwarded-For once (no key, then remove the log) to confirm which entry Cloud Run appends; adjust TASK-005's rule in a FIX item if it differs",
+            "Measure the first request after idle (cold) and a warm one; record them in progress.md",
+            "Add the build and deploy section to docs/deploy.md",
+            "Commit the change with a scoped docs(deploy): add the first manual deploy message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "deployed"
+        ],
+        "status": "todo",
+        "created": "2026-12-19"
+    },
+    {
+        "id": "TASK-009",
+        "category": "task",
+        "priority": 10,
+        "cycle": "deploy",
+        "depends_on": "TASK-008",
+        "description": "Point the Android release build at the Cloud Run URL and check a build against the hosted server with free calls only.",
+        "steps": [
+            "Set readout.releaseBaseUrl in android/gradle.properties to the service URL",
+            "Device check: a build pointed at the hosted URL loads the voice list and checks a key (both free); no document generated",
+            "Commit the change with a scoped build(android): point release builds at the hosted server message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "device",
+            "deployed"
+        ],
+        "status": "todo",
+        "created": "2026-12-19"
+    },
+    {
+        "id": "REVIEW-002",
+        "category": "review",
+        "priority": 11,
+        "cycle": "deploy",
+        "depends_on": [
+            "TASK-009"
+        ],
+        "description": "Review cycle deploy with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
+        "steps": [
+            "Run the full backend checks from backend/: uv run ruff check, uv run ruff format --check, uv run pytest",
+            "Maintainer pushes branch hosting/deploy and opens a draft PR with a real description, so CI runs before the review",
+            "Dispatch the readout-code-reviewer subagent with the folder .claude/features/hosting/, base ref = the commit before this cycle's first commit, and tell it to write review-report-deploy.md; it must not read backend/.env, call the real API, or touch any cloud account (it reviews the Dockerfile and docs/deploy.md too, for secrets and private identifiers)",
+            "Verify every reviewer claim before reporting it; present open findings with a recommendation each and let the maintainer decide",
+            "Add one FIX item (found_in this review id) per accepted finding, each with its own commit; a BLOCKED verdict means the cycle is not done until they are",
+            "Bring review-report-deploy.md to its final state: fix status per finding with SHAs, and a Resolution section",
+            "Run validate_kanban.py with --repo . to prove every commit SHA in this cycle exists",
+            "Close with the kanban commit; maintainer runs gh pr ready, then gh pr merge --merge --delete-branch, and checks every recorded SHA is reachable from main",
+            "No commit from this item beyond the review-close docs commit: suggest a scoped docs(hosting): ... message for the maintainer"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "review"
+        ],
+        "status": "todo",
+        "created": "2026-12-19"
+    },
+    {
+        "id": "TASK-010",
+        "category": "task",
+        "priority": 12,
+        "cycle": "ci",
+        "depends_on": "REVIEW-002",
+        "description": "Guide the maintainer through Workload Identity Federation for GitHub Actions: a pool and provider trusting only this repository's main branch, and a deployer service account with only the roles it needs.",
+        "steps": [
+            "Create branch hosting/ci from main",
+            "Maintainer runs, guided: the workload identity pool and GitHub provider (attribute condition on this repository and refs/heads/main), the deployer service account with Artifact Registry writer, Cloud Run developer and act-as on the runtime account, and the binding from the provider",
+            "Add the section to docs/deploy.md, with placeholders for private identifiers",
+            "Commit the change with a scoped docs(deploy): add keyless CI auth message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "docs-only"
+        ],
+        "status": "todo",
+        "created": "2026-12-19"
+    },
+    {
+        "id": "TASK-011",
+        "category": "task",
+        "priority": 13,
+        "cycle": "ci",
+        "depends_on": "TASK-010",
+        "description": "Add deploy.yml: on push to main touching backend/, after the backend checks pass, build the image, push it tagged with the commit SHA, and deploy it with Workload Identity Federation.",
+        "steps": [
+            "Write .github/workflows/deploy.yml: the backend checks, then build, push and gcloud run deploy; permissions id-token: write and contents: read; pinned action versions checked against their real tags",
+            "Maintainer adds the non-secret identifiers as repository variables",
+            "Prove it with a real run after merge to main: the new revision serves /health",
+            "Commit the change with a scoped ci(backend): deploy to Cloud Run on main message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "deployed"
+        ],
+        "status": "todo",
+        "created": "2026-12-19"
+    },
+    {
+        "id": "TASK-012",
+        "category": "task",
+        "priority": 14,
+        "cycle": "ci",
+        "depends_on": "TASK-011",
+        "description": "Guide the maintainer to add the R2 lifecycle rule that deletes every object 90 days after it was last written.",
+        "steps": [
+            "Maintainer adds the rule on the whole bucket (specs/ and audio/), guided; check it with the R2 rule listing",
+            "Add the section to docs/deploy.md, including that objects are usually removed within a day of expiry",
+            "Commit the change with a scoped docs(deploy): add the 90-day lifecycle rule message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "docs-only"
+        ],
+        "status": "todo",
+        "created": "2026-12-19"
+    },
+    {
+        "id": "TASK-013",
+        "category": "task",
+        "priority": 15,
+        "cycle": "ci",
+        "depends_on": "TASK-012",
+        "description": "Reword retention everywhere the app and READMEs promise it: text and audio stay until 90 days after anyone last generates the same text.",
+        "steps": [
+            "Update the About screen's Cache section and the warning under Home's text field together",
+            "Update the backend README's privacy note and the Android README to match",
+            "Device check: both texts read correctly in light and dark",
+            "Commit the change with a scoped fix(android): describe retention exactly message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "device"
+        ],
+        "status": "todo",
+        "created": "2026-12-19"
+    },
+    {
+        "id": "TASK-014",
+        "category": "task",
+        "priority": 16,
+        "cycle": "ci",
+        "depends_on": "TASK-013",
+        "description": "Run one real-API check from a phone against the hosted server with the maintainer's key and an agreed credit budget.",
+        "steps": [
+            "Agree the credit budget with the maintainer first",
+            "On the phone: generate a short document, play a fresh chunk, replay it from the cache, and play after the service has idled; record time to first audio (fresh, cached, after idle) and the credits charged",
+            "Check the Cloud Run logs hold no key and the R2 bucket holds the chunk's spec and audio",
+            "Record the results in progress.md; no commit beyond the records"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "real-api",
+            "deployed",
+            "device"
+        ],
+        "status": "todo",
+        "created": "2026-12-19"
+    },
+    {
+        "id": "REVIEW-003",
+        "category": "review",
+        "priority": 17,
+        "cycle": "ci",
+        "depends_on": [
+            "TASK-014"
+        ],
+        "description": "Review cycle ci with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
+        "steps": [
+            "Run the full backend checks from backend/: uv run ruff check, uv run ruff format --check, uv run pytest",
+            "Maintainer pushes branch hosting/ci and opens a draft PR with a real description, so CI runs before the review",
+            "Dispatch the readout-code-reviewer subagent with the folder .claude/features/hosting/, base ref = the commit before this cycle's first commit, and tell it to write review-report-ci.md; it must not read backend/.env, call the real API, or touch any cloud account (it reviews deploy.yml's permissions and triggers too)",
+            "Verify every reviewer claim before reporting it; present open findings with a recommendation each and let the maintainer decide",
+            "Add one FIX item (found_in this review id) per accepted finding, each with its own commit; a BLOCKED verdict means the cycle is not done until they are",
+            "Bring review-report-ci.md to its final state: fix status per finding with SHAs, and a Resolution section",
+            "Run validate_kanban.py with --repo . to prove every commit SHA in this cycle exists",
+            "Close with the kanban commit; maintainer runs gh pr ready, then gh pr merge --merge --delete-branch, and checks every recorded SHA is reachable from main",
+            "No commit from this item beyond the review-close docs commit: suggest a scoped docs(hosting): ... message for the maintainer"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "review"
+        ],
+        "status": "todo",
+        "created": "2026-12-19"
+    }
+]
