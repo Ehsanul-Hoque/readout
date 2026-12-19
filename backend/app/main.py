@@ -12,6 +12,7 @@ from contextlib import asynccontextmanager
 from typing import Annotated
 
 import boto3
+from botocore.config import Config
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 
@@ -87,6 +88,12 @@ def _open_store(settings: Settings) -> AudioStore:
         aws_access_key_id=settings.r2_access_key_id,
         aws_secret_access_key=settings.r2_secret_access_key.get_secret_value(),
         region_name="auto",  # R2 has no regions; this is the value Cloudflare documents
+        # Fail fast rather than boto's default 60 s, retrying transient errors a little.
+        config=Config(
+            connect_timeout=5,
+            read_timeout=15,
+            retries={"mode": "standard", "total_max_attempts": 3},
+        ),
     )
     return R2Store(client, settings.r2_bucket)
 

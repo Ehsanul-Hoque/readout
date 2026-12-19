@@ -20,14 +20,14 @@
     {
       "name": "service not closed on shutdown",
       "file": "backend/app/main.py",
-      "line": 119,
+      "line": 126,
       "old": "await chunks.aclose()  # before the client: running generations still need it",
       "new": "pass"
     },
     {
       "name": "client closed before the service",
       "file": "backend/app/main.py",
-      "line": 119,
+      "line": 126,
       "old": "await chunks.aclose()  # before the client: running generations still need it\n        await eleven.aclose()",
       "new": "await eleven.aclose()\n        await chunks.aclose()"
     }

@@ -125,7 +125,7 @@
     {
       "name": "416 without content-range",
       "file": "backend/app/main.py",
-      "line": 167,
+      "line": 174,
       "old": "headers={\"Content-Range\": f\"bytes */{error.size}\"}",
       "new": "headers={}"
     }

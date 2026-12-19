@@ -42,28 +42,28 @@
     {
       "name": "disk store always used",
       "file": "backend/app/main.py",
-      "line": 81,
+      "line": 82,
       "old": "if settings.store == \"disk\":",
       "new": "if True:"
     },
     {
       "name": "endpoint without the account",
       "file": "backend/app/main.py",
-      "line": 86,
+      "line": 87,
       "old": "{settings.r2_account_id}.r2.cloudflarestorage.com",
       "new": "r2.cloudflarestorage.com"
     },
     {
       "name": "secret replaced by the access key id",
       "file": "backend/app/main.py",
-      "line": 88,
+      "line": 89,
       "old": "aws_secret_access_key=settings.r2_secret_access_key.get_secret_value(),",
       "new": "aws_secret_access_key=settings.r2_access_key_id,"
     },
     {
       "name": "bucket ignored",
       "file": "backend/app/main.py",
-      "line": 91,
+      "line": 98,
       "old": "R2Store(client, settings.r2_bucket)",
       "new": "R2Store(client, \"readout\")"
     }

@@ -99,3 +99,21 @@ def test_r2_settings_give_the_app_an_r2_store_on_the_accounts_endpoint(tmp_path:
     # botocore has no public getter for a client's credentials.
     credentials = store.client._request_signer._credentials
     assert (credentials.access_key, credentials.secret_key) == ("test-access-key-id", "test-secret")
+
+
+def test_the_r2_client_gives_up_quickly(tmp_path: Path) -> None:
+    # A stalled R2 call should fail fast with an error, not hold a play (and a worker thread)
+    # for boto's default 60 s.
+    settings = Settings(
+        store_dir=tmp_path,
+        store="r2",
+        r2_account_id="0123456789abcdef0123456789abcdef",
+        r2_bucket="readout-audio",
+        r2_access_key_id="test-access-key-id",
+        r2_secret_access_key="test-secret",
+    )
+
+    config = create_app(settings).state.store.client.meta.config
+
+    assert (config.connect_timeout, config.read_timeout) == (5, 15)
+    assert config.retries == {"mode": "standard", "total_max_attempts": 3}

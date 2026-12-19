@@ -1,0 +1,28 @@
+{
+  "tests": [
+    "tests/test_api_basics.py"
+  ],
+  "mutations": [
+    {
+      "name": "boto's default connect timeout",
+      "file": "backend/app/main.py",
+      "line": 93,
+      "old": "connect_timeout=5,",
+      "new": "connect_timeout=60,"
+    },
+    {
+      "name": "boto's default read timeout",
+      "file": "backend/app/main.py",
+      "line": 94,
+      "old": "read_timeout=15,",
+      "new": "read_timeout=60,"
+    },
+    {
+      "name": "legacy retries",
+      "file": "backend/app/main.py",
+      "line": 95,
+      "old": "\"mode\": \"standard\"",
+      "new": "\"mode\": \"legacy\""
+    }
+  ]
+}
