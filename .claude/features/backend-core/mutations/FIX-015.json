@@ -8,13 +8,13 @@
       "edits": [
         {
           "file": "backend/app/main.py",
-          "line": 93,
+          "line": 108,
           "old": "request: Request, _key: Annotated[str, Depends(required_key)]",
           "new": "request: Request"
         },
         {
           "file": "backend/app/main.py",
-          "line": 121,
+          "line": 136,
           "old": "@api.post(\"/v1/documents\", dependencies=[Depends(documents_budget)])",
           "new": "@api.post(\"/v1/documents\", dependencies=[Depends(documents_budget), Depends(required_key)])"
         }

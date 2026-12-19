@@ -11,6 +11,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Annotated
 
+import boto3
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 
@@ -36,7 +37,7 @@ from app.eleven import (
 from app.experiments import assign_variant
 from app.keys import caller_key, required_key
 from app.limits import SlidingWindow
-from app.store import AudioStore, DiskStore
+from app.store import AudioStore, DiskStore, R2Store
 from app.textprep import DocumentError, DocumentTooLong
 from app.voices import VOICES, Voice
 
@@ -76,6 +77,20 @@ def _log_to_stderr() -> None:
         readout.setLevel(logging.INFO)
 
 
+def _open_store(settings: Settings) -> AudioStore:
+    if settings.store == "disk":
+        return DiskStore(settings.store_dir)
+    # The settings check guarantees every R2 setting is present here.
+    client = boto3.client(
+        "s3",
+        endpoint_url=f"https://{settings.r2_account_id}.r2.cloudflarestorage.com",
+        aws_access_key_id=settings.r2_access_key_id,
+        aws_secret_access_key=settings.r2_secret_access_key.get_secret_value(),
+        region_name="auto",  # R2 has no regions; this is the value Cloudflare documents
+    )
+    return R2Store(client, settings.r2_bucket)
+
+
 def create_app(
     settings: Settings | None = None,
     store: AudioStore | None = None,
@@ -83,7 +98,7 @@ def create_app(
 ) -> FastAPI:
     _log_to_stderr()
     settings = settings or Settings()
-    store = store or DiskStore(settings.store_dir)
+    store = store or _open_store(settings)
     eleven = eleven or (FakeElevenLabs() if settings.elevenlabs_fake else HttpElevenLabs())
 
     chunks = ChunkService(store, eleven, SlidingWindow(settings.misses_per_minute))

@@ -6,7 +6,7 @@ import pytest
 from app.config import Settings
 from app.eleven import FakeElevenLabs, HttpElevenLabs
 from app.main import create_app
-from app.store import DiskStore
+from app.store import DiskStore, R2Store
 
 # A woman after each man, Brian first so the default voice stays the same.
 SHORTLIST = [
@@ -76,3 +76,26 @@ async def test_shutdown_closes_the_elevenlabs_client(tmp_path: Path) -> None:
         assert not fake.closed
 
     assert fake.closed
+
+
+def test_r2_settings_give_the_app_an_r2_store_on_the_accounts_endpoint(tmp_path: Path) -> None:
+    api = create_app(
+        Settings(
+            store_dir=tmp_path,
+            store="r2",
+            r2_account_id="0123456789abcdef0123456789abcdef",
+            r2_bucket="readout-audio",
+            r2_access_key_id="test-access-key-id",
+            r2_secret_access_key="test-secret",
+        )
+    )
+
+    store = api.state.store
+    assert isinstance(store, R2Store)
+    assert store.bucket == "readout-audio"
+    assert store.client.meta.endpoint_url == (
+        "https://0123456789abcdef0123456789abcdef.r2.cloudflarestorage.com"
+    )
+    # botocore has no public getter for a client's credentials.
+    credentials = store.client._request_signer._credentials
+    assert (credentials.access_key, credentials.secret_key) == ("test-access-key-id", "test-secret")

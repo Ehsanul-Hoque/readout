@@ -48,14 +48,14 @@
     {
       "name": "config ignores the install id",
       "file": "backend/app/main.py",
-      "line": 163,
+      "line": 178,
       "old": "return {\"text_prep_variant\": assign_variant(install_id)}",
       "new": "return {\"text_prep_variant\": \"rules\"}"
     },
     {
       "name": "config works without an install id",
       "file": "backend/app/main.py",
-      "line": 160,
+      "line": 175,
       "old": "install_id: Annotated[str, Query(min_length=1, max_length=128)],",
       "new": "install_id: Annotated[str, Query(min_length=1, max_length=128)] = \"anonymous\","
     }
