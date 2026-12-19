@@ -273,3 +273,21 @@ async def test_reading_audio_that_is_not_there_raises(store: AudioStore) -> None
     # between (an expiry), empty bytes would break that promise silently, so the read must fail.
     with pytest.raises(FileNotFoundError):
         await store.read_audio(SPEC.key)
+
+
+async def test_a_failed_audio_refresh_writes_no_spec(
+    s3: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The refresh runs before the spec is written: if it fails, no spec newer than its audio
+    # can exist, so the audio can never expire while the spec still says "generate me".
+    store = R2Store(s3, BUCKET)
+    await store.write_audio(SPEC.key, pieces(AUDIO))
+
+    def refused(**_: object) -> None:
+        raise ClientError({"Error": {"Code": "InternalError"}}, "CopyObject")
+
+    monkeypatch.setattr(s3, "copy_object", refused)
+    with pytest.raises(ClientError):
+        await store.put_spec(SPEC)
+
+    assert await store.get_spec(SPEC.key) is None

@@ -180,17 +180,18 @@ class R2Store:
         self.bucket = bucket
 
     async def put_spec(self, spec: ChunkSpec) -> None:
-        """Write the spec, and refresh its audio's age if the audio exists.
+        """Refresh the chunk's audio age if the audio exists, then write the spec.
 
         R2's lifecycle rule expires each object by its last write. A spec is rewritten whenever
         anyone generates the same text, so without the refresh its audio could expire first and
         the next play would generate, and charge for, a chunk the app shows as cached.
         """
+        # Audio first: if the refresh fails, no spec newer than its audio is ever written.
+        if await self.audio_size(spec.key) is not None:
+            await asyncio.to_thread(self._touch, f"audio/{spec.key}.mp3")
         await asyncio.to_thread(
             self._put, f"specs/{spec.key}.json", spec.model_dump_json().encode()
         )
-        if await self.audio_size(spec.key) is not None:
-            await asyncio.to_thread(self._touch, f"audio/{spec.key}.mp3")
 
     async def get_spec(self, key: str) -> ChunkSpec | None:
         data = await asyncio.to_thread(self._get, f"specs/{_checked(key)}.json")

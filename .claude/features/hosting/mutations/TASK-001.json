@@ -6,98 +6,98 @@
     {
       "name": "range end not made inclusive",
       "file": "backend/app/store.py",
-      "line": 215,
+      "line": 216,
       "old": "f\"bytes={start}-{end - 1}\"",
       "new": "f\"bytes={start}-{end}\""
     },
     {
       "name": "open range starts at zero",
       "file": "backend/app/store.py",
-      "line": 215,
+      "line": 216,
       "old": "f\"bytes={start}-\" if end is None",
       "new": "f\"bytes=0-\" if end is None"
     },
     {
       "name": "range header never sent",
       "file": "backend/app/store.py",
-      "line": 242,
+      "line": 243,
       "old": "{\"Range\": byte_range} if byte_range else {}",
       "new": "{}"
     },
     {
       "name": "empty span sent as a range",
       "file": "backend/app/store.py",
-      "line": 212,
+      "line": 213,
       "old": "end <= start",
       "new": "end < start"
     },
     {
       "name": "missing audio raises instead of None",
       "file": "backend/app/store.py",
-      "line": 205,
+      "line": 206,
       "old": "if _missing(error):",
       "new": "if False:"
     },
     {
       "name": "missing object raises instead of None",
       "file": "backend/app/store.py",
-      "line": 246,
+      "line": 247,
       "old": "if _missing(error):",
       "new": "if False:"
     },
     {
       "name": "audio size off by one",
       "file": "backend/app/store.py",
-      "line": 208,
+      "line": 209,
       "old": "head[\"ContentLength\"]",
       "new": "head[\"ContentLength\"] + 1"
     },
     {
       "name": "spec read from the wrong place",
       "file": "backend/app/store.py",
-      "line": 196,
+      "line": 197,
       "old": "f\"specs/{_checked(key)}.json\"",
       "new": "f\"spec/{_checked(key)}.json\""
     },
     {
       "name": "spec key not checked",
       "file": "backend/app/store.py",
-      "line": 196,
+      "line": 197,
       "old": "{_checked(key)}",
       "new": "{key}"
     },
     {
       "name": "audio size key not checked",
       "file": "backend/app/store.py",
-      "line": 202,
+      "line": 203,
       "old": "{_checked(key)}",
       "new": "{key}"
     },
     {
       "name": "read key not checked",
       "file": "backend/app/store.py",
-      "line": 216,
+      "line": 217,
       "old": "{_checked(key)}",
       "new": "{key}"
     },
     {
       "name": "write key not checked",
       "file": "backend/app/store.py",
-      "line": 225,
+      "line": 226,
       "old": "{_checked(key)}",
       "new": "{key}"
     },
     {
       "name": "only the first piece stored",
       "file": "backend/app/store.py",
-      "line": 226,
+      "line": 227,
       "old": "[piece async for piece in pieces]",
       "new": "[piece async for piece in pieces][:1]"
     },
     {
       "name": "any S3 error read as missing",
       "file": "backend/app/store.py",
-      "line": 253,
+      "line": 254,
       "old": "return error.response.get(\"Error\", {}).get(\"Code\") in {\"404\", \"NoSuchKey\", \"NotFound\"}",
       "new": "return True"
     }
