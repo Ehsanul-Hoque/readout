@@ -19,14 +19,15 @@
             "Store tests now run against both stores: the store fixture is parametrized over DiskStore and R2Store on moto's in-memory S3 (mock_aws), so every behaviour test runs twice; the aborted-write check lists files or bucket objects; key checks now also cover read_audio and write_audio; an empty span reads as nothing (added).",
             "Amended: moto's in-process mock_aws instead of its server mode (works across the worker threads, no port); R2Store takes a boto3 client and bucket name, so TASK-003 builds the client from settings.",
             "RED: R2Store stub failed 9 R2 cases on assertions; 'unknown key has no spec and no audio' passed against the stub and is broken by two mutations. GREEN: R2Store with put/get/head/ranged get in worker threads, audio joined in memory and put once the stream completes, missing objects read as None.",
-            "mutations/TASK-001.json: 13 of 13 killed. Backend: ruff clean, 275 tests pass."
+            "mutations/TASK-001.json: 13 of 13 killed. Backend: ruff clean, 275 tests pass.",
+            "Planning commit 72e7fae on branch hosting/storage; committed feat(backend): add an R2 audio store."
         ],
-        "commit": null,
+        "commit": "de58e48",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-19"
     },
     {
@@ -43,13 +44,18 @@
             "Write mutations/TASK-002.json and run mutate-python.py; every mutation killed",
             "Commit the change with a scoped feat(backend): refresh audio age when its spec is written message"
         ],
-        "actual_steps": [],
-        "commit": null,
+        "actual_steps": [
+            "Checked Cloudflare's R2 S3-compatibility docs: CopyObject with x-amz-metadata-directive (REPLACE, and an R2-only MERGE) is supported; a copy onto the same key isn't mentioned either way. Implemented as an S3-style same-key copy with REPLACE; to be confirmed on the real bucket in TASK-008 (audio LastModified moves), with a re-upload as the fallback.",
+            "Added freezegun (dev) so the test moves the clock instead of sleeping. RED: the refresh test failed (audio Jan 1, spec Mar 1); 'a spec without audio creates no audio' passed against the old code and is broken by a mutation. GREEN: R2Store.put_spec writes the spec, then copies existing audio onto itself.",
+            "mutations/TASK-002.json: 4 of 4 killed; TASK-001 spec re-anchored, 13 of 13 killed. Backend: ruff clean, 277 tests pass.",
+            "Committed feat(backend): refresh audio age when its spec is written."
+        ],
+        "commit": "2328af4",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-19"
     },
     {
@@ -66,13 +72,155 @@
             "Write mutations/TASK-003.json and run mutate-python.py; every mutation killed",
             "Commit the change with a scoped feat(backend): choose the store from settings message"
         ],
-        "actual_steps": [],
-        "commit": null,
+        "actual_steps": [
+            "Settings: store (Literal disk|r2, default disk), r2_account_id, r2_bucket, r2_access_key_id, r2_secret_access_key (SecretStr); an after-validator fails STORE=r2 naming each missing variable.",
+            "main.py: _open_store builds DiskStore, or a boto3 S3 client on https://<account>.r2.cloudflarestorage.com with region auto (as Cloudflare's boto3 example documents) and R2Store on the bucket.",
+            "RED: missing-settings test did not raise; the app got a DiskStore for STORE=r2. 'only disk or r2' and 'every setting accepted' passed against the stub (the Literal); mutations break both. GREEN as above. The app test reads the client's credentials from botocore's private signer (no public getter), noted in the test.",
+            "mutations/TASK-003.json: 7 killed, 1 COMPILE (default r2 fails at import). Re-anchored 12 backend-core specs touching main.py/config.py; --update picked a wrong duplicate line in three (TASK-011 x2, TASK-021), fixed by hand and checked against the original line text; all killed.",
+            "backend/README.md configuration table and file map, .env.example (no values). Ruff clean, 281 tests pass.",
+            "Committed feat(backend): choose the store from settings."
+        ],
+        "commit": "fb2e042",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "todo",
+        "status": "done",
+        "created": "2026-12-19"
+    },
+    {
+        "id": "FIX-001",
+        "category": "fix",
+        "priority": 3,
+        "cycle": "storage",
+        "depends_on": "TASK-003",
+        "description": "Treat an empty R2 setting as missing, so STORE=r2 with NAME= fails at startup (REVIEW-001 #2).",
+        "steps": [
+            "Test: empty bucket, access key id and secret are named as missing",
+            "Check settings with 'not value' instead of 'is None'",
+            "Update mutations/TASK-003.json",
+            "Commit the change with a scoped fix(backend): treat empty R2 settings as missing message"
+        ],
+        "actual_steps": [
+            "Applied by the reviewer and verified: the R2 settings check uses 'not value', so empty values are missing; test_r2_store_treats_empty_settings_as_missing; mutations/TASK-003.json gained 'empty settings accepted' and one moved anchor: 8 killed, 1 COMPILE.",
+            "Committed fix(backend): treat empty R2 settings as missing."
+        ],
+        "commit": "f06a461",
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "found_in": "REVIEW-001",
+        "status": "done",
+        "created": "2026-12-19"
+    },
+    {
+        "id": "FIX-002",
+        "category": "fix",
+        "priority": 3,
+        "cycle": "storage",
+        "depends_on": "FIX-001",
+        "description": "Prove that S3 errors other than not-found are raised, not read as missing (which would trigger a paid regeneration) (REVIEW-001 #3, #8).",
+        "steps": [
+            "Test with botocore's Stubber: a 403 on HEAD and a 500 on GET raise",
+            "Add the 'any S3 error read as missing' mutation to TASK-001",
+            "Rename the store tests' section header to cover both stores",
+            "Commit the change with a scoped test(backend): prove S3 errors are not read as missing message"
+        ],
+        "actual_steps": [
+            "Applied by the reviewer and verified: test_s3_errors_other_than_not_found_are_not_read_as_missing (botocore Stubber: 403 on HEAD, 500 on GET both raise); mutations/TASK-001.json gained 'any S3 error read as missing': 14 of 14 killed.",
+            "Renamed the store tests' section header to say every test runs on both stores (REVIEW-001 #8). 283 tests pass.",
+            "Committed test(backend): prove S3 errors are not read as missing."
+        ],
+        "commit": "45c0fb6",
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "found_in": "REVIEW-001",
+        "status": "done",
+        "created": "2026-12-19"
+    },
+    {
+        "id": "FIX-003",
+        "category": "fix",
+        "priority": 3,
+        "cycle": "storage",
+        "depends_on": "FIX-002",
+        "description": "Raise when a chunk's audio disappears between its size check and its read, as DiskStore does, instead of returning empty bytes after the full length was promised (REVIEW-001 #4).",
+        "steps": [
+            "Test on both stores: reading audio that is not there raises",
+            "R2Store.read_audio raises when the object is missing",
+            "Mutation spec",
+            "Commit the change with a scoped fix(backend): raise when audio vanishes mid-read message"
+        ],
+        "actual_steps": [
+            "Test on both stores: reading audio that is not there raises FileNotFoundError. RED on R2 only (it returned empty bytes); GREEN: R2Store.read_audio raises FileNotFoundError naming the object, as DiskStore does.",
+            "mutations/FIX-003.json 1 of 1 killed. Re-anchored TASK-001 and TASK-002 and checked every anchor against its line text: four were on the wrong copy of a repeated line ('read key' and 'write key' after this edit, 'refresh writes a different object' on put_object instead of the copy, and 'audio size key not checked' on the spec line since TASK-002's re-anchor, which still got killed but mutated the wrong code); fixed by hand, all killed (14, 4). 285 tests pass.",
+            "Committed fix(backend): raise when audio vanishes mid-read."
+        ],
+        "commit": "8b4bffc",
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "found_in": "REVIEW-001",
+        "status": "done",
+        "created": "2026-12-19"
+    },
+    {
+        "id": "FIX-004",
+        "category": "fix",
+        "priority": 3,
+        "cycle": "storage",
+        "depends_on": "FIX-003",
+        "description": "Refresh existing audio before writing its spec, so a failed copy can never leave a spec newer than its audio (REVIEW-001 #6).",
+        "steps": [
+            "Test: when the copy fails, the spec is not written",
+            "Reorder R2Store.put_spec: touch audio first, then write the spec",
+            "Re-anchor and extend mutations/TASK-002.json",
+            "Commit the change with a scoped fix(backend): refresh audio before writing its spec message"
+        ],
+        "actual_steps": [
+            "Test: with the copy failing (copy_object patched to raise), put_spec raises and no spec is written. RED: the spec was already written. GREEN: put_spec refreshes existing audio first, then writes the spec.",
+            "mutations/FIX-004.json 1 of 1 killed (spec written on the copy's line, before it). Re-anchored TASK-001, TASK-002, FIX-003 and read every anchor against its line text: all on their intended lines; 14, 4 and 1 killed. 286 tests pass.",
+            "Committed fix(backend): refresh audio before writing its spec."
+        ],
+        "commit": "58369cc",
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "found_in": "REVIEW-001",
+        "status": "done",
+        "created": "2026-12-19"
+    },
+    {
+        "id": "FIX-005",
+        "category": "fix",
+        "priority": 3,
+        "cycle": "storage",
+        "depends_on": "FIX-004",
+        "description": "Give the R2 client short timeouts and standard retries, so a stalled R2 request can't hang a play for 60 seconds (REVIEW-001 #7).",
+        "steps": [
+            "Test: the app's R2 client has a 5 s connect and 15 s read timeout and standard retries",
+            "Pass a botocore Config in _open_store",
+            "Mutation spec",
+            "Commit the change with a scoped fix(backend): bound R2 timeouts message"
+        ],
+        "actual_steps": [
+            "Test: the app's R2 client has a 5 s connect and 15 s read timeout and standard retries with 3 attempts in all. RED: (60, 60). GREEN: a botocore Config in _open_store.",
+            "Amended: total_max_attempts=3 instead of max_attempts=3 (botocore reads max_attempts as retries after the first try and turned it into 4 attempts).",
+            "mutations/FIX-005.json 3 of 3 killed. Re-anchored the 12 backend-core specs and hosting TASK-003 that touch main.py; every moved anchor keeps its line text; all killed (TASK-003 with its 1 COMPILE). 287 tests pass.",
+            "Committed fix(backend): bound R2 timeouts."
+        ],
+        "commit": "fa481d9",
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "found_in": "REVIEW-001",
+        "status": "done",
         "created": "2026-12-19"
     },
     {
@@ -82,7 +230,8 @@
         "cycle": "storage",
         "depends_on": [
             "TASK-002",
-            "TASK-003"
+            "TASK-003",
+            "FIX-005"
         ],
         "description": "Review cycle storage with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
         "steps": [
@@ -96,12 +245,17 @@
             "Close with the kanban commit; maintainer runs gh pr ready, then gh pr merge --merge --delete-branch, and checks every recorded SHA is reachable from main",
             "No commit from this item beyond the review-close docs commit: suggest a scoped docs(hosting): ... message for the maintainer"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "CI on draft PR 11 green (backend lint and test); locally ruff clean and 281 tests.",
+            "Dispatched readout-code-reviewer from base e6b80c6: BLOCKED on one P1 (one lifecycle rule for the whole bucket lets audio be deleted before its equally old spec), two P2s fixed by the reviewer, five P3s; all verified.",
+            "Maintainer took every recommendation (2026-12-19): the PRD now uses two lifecycle rules (specs/ 88 days, audio/ 90); FIX-001 f06a461, FIX-002 45c0fb6, FIX-003 8b4bffc, FIX-004 58369cc, FIX-005 fa481d9; #5 won't fix.",
+            "review-report-storage.md brought to its final state (fix status per finding, Resolution); PR 11 description written; no commit beyond the review-close docs commit."
+        ],
         "commit": null,
         "verify": [
             "review"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-19"
     },
     {

@@ -1,0 +1,26 @@
+## Progress log
+
+## [2026-12-19 04:10] TASK-001: R2Store
+- What changed: `R2Store` (backend/app/store.py) implements the AudioStore protocol over R2's S3 API with boto3, each call in a worker thread: `specs/<key>.json` and `audio/<key>.mp3`, keys checked as 16 lowercase hex before any call, audio collected in memory and uploaded with one put only after the stream completes, `audio_size` by HEAD, ranged reads with an inclusive HTTP Range (an empty span reads as nothing, as on disk), and a missing object read as None.
+- Tests: the existing store tests are parametrized over DiskStore and R2Store on moto (`mock_aws`, in memory), so both stores pass the same behaviour tests; no credentials and no network. mutations/TASK-001.json: 13/13 killed.
+- Files modified: backend/app/store.py, backend/tests/test_store.py, backend/pyproject.toml, backend/uv.lock, .claude/features/hosting/mutations/TASK-001.json.
+- Notes for next developer: the constructor takes a ready boto3 S3 client and a bucket name; TASK-003 builds the client from settings (R2 endpoint `https://<account>.r2.cloudflarestorage.com`, region "auto"). TASK-002 adds the audio refresh to put_spec.
+
+## [2026-12-19 04:40] TASK-002: audio never older than its spec
+- What changed: `R2Store.put_spec` writes the spec, then, if the chunk's audio exists, copies the audio onto its own key (`MetadataDirective=REPLACE`), which is a new write with the same bytes and resets its age for R2's lifecycle rule. Spec-only writes create nothing else.
+- Why: the server serves audio first and reads the spec only when audio is missing. If audio expired while a newer spec lived on, the next play would generate and charge for a chunk the app shows as cached; with the refresh, a spec always expires first (still served free, or 404 and a free re-post).
+- R2 check: Cloudflare's S3 compatibility page lists CopyObject with the metadata directive (REPLACE, MERGE); it doesn't mention same-key copies. Confirm on the real bucket in TASK-008 (put a spec for a cached chunk and see the audio's LastModified move); if R2 refuses, a FIX re-uploads the audio instead (one more read and write).
+- Tests: two R2-only tests (age refreshed, using freezegun to move the clock; no audio created when none exists). mutations/TASK-002.json 4/4 killed; TASK-001 re-anchored 13/13.
+- Files modified: backend/app/store.py, backend/tests/test_store.py, backend/pyproject.toml, backend/uv.lock, .claude/features/hosting/mutations/TASK-002.json, TASK-001.json (re-anchored).
+
+## [2026-12-19 05:20] TASK-003: choose the store from settings
+- What changed: `STORE=disk|r2` (default disk) and the four R2 settings (`R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` as a SecretStr). `STORE=r2` with any of them missing fails at startup with "STORE=r2 needs …". The app builds a boto3 client on `https://<account>.r2.cloudflarestorage.com`, region `auto` (Cloudflare's boto3 example), and an `R2Store` on the bucket.
+- Tests: config (default disk; missing settings named; all accepted; only disk or r2; the R2 secret never printed) and an app test (R2 settings give an R2Store with the right endpoint, bucket and credentials). mutations/TASK-003.json: 7 killed, 1 COMPILE.
+- Re-anchoring: 12 backend-core specs touch main.py/config.py. `mutate-python.py --update` chose the wrong copy of a repeated line three times (`PositiveInt` on documents vs misses, `SecretStr | None` on the R2 secret vs the ElevenLabs key, the chunk endpoint's `except ElevenLabsError` vs /me's), so two mutations "survived". Fixed by hand, then every moved anchor was checked against its original line text at HEAD; all specs kill every mutation. Worth remembering: after `--update`, compare moved anchors' line text when the file gained a duplicate of a mutated line.
+- Files modified: backend/app/config.py, backend/app/main.py, backend/tests/test_config.py, backend/tests/test_api_basics.py, backend/README.md, backend/.env.example, .claude/features/hosting/mutations/TASK-003.json, 12 backend-core mutation specs (anchors only).
+
+## [2026-12-19 06:30] REVIEW-001: storage cycle reviewed
+- Verdict BLOCKED on one P1, resolved in the plan: one 90-day rule on the whole bucket would expire a chunk's spec and its refreshed audio together, and Cloudflare deletes expired objects "typically within 24 hours" in no set order, so audio could go first and a play would charge for a chunk the app shows as cached. The PRD now has two prefix rules, `specs/` 88 days and `audio/` 90 (Update Log 2026-12-19); TASK-012 sets them up.
+- Fixes: FIX-001 empty R2 settings count as missing (f06a461); FIX-002 a test that S3 errors other than not-found raise (45c0fb6); FIX-003 `read_audio` raises when the object has gone (8b4bffc); FIX-004 audio refreshed before the spec is written (58369cc); FIX-005 R2 client timeouts 5 s/15 s, standard retries, 3 attempts in all (fa481d9; botocore's `max_attempts` means retries, so `total_max_attempts` is used). #5 (an extra HEAD per chunk on a post) won't fix.
+- Mutation anchors: `--update` put four anchors on the wrong copy of a repeated line, one of them already wrong since TASK-002; all repointed and read against their line text.
+- For TASK-008 on the real bucket: check that a copy onto the same key is accepted and moves the object's LastModified; if not, the refresh re-uploads instead.

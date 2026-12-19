@@ -83,8 +83,8 @@ The author runs every console and `gcloud` step, guided; `docs/deploy.md` record
 
 ### Retention and the app's copy
 
-- **R2 lifecycle rule:** delete objects 90 days after they were last written, on the whole bucket (both `specs/` and `audio/`). It must be in place before any release build ships. Cloudflare usually removes expired objects within a day of expiry.
-- **What "90 days" really means (decided 2026-12-19):** the age resets on every write and never on a read. A spec is rewritten whenever anyone generates the same text (including the app's automatic re-post after a 404), and its audio is refreshed with it. Plays don't count. So text and audio stay until 90 days after anyone last generated the same text, not 90 days from one user's generation, and not 90 days from the last play.
+- **R2 lifecycle rules (amended 2026-12-19 after REVIEW-001):** two prefix rules: `specs/` deleted 88 days after its last write, `audio/` 90 days after. They must be in place before any release build ships. Cloudflare removes expired objects "typically within 24 hours" and in no stated order, so one rule for both would let a chunk's audio be deleted before its equally old spec; a play in that window would generate, and charge for, a chunk the app shows as cached. The two-day margin makes the text always go first, which is safe: a spec missing with its audio present still plays free, and the next Generate writes the spec again and refreshes the audio.
+- **What "90 days" really means (decided 2026-12-19):** the age resets on every write and never on a read. A spec is rewritten whenever anyone generates the same text (including the app's automatic re-post after a 404), and its audio is refreshed with it (before the spec is written, so a failed refresh never leaves a spec newer than its audio). Plays don't count. So text stays until 88 days and audio until 90 days after anyone last generated the same text, which the copy states as "until 90 days after", not 90 days from one user's generation, and not 90 days from the last play.
 - **Rewording:** the About screen's Cache section and the warning under Home's text field change together to say that, for example: "Text and generated audio stay on the server until 90 days after anyone last generates the same text, and replay for anyone who submits it." The backend README's privacy note and the Android README match. The wording stays short and never overclaims.
 
 ### Android
@@ -131,3 +131,10 @@ The author runs every console and `gcloud` step, guided; `docs/deploy.md` record
 - **Working method:** the author runs every cloud step; Claude explains and writes the tutorial, and never runs `gcloud`, console or Cloudflare commands that change the author's accounts. No key, credential or account identifier goes into chat, commits or logs.
 - **The Android app's open promise:** the 90-day lifecycle rule is the obligation recorded in the android-app PRD's Further Notes; this feature closes it, along with the rewording.
 - **For the release feature:** the top-level README links from the About screen (android-app Further Notes) and the signed APK built against the URL set here.
+
+## Update Log
+
+### [2026-12-19] Two lifecycle rules with a margin, and R2 robustness (REVIEW-001)
+- **Why:** the storage review found that one 90-day rule for the whole bucket expires a chunk's spec and its refreshed audio together, and Cloudflare deletes expired objects within about a day in no set order, so audio could go first and a play would charge for a chunk the app shows as cached. It also found smaller R2 robustness gaps.
+- **What changed:** the Retention decision now uses two prefix rules (`specs/` 88 days, `audio/` 90 days); the refresh happens before the spec is written. Storage fixes FIX-001 to FIX-005 (empty R2 settings, S3 errors never read as missing, audio vanishing mid-read raises, refresh order, R2 client timeouts). TASK-008 also confirms on the real bucket that a copy onto the same key resets an object's lifecycle age.
+- **Superseded items:** none (TASK-012 records the two rules in its actual steps when built).
