@@ -1,0 +1,35 @@
+{
+  "tests": [
+    "tests/test_store.py"
+  ],
+  "mutations": [
+    {
+      "name": "audio age never refreshed",
+      "file": "backend/app/store.py",
+      "line": 192,
+      "old": "if await self.audio_size(spec.key) is not None:",
+      "new": "if False:"
+    },
+    {
+      "name": "refresh tried only when there is no audio",
+      "file": "backend/app/store.py",
+      "line": 192,
+      "old": "is not None:",
+      "new": "is None:"
+    },
+    {
+      "name": "refresh writes a different object",
+      "file": "backend/app/store.py",
+      "line": 233,
+      "old": "Key=name,",
+      "new": "Key=name + \".copy\","
+    },
+    {
+      "name": "copy keeps metadata, which S3 refuses on the same key",
+      "file": "backend/app/store.py",
+      "line": 235,
+      "old": "MetadataDirective=\"REPLACE\"",
+      "new": "MetadataDirective=\"COPY\""
+    }
+  ]
+}

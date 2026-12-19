@@ -180,9 +180,17 @@ class R2Store:
         self.bucket = bucket
 
     async def put_spec(self, spec: ChunkSpec) -> None:
+        """Write the spec, and refresh its audio's age if the audio exists.
+
+        R2's lifecycle rule expires each object by its last write. A spec is rewritten whenever
+        anyone generates the same text, so without the refresh its audio could expire first and
+        the next play would generate, and charge for, a chunk the app shows as cached.
+        """
         await asyncio.to_thread(
             self._put, f"specs/{spec.key}.json", spec.model_dump_json().encode()
         )
+        if await self.audio_size(spec.key) is not None:
+            await asyncio.to_thread(self._touch, f"audio/{spec.key}.mp3")
 
     async def get_spec(self, key: str) -> ChunkSpec | None:
         data = await asyncio.to_thread(self._get, f"specs/{_checked(key)}.json")
@@ -217,6 +225,15 @@ class R2Store:
 
     def _put(self, name: str, data: bytes) -> None:
         self.client.put_object(Bucket=self.bucket, Key=name, Body=data)
+
+    def _touch(self, name: str) -> None:
+        # A copy onto the same key is a new write with the same bytes; S3 requires REPLACE for it.
+        self.client.copy_object(
+            Bucket=self.bucket,
+            Key=name,
+            CopySource={"Bucket": self.bucket, "Key": name},
+            MetadataDirective="REPLACE",
+        )
 
     def _get(self, name: str, byte_range: str | None = None) -> bytes | None:
         extra = {"Range": byte_range} if byte_range else {}

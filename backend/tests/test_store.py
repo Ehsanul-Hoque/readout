@@ -2,10 +2,13 @@ import asyncio
 import inspect
 import re
 from collections.abc import AsyncIterator, Iterator
+from datetime import datetime
 from pathlib import Path
+from typing import Any
 
 import boto3
 import pytest
+from freezegun import freeze_time
 from moto import mock_aws
 
 from app.store import AudioStore, ChunkSpec, DiskStore, R2Store, chunk_key
@@ -217,3 +220,33 @@ def test_booleans_are_not_treated_as_numbers() -> None:
     as_number = {**BASE, "voice_settings": {"use_speaker_boost": 1}}
 
     assert chunk_key(**as_bool) != chunk_key(**as_number)
+
+
+# --- R2 only: audio is never older than its spec ---------------------------------------------
+
+
+def last_modified(s3: Any, name: str) -> datetime:
+    return s3.head_object(Bucket=BUCKET, Key=name)["LastModified"]
+
+
+async def test_writing_a_spec_refreshes_the_age_of_its_existing_audio(s3: Any) -> None:
+    # R2 expires objects by their last write. Without this, audio could expire while a spec
+    # written later lives on, and the next play would generate (and charge) a chunk the app
+    # shows as cached.
+    store = R2Store(s3, BUCKET)
+    with freeze_time("2026-01-01") as clock:
+        await store.write_audio(SPEC.key, pieces(AUDIO))
+        clock.move_to("2026-03-01")
+        await store.put_spec(SPEC)
+
+    audio = last_modified(s3, f"audio/{SPEC.key}.mp3")
+    assert audio >= last_modified(s3, f"specs/{SPEC.key}.json")
+    assert await store.read_audio(SPEC.key) == AUDIO
+
+
+async def test_writing_a_spec_without_audio_creates_no_audio(s3: Any) -> None:
+    store = R2Store(s3, BUCKET)
+
+    await store.put_spec(SPEC)
+
+    assert await store.audio_size(SPEC.key) is None
