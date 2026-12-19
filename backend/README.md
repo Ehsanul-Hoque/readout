@@ -39,6 +39,19 @@ curl -s -D - -o second.mp3 localhost:8000/v1/chunks/<hash>.mp3
 With the fake client, every chunk plays the same one-second tone (`app/assets/fake-speech.mp3`).
 Interactive API docs are at <http://localhost:8000/docs>.
 
+### In Docker
+
+The image is what Cloud Run runs: runtime dependencies only, a non-root user, no `.env` inside.
+
+```sh
+cd backend
+docker build -t readout-backend .
+docker run --rm -p 8000:8080 -e ELEVENLABS_FAKE=1 -e STORE_DIR=/tmp/audio-cache readout-backend
+```
+
+Settings come from `-e` variables, as on Cloud Run. Build with `--platform linux/amd64` for Cloud
+Run when building on an Apple-silicon Mac.
+
 ## Run the tests
 
 ```sh
