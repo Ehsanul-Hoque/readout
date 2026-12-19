@@ -126,7 +126,10 @@ Read from environment variables, or `backend/.env` locally.
 |---|---|---|
 | `ELEVENLABS_FAKE` | `1` | `1` uses the bundled fake; `0` calls the real API |
 | `ELEVENLABS_KEY` | unset | Local-only fallback key for requests without a header. Never on a hosted server |
-| `STORE_DIR` | `.audio-cache` | Where chunk specs and audio are cached |
+| `STORE` | `disk` | `disk` keeps chunk specs and audio in `STORE_DIR`; `r2` keeps them in a Cloudflare R2 bucket |
+| `STORE_DIR` | `.audio-cache` | Where chunk specs and audio are cached when `STORE=disk` |
+| `R2_ACCOUNT_ID`, `R2_BUCKET` | unset | The Cloudflare account and bucket, when `STORE=r2` |
+| `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | unset | An R2 API token's S3 credentials, when `STORE=r2`. Secrets: never in the repo or the image |
 | `DOCUMENTS_PER_MINUTE` | `20` | Document posts per client IP per minute |
 | `MISSES_PER_MINUTE` | `30` | New generations per key per minute |
 
@@ -150,7 +153,7 @@ Read from environment variables, or `backend/.env` locally.
 | `app/textprep.py` | Speech rules (Markdown, code, URLs, emails, math, numbers) and chunking |
 | `app/documents.py` | `POST /v1/documents`: manifest building |
 | `app/chunks.py` | Chunk serving: hits, ranges, shared generations, the upstream cap, shutdown |
-| `app/store.py` | Cache key and the disk store (write to a temporary file, rename when complete) |
+| `app/store.py` | Cache key, the disk store (write to a temporary file, rename when complete) and the R2 store (upload once the stream completes; writing a spec refreshes its audio's age) |
 | `app/eleven.py` | ElevenLabs HTTP client, typed errors, and the fake used in development and tests |
 | `app/keys.py` | Which key pays for a request, and the key fingerprint for logs |
 | `app/limits.py` | The sliding-window rate limiter |

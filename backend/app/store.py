@@ -8,8 +8,9 @@ import re
 import uuid
 from collections.abc import AsyncIterable, Mapping
 from pathlib import Path
-from typing import Protocol
+from typing import Any, Protocol
 
+from botocore.exceptions import ClientError
 from pydantic import BaseModel, ConfigDict
 
 type VoiceSettings = Mapping[str, float | bool]
@@ -166,3 +167,88 @@ def _read_range(path: Path, start: int, end: int | None) -> bytes:
     with path.open("rb") as file:
         file.seek(start)
         return file.read() if end is None else file.read(max(0, end - start))
+
+
+class R2Store:
+    """AudioStore on a Cloudflare R2 bucket over its S3 API: specs/<key>.json and audio/<key>.mp3.
+
+    boto3 is synchronous, so every call runs in a worker thread, as DiskStore's file I/O does.
+    """
+
+    def __init__(self, client: Any, bucket: str) -> None:
+        self.client = client  # a boto3 S3 client pointed at R2's endpoint
+        self.bucket = bucket
+
+    async def put_spec(self, spec: ChunkSpec) -> None:
+        """Refresh the chunk's audio age if the audio exists, then write the spec.
+
+        R2's lifecycle rule expires each object by its last write. A spec is rewritten whenever
+        anyone generates the same text, so without the refresh its audio could expire first and
+        the next play would generate, and charge for, a chunk the app shows as cached.
+        """
+        # Audio first: if the refresh fails, no spec newer than its audio is ever written.
+        if await self.audio_size(spec.key) is not None:
+            await asyncio.to_thread(self._touch, f"audio/{spec.key}.mp3")
+        await asyncio.to_thread(
+            self._put, f"specs/{spec.key}.json", spec.model_dump_json().encode()
+        )
+
+    async def get_spec(self, key: str) -> ChunkSpec | None:
+        data = await asyncio.to_thread(self._get, f"specs/{_checked(key)}.json")
+        return None if data is None else ChunkSpec.model_validate_json(data)
+
+    async def audio_size(self, key: str) -> int | None:
+        try:
+            head = await asyncio.to_thread(
+                self.client.head_object, Bucket=self.bucket, Key=f"audio/{_checked(key)}.mp3"
+            )
+        except ClientError as error:
+            if _missing(error):
+                return None
+            raise
+        return head["ContentLength"]
+
+    async def read_audio(self, key: str, start: int = 0, end: int | None = None) -> bytes:
+        """Bytes [start, end) of a chunk's audio; end=None reads to the end."""
+        if end is not None and end <= start:
+            return b""  # an empty span, as DiskStore reads it (S3 would refuse the range)
+        # An HTTP Range is inclusive at both ends.
+        byte_range = f"bytes={start}-" if end is None else f"bytes={start}-{end - 1}"
+        name = f"audio/{_checked(key)}.mp3"
+        data = await asyncio.to_thread(self._get, name, byte_range)
+        if data is None:
+            raise FileNotFoundError(name)  # gone since its size was read, as DiskStore reports it
+        return data
+
+    async def write_audio(self, key: str, pieces: AsyncIterable[bytes]) -> None:
+        """Collect the whole chunk in memory (well under 1 MB) and upload it only when the stream
+        completes, so a dropped upstream connection never leaves a truncated object."""
+        name = f"audio/{_checked(key)}.mp3"
+        data = b"".join([piece async for piece in pieces])
+        await asyncio.to_thread(self._put, name, data)
+
+    def _put(self, name: str, data: bytes) -> None:
+        self.client.put_object(Bucket=self.bucket, Key=name, Body=data)
+
+    def _touch(self, name: str) -> None:
+        # A copy onto the same key is a new write with the same bytes; S3 requires REPLACE for it.
+        self.client.copy_object(
+            Bucket=self.bucket,
+            Key=name,
+            CopySource={"Bucket": self.bucket, "Key": name},
+            MetadataDirective="REPLACE",
+        )
+
+    def _get(self, name: str, byte_range: str | None = None) -> bytes | None:
+        extra = {"Range": byte_range} if byte_range else {}
+        try:
+            response = self.client.get_object(Bucket=self.bucket, Key=name, **extra)
+        except ClientError as error:
+            if _missing(error):
+                return None
+            raise
+        return response["Body"].read()
+
+
+def _missing(error: ClientError) -> bool:
+    return error.response.get("Error", {}).get("Code") in {"404", "NoSuchKey", "NotFound"}

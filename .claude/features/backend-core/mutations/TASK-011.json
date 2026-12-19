@@ -6,28 +6,28 @@
     {
       "name": "key typed as plain str",
       "file": "backend/app/config.py",
-      "line": 19,
+      "line": 27,
       "old": "SecretStr | None",
       "new": "str | None"
     },
     {
       "name": ".env not read",
       "file": "backend/app/config.py",
-      "line": 10,
+      "line": 11,
       "old": "env_file=\".env\", ",
       "new": ""
     },
     {
       "name": "fake off by default",
       "file": "backend/app/config.py",
-      "line": 16,
+      "line": 24,
       "old": "= True",
       "new": "= False"
     },
     {
       "name": "rate limit allows zero",
       "file": "backend/app/config.py",
-      "line": 23,
+      "line": 31,
       "old": "PositiveInt",
       "new": "int"
     }

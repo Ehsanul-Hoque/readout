@@ -21,21 +21,21 @@
     {
       "name": "document budget per key, not per IP",
       "file": "backend/app/main.py",
-      "line": 97,
+      "line": 119,
       "old": "documents_per_ip.take(request.client.host if request.client else \"unknown\")",
       "new": "documents_per_ip.take(_key)"
     },
     {
       "name": "documents never limited",
       "file": "backend/app/main.py",
-      "line": 99,
+      "line": 121,
       "old": "raise _too_many(wait)",
       "new": "pass"
     },
     {
       "name": "no Retry-After header",
       "file": "backend/app/main.py",
-      "line": 64,
+      "line": 66,
       "old": "headers={\"Retry-After\": str(math.ceil(retry_after))}",
       "new": "headers={}"
     },

@@ -1,0 +1,71 @@
+{
+  "tests": [
+    "tests/test_config.py",
+    "tests/test_api_basics.py"
+  ],
+  "mutations": [
+    {
+      "name": "any store name accepted",
+      "file": "backend/app/config.py",
+      "line": 14,
+      "old": "store: Literal[\"disk\", \"r2\"] = \"disk\"",
+      "new": "store: str = \"disk\""
+    },
+    {
+      "name": "default store is r2",
+      "file": "backend/app/config.py",
+      "line": 14,
+      "old": "= \"disk\"",
+      "new": "= \"r2\""
+    },
+    {
+      "name": "r2 settings never checked",
+      "file": "backend/app/config.py",
+      "line": 36,
+      "old": "if self.store == \"r2\":",
+      "new": "if False:"
+    },
+    {
+      "name": "present settings reported as missing",
+      "file": "backend/app/config.py",
+      "line": 39,
+      "old": "if not getattr(self, name)]",
+      "new": "if getattr(self, name)]"
+    },
+    {
+      "name": "empty settings accepted",
+      "file": "backend/app/config.py",
+      "line": 39,
+      "old": "if not getattr(self, name)]",
+      "new": "if getattr(self, name) is None]"
+    },
+    {
+      "name": "disk store always used",
+      "file": "backend/app/main.py",
+      "line": 82,
+      "old": "if settings.store == \"disk\":",
+      "new": "if True:"
+    },
+    {
+      "name": "endpoint without the account",
+      "file": "backend/app/main.py",
+      "line": 87,
+      "old": "{settings.r2_account_id}.r2.cloudflarestorage.com",
+      "new": "r2.cloudflarestorage.com"
+    },
+    {
+      "name": "secret replaced by the access key id",
+      "file": "backend/app/main.py",
+      "line": 89,
+      "old": "aws_secret_access_key=settings.r2_secret_access_key.get_secret_value(),",
+      "new": "aws_secret_access_key=settings.r2_access_key_id,"
+    },
+    {
+      "name": "bucket ignored",
+      "file": "backend/app/main.py",
+      "line": 98,
+      "old": "R2Store(client, settings.r2_bucket)",
+      "new": "R2Store(client, \"readout\")"
+    }
+  ]
+}
