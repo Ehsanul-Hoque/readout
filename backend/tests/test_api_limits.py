@@ -93,3 +93,36 @@ async def test_joining_a_running_generation_is_never_limited(build_app: BuildApp
 
     assert (starter.status_code, joiner.status_code) == (200, 200)
     assert fake.calls == 1
+
+
+def forwarded(*addresses: str) -> dict[str, str]:
+    return {**ALICE, "X-Forwarded-For": ", ".join(addresses)}
+
+
+async def test_callers_behind_cloud_run_each_have_their_own_document_budget(
+    build_app: BuildApp,
+) -> None:
+    # Behind Cloud Run every request reaches the app from Google's front end, so the socket
+    # address is the same for everyone; the caller is the address the front end appends last.
+    _, client = build_app(documents_per_minute=1)
+    body = {"text": "Hello there.", "voice_id": BRIAN}
+
+    first = await client.post("/v1/documents", json=body, headers=forwarded("203.0.113.7"))
+    second = await client.post("/v1/documents", json=body, headers=forwarded("198.51.100.9"))
+
+    assert (first.status_code, second.status_code) == (200, 200)
+
+
+async def test_a_forged_first_forwarded_address_does_not_buy_a_new_budget(
+    build_app: BuildApp,
+) -> None:
+    # Entries before the one Google appends come from the caller and can say anything.
+    _, client = build_app(documents_per_minute=1)
+    body = {"text": "Hello there.", "voice_id": BRIAN}
+
+    first = await client.post("/v1/documents", json=body, headers=forwarded("203.0.113.7"))
+    forged = await client.post(
+        "/v1/documents", json=body, headers=forwarded("10.9.8.7", "203.0.113.7")
+    )
+
+    assert (first.status_code, forged.status_code) == (200, 429)

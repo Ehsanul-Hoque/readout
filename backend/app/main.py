@@ -37,7 +37,7 @@ from app.eleven import (
 )
 from app.experiments import assign_variant
 from app.keys import caller_key, required_key
-from app.limits import SlidingWindow
+from app.limits import SlidingWindow, caller_ip
 from app.store import AudioStore, DiskStore, R2Store
 from app.textprep import DocumentError, DocumentTooLong
 from app.voices import VOICES, Voice
@@ -116,7 +116,8 @@ def create_app(
     ) -> None:
         # After the key check, so requests without a key don't use up anyone's budget. Async, so
         # FastAPI runs it on the event loop with the rest of the limiter's users, not in a thread.
-        wait = documents_per_ip.take(request.client.host if request.client else "unknown")
+        socket_host = request.client.host if request.client else None
+        wait = documents_per_ip.take(caller_ip(request.headers.get("X-Forwarded-For"), socket_host))
         if wait is not None:
             raise _too_many(wait)
 

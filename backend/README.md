@@ -116,7 +116,8 @@ compare them on is the chunk listen-through rate, measured in the app.
 
 **Rate limits** (per server process): 20 document posts per minute per client IP, and 30 new
 generations per minute per key. Over the limit: 429 with `Retry-After`. Cache hits are never
-limited.
+limited. Behind Cloud Run the client IP is the last `X-Forwarded-For` entry, the one Google's
+front end appends; earlier entries come from the caller and are ignored.
 
 ## Configuration
 

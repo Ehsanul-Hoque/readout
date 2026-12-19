@@ -44,3 +44,14 @@ class SlidingWindow:
         for name, times in list(self._times.items()):
             if not times or times[-1] <= now - self.window:
                 del self._times[name]
+
+
+def caller_ip(forwarded_for: str | None, socket_host: str | None) -> str:
+    """The address to rate-limit a request by.
+
+    Behind Cloud Run every request arrives from Google's front end, which appends the caller's
+    address to X-Forwarded-For; entries before it come from the caller and can be forged, so
+    only the last one counts. Without the header (local runs) it is the socket's address.
+    """
+    last = (forwarded_for or "").rsplit(",", 1)[-1].strip()
+    return last or socket_host or "unknown"
