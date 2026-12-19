@@ -76,7 +76,7 @@ All paths are under `/v1`, except the health check. Error bodies are JSON:
 
 | Method and path | What it does | Key | Responses |
 |---|---|---|---|
-| `GET /healthz` | Liveness check | no | 200 |
+| `GET /health` | Liveness check (not `/healthz`: Cloud Run reserves some paths ending in z) | no | 200 |
 | `GET /v1/voices` | The eight narrator voices (a woman after each man): id, name, description, and `preview_url`, a public ElevenLabs sample that plays without a key | no | 200 |
 | `GET /v1/me` | Checks the key; remaining credits and reset date. A restricted key is valid with credits `null` | yes | 200, 401, 402, 429, 502 |
 | `GET /v1/config?install_id=…` | The install's text-preparation variant: `{"text_prep_variant": "rules"\|"api"}` | no | 200, 422 |

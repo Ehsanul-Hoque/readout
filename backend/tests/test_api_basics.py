@@ -21,11 +21,19 @@ SHORTLIST = [
 ]
 
 
-async def test_healthz_says_ok(client: httpx.AsyncClient) -> None:
-    response = await client.get("/healthz")
+async def test_health_says_ok(client: httpx.AsyncClient) -> None:
+    response = await client.get("/health")
 
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
+
+
+def test_no_route_ends_in_z(tmp_path: Path) -> None:
+    # Cloud Run reserves some paths ending in "z" (such as /healthz) and may answer them itself.
+    paths = [route.path for route in create_app(Settings(store_dir=tmp_path)).routes]
+
+    assert "/health" in paths
+    assert [path for path in paths if path.endswith("z")] == []
 
 
 async def test_voices_lists_the_eight_narrators_in_order_with_samples(

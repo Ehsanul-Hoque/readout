@@ -132,8 +132,8 @@ def create_app(
     api.state.eleven = eleven
     api.state.chunks = chunks
 
-    @api.get("/healthz")
-    async def healthz() -> dict[str, str]:
+    @api.get("/health")
+    async def health() -> dict[str, str]:
         return {"status": "ok"}
 
     @api.get("/v1/voices")
