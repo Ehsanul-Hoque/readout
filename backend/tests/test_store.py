@@ -1,12 +1,14 @@
 import asyncio
 import inspect
 import re
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
 
+import boto3
 import pytest
+from moto import mock_aws
 
-from app.store import ChunkSpec, DiskStore, chunk_key
+from app.store import AudioStore, ChunkSpec, DiskStore, R2Store, chunk_key
 
 BASE = {
     "spoken_text": "Hello there.",
@@ -89,13 +91,32 @@ async def pieces(*parts: bytes, fail_after: int | None = None) -> AsyncIterator[
         yield part
 
 
-def files_under(root: Path) -> list[Path]:
-    return [p for p in root.rglob("*") if p.is_file()]
+BUCKET = "readout-test"
 
 
 @pytest.fixture
-def store(tmp_path: Path) -> DiskStore:
-    return DiskStore(tmp_path)
+def s3() -> Iterator[object]:
+    """An S3 client on moto's in-memory stand-in for R2, with an empty bucket."""
+    with mock_aws():
+        client = boto3.client("s3", region_name="us-east-1")
+        client.create_bucket(Bucket=BUCKET)
+        yield client
+
+
+@pytest.fixture(params=["disk", "r2"])
+def store(request: pytest.FixtureRequest, tmp_path: Path) -> AudioStore:
+    # Every store test runs against both stores, so R2 can't behave differently from the disk.
+    if request.param == "disk":
+        return DiskStore(tmp_path)
+    return R2Store(request.getfixturevalue("s3"), BUCKET)
+
+
+def leftovers(store: AudioStore, tmp_path: Path) -> list[str]:
+    """Everything the store holds: files under the disk store's folder, or objects in the bucket."""
+    if isinstance(store, DiskStore):
+        return [str(p) for p in tmp_path.rglob("*") if p.is_file()]
+    listing = store.client.list_objects_v2(Bucket=BUCKET)
+    return [item["Key"] for item in listing.get("Contents", [])]
 
 
 def test_spec_key_is_the_chunk_key_of_its_sound_inputs() -> None:
@@ -105,54 +126,59 @@ def test_spec_key_is_the_chunk_key_of_its_sound_inputs() -> None:
     assert SPEC.model_copy(update={"previous_text": "Other."}).key == expected
 
 
-async def test_spec_round_trips(store: DiskStore) -> None:
+async def test_spec_round_trips(store: AudioStore) -> None:
     await store.put_spec(SPEC)
 
     assert await store.get_spec(SPEC.key) == SPEC
 
 
-async def test_unknown_key_has_no_spec_and_no_audio(store: DiskStore) -> None:
+async def test_unknown_key_has_no_spec_and_no_audio(store: AudioStore) -> None:
     assert await store.get_spec("0123456789abcdef") is None
     assert await store.audio_size("0123456789abcdef") is None
 
 
-async def test_putting_a_spec_twice_is_harmless(store: DiskStore) -> None:
+async def test_putting_a_spec_twice_is_harmless(store: AudioStore) -> None:
     await store.put_spec(SPEC)
     await store.put_spec(SPEC)
 
     assert await store.get_spec(SPEC.key) == SPEC
 
 
-async def test_written_audio_reads_back_whole_and_in_ranges(store: DiskStore) -> None:
+async def test_written_audio_reads_back_whole_and_in_ranges(store: AudioStore) -> None:
     await store.write_audio(SPEC.key, pieces(AUDIO[:4000], AUDIO[4000:]))
 
     assert await store.audio_size(SPEC.key) == len(AUDIO)
     assert await store.read_audio(SPEC.key) == AUDIO
     assert await store.read_audio(SPEC.key, 100, 200) == AUDIO[100:200]
     assert await store.read_audio(SPEC.key, 10_000) == AUDIO[10_000:]
+    assert await store.read_audio(SPEC.key, 100, 100) == b""
 
 
-async def test_aborted_write_leaves_nothing_behind(store: DiskStore, tmp_path: Path) -> None:
+async def test_aborted_write_leaves_nothing_behind(store: AudioStore, tmp_path: Path) -> None:
     with pytest.raises(ConnectionError):
         await store.write_audio(SPEC.key, pieces(AUDIO[:4000], AUDIO[4000:], fail_after=1))
 
     assert await store.audio_size(SPEC.key) is None
-    assert await asyncio.to_thread(files_under, tmp_path) == []
+    assert await asyncio.to_thread(leftovers, store, tmp_path) == []
 
 
 @pytest.mark.parametrize(
     "bad_key", ["../../etc/passwd", "0123456789ABCDEF", "abc", "0123456789abcdef0"]
 )
 async def test_keys_that_are_not_16_lowercase_hex_are_refused(
-    store: DiskStore, bad_key: str
+    store: AudioStore, bad_key: str
 ) -> None:
     with pytest.raises(ValueError):
         await store.get_spec(bad_key)
     with pytest.raises(ValueError):
         await store.audio_size(bad_key)
+    with pytest.raises(ValueError):
+        await store.read_audio(bad_key)
+    with pytest.raises(ValueError):
+        await store.write_audio(bad_key, pieces(AUDIO))
 
 
-async def test_audio_is_invisible_until_the_last_piece_arrives(store: DiskStore) -> None:
+async def test_audio_is_invisible_until_the_last_piece_arrives(store: AudioStore) -> None:
     seen_mid_stream: list[int | None] = []
 
     async def watched() -> AsyncIterator[bytes]:
