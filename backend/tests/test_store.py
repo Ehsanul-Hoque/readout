@@ -8,6 +8,8 @@ from typing import Any
 
 import boto3
 import pytest
+from botocore.exceptions import ClientError
+from botocore.stub import Stubber
 from freezegun import freeze_time
 from moto import mock_aws
 
@@ -72,7 +74,7 @@ def test_key_format_is_pinned() -> None:
 KNOWN_KEY = "0894611e30a46317"  # pinned 2026-12-14; it may only change on purpose
 
 
-# --- ChunkSpec and DiskStore -----------------------------------------------------------------
+# --- ChunkSpec, and the stores (every test runs on DiskStore and R2Store) -------------------
 
 SPEC = ChunkSpec(
     spoken_text="Hello there.",
@@ -250,3 +252,17 @@ async def test_writing_a_spec_without_audio_creates_no_audio(s3: Any) -> None:
     await store.put_spec(SPEC)
 
     assert await store.audio_size(SPEC.key) is None
+
+
+async def test_s3_errors_other_than_not_found_are_not_read_as_missing(s3: Any) -> None:
+    # Missing audio with a spec present means "generate": reading a refused or failed request
+    # as missing would charge again for a chunk that is already cached.
+    store = R2Store(s3, BUCKET)
+    with Stubber(s3) as stub:
+        stub.add_client_error("head_object", "403", http_status_code=403)
+        stub.add_client_error("get_object", "InternalError", http_status_code=500)
+
+        with pytest.raises(ClientError):
+            await store.audio_size(SPEC.key)
+        with pytest.raises(ClientError):
+            await store.get_spec(SPEC.key)

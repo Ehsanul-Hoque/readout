@@ -93,6 +93,13 @@
       "line": 223,
       "old": "[piece async for piece in pieces]",
       "new": "[piece async for piece in pieces][:1]"
+    },
+    {
+      "name": "any S3 error read as missing",
+      "file": "backend/app/store.py",
+      "line": 250,
+      "old": "return error.response.get(\"Error\", {}).get(\"Code\") in {\"404\", \"NoSuchKey\", \"NotFound\"}",
+      "new": "return True"
     }
   ]
 }
