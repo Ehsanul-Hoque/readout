@@ -28,9 +28,16 @@
     {
       "name": "present settings reported as missing",
       "file": "backend/app/config.py",
-      "line": 38,
-      "old": "is None]",
-      "new": "is not None]"
+      "line": 39,
+      "old": "if not getattr(self, name)]",
+      "new": "if getattr(self, name)]"
+    },
+    {
+      "name": "empty settings accepted",
+      "file": "backend/app/config.py",
+      "line": 39,
+      "old": "if not getattr(self, name)]",
+      "new": "if getattr(self, name) is None]"
     },
     {
       "name": "disk store always used",

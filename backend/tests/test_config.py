@@ -92,6 +92,15 @@ def test_r2_store_needs_every_r2_setting() -> None:
     assert "R2_BUCKET" not in str(missing.value)
 
 
+def test_r2_store_treats_empty_settings_as_missing() -> None:
+    with pytest.raises(ValueError, match="R2_BUCKET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY"):
+        Settings(
+            _env_file=None,
+            store="r2",
+            **{**R2, "r2_bucket": "", "r2_access_key_id": "", "r2_secret_access_key": ""},
+        )
+
+
 def test_r2_store_with_every_setting_is_accepted() -> None:
     assert Settings(_env_file=None, store="r2", **R2).store == "r2"
 

@@ -35,7 +35,8 @@ class Settings(BaseSettings):
         # Fail at startup, naming what to set, rather than on the first request that needs R2.
         if self.store == "r2":
             names = ("r2_account_id", "r2_bucket", "r2_access_key_id", "r2_secret_access_key")
-            missing = [name.upper() for name in names if getattr(self, name) is None]
+            # An empty value (NAME= in .env, an empty secret) is as missing as an absent one.
+            missing = [name.upper() for name in names if not getattr(self, name)]
             if missing:
                 raise ValueError(f"STORE=r2 needs {', '.join(missing)}")
         return self
