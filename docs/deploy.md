@@ -1,0 +1,117 @@
+# Deploying the Readout backend
+
+How the backend gets from this repository to a public HTTPS address on Google Cloud Run, with
+chunk audio in a Cloudflare R2 bucket. Each step says what to run, what it does, why, and how to
+check it. Commands use shell variables for your own identifiers; set them once per terminal:
+
+```sh
+export PROJECT_ID=readout-xxxxxx         # your project's unique id
+export REGION=europe-west1               # Belgium: a low-price Cloud Run region close to London
+export BILLING_ACCOUNT=XXXXXX-XXXXXX-XXXXXX
+```
+
+Nothing here needs an ElevenLabs key: the hosted server never holds one. Every request that can
+spend credits carries the caller's own key, so a public demo can't spend the owner's credits.
+
+## 1. A project, billing and a budget alert
+
+```sh
+gcloud projects create "$PROJECT_ID" --name="Readout"
+gcloud config set project "$PROJECT_ID"
+
+gcloud billing accounts list
+gcloud billing projects link "$PROJECT_ID" --billing-account="$BILLING_ACCOUNT"
+
+gcloud services enable billingbudgets.googleapis.com
+gcloud billing budgets create --billing-account="$BILLING_ACCOUNT" \
+  --display-name="Readout" --budget-amount=5USD \
+  --filter-projects="projects/$PROJECT_ID" \
+  --threshold-rule=percent=0.5 --threshold-rule=percent=0.9 --threshold-rule=percent=1.0
+```
+
+- **Project:** the container for every resource, permission and bill below. One project per app
+  keeps it separate, and deleting the project removes all of it.
+- **Billing:** Cloud Run's free tier still needs a billing account attached. A new account's free
+  trial credit covers the demo; when the trial ends, the account must be upgraded to paid or the
+  services stop.
+- **Budget alert:** emails the billing admins at 50%, 90% and 100% of $5 a month of this
+  project's spending. It only warns; it doesn't stop anything. If `5USD` is refused, the billing
+  account uses another currency: use its amount, or create the budget in the console under
+  Billing → Budgets & alerts.
+- **Check:** `gcloud billing projects describe "$PROJECT_ID"` shows `billingEnabled: true`, and
+  `gcloud billing budgets list --billing-account="$BILLING_ACCOUNT"` lists "Readout".
+
+## 2. The APIs and an image repository
+
+```sh
+gcloud services enable run.googleapis.com artifactregistry.googleapis.com \
+  secretmanager.googleapis.com iamcredentials.googleapis.com
+
+gcloud artifacts repositories create readout \
+  --repository-format=docker --location="$REGION" \
+  --description="Readout backend images"
+```
+
+- **APIs:** a new project has almost everything switched off. Cloud Run runs the container;
+  Artifact Registry stores the image Cloud Run pulls; Secret Manager holds the R2 credentials; IAM
+  Credentials lets GitHub Actions deploy without a key file (step 9).
+- **Repository:** a private Docker registry in the same region as the service, so pulls are fast
+  and free. The free tier covers 0.5 GB of storage and one image is about 435 MB, so only the
+  latest few images are kept.
+- **Check:** `gcloud artifacts repositories list --location="$REGION"` lists `readout`.
+
+## 3. An R2 bucket and a token for it
+
+In the Cloudflare dashboard (R2 Object Storage):
+
+1. Enable R2 if asked. Cloudflare wants a payment method even for the free tier (10 GB-month of
+   storage, 1 million writes and 10 million reads a month, no egress fees).
+2. Create the bucket `readout-audio`: automatic location with the hint Western Europe (WEUR),
+   close to `europe-west1`; Standard storage (the free tier doesn't cover Infrequent Access);
+   public access off.
+3. Create an R2 API token with **Object Read & Write** on **only** `readout-audio`. Cloudflare
+   shows its Access Key ID and Secret Access Key once; they go straight into Secret Manager in
+   step 4, never into a file, the repository or a chat.
+4. Note the account ID from the R2 overview: the server's endpoint is
+   `https://<account-id>.r2.cloudflarestorage.com`.
+
+- **Why R2:** the server keeps every chunk's text (spec) and audio so a replay is free. Cloud Run's
+  disk disappears when the service scales to zero, so the cache needs a store of its own. R2 speaks
+  the S3 API and charges nothing for downloads.
+- **Why a bucket-scoped token:** if it leaked, nothing else in the Cloudflare account would be
+  reachable.
+- **Private bucket:** the app never reads R2; only the server does, with the token.
+- **Check:** the bucket is listed in R2, with public access disabled.
+
+## 4. The token in Secret Manager, and a runtime identity
+
+```sh
+echo "Paste the R2 Access Key ID, then press Enter:"
+read -rs R2_VALUE && printf %s "$R2_VALUE" | gcloud secrets create r2-access-key-id --data-file=-; unset R2_VALUE
+
+echo "Paste the R2 Secret Access Key, then press Enter:"
+read -rs R2_VALUE && printf %s "$R2_VALUE" | gcloud secrets create r2-secret-access-key --data-file=-; unset R2_VALUE
+
+gcloud iam service-accounts create readout-run --display-name="Readout Cloud Run runtime"
+export RUN_SA="readout-run@$PROJECT_ID.iam.gserviceaccount.com"
+
+for secret in r2-access-key-id r2-secret-access-key; do
+  gcloud secrets add-iam-policy-binding "$secret" \
+    --member="serviceAccount:$RUN_SA" --role=roles/secretmanager.secretAccessor
+done
+```
+
+- **Secret Manager:** stores the two values encrypted; Cloud Run passes them to the container as
+  environment variables at start (step 5). They never appear in the repository, the image, a
+  deploy command or the service's visible configuration.
+- **Pasting safely:** `read -rs` doesn't echo the value or put it in the shell history, and
+  `printf %s` writes it without a trailing newline, which would break the credential.
+- **Runtime service account:** the identity the container runs as. Cloud Run would otherwise use
+  the project's default account, which has broad rights; this one can only read these two
+  secrets, granted on each secret rather than the whole project.
+- **Check** (prints lengths, never values): the key id is 32 characters and the secret 64.
+
+  ```sh
+  gcloud secrets versions access latest --secret=r2-access-key-id | wc -c
+  gcloud secrets versions access latest --secret=r2-secret-access-key | wc -c
+  ```
