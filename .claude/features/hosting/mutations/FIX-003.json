@@ -1,0 +1,14 @@
+{
+  "tests": [
+    "tests/test_store.py"
+  ],
+  "mutations": [
+    {
+      "name": "vanished audio read as empty bytes",
+      "file": "backend/app/store.py",
+      "line": 218,
+      "old": "if data is None:",
+      "new": "if False:"
+    }
+  ]
+}

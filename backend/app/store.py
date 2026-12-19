@@ -213,8 +213,11 @@ class R2Store:
             return b""  # an empty span, as DiskStore reads it (S3 would refuse the range)
         # An HTTP Range is inclusive at both ends.
         byte_range = f"bytes={start}-" if end is None else f"bytes={start}-{end - 1}"
-        data = await asyncio.to_thread(self._get, f"audio/{_checked(key)}.mp3", byte_range)
-        return data or b""
+        name = f"audio/{_checked(key)}.mp3"
+        data = await asyncio.to_thread(self._get, name, byte_range)
+        if data is None:
+            raise FileNotFoundError(name)  # gone since its size was read, as DiskStore reports it
+        return data
 
     async def write_audio(self, key: str, pieces: AsyncIterable[bytes]) -> None:
         """Collect the whole chunk in memory (well under 1 MB) and upload it only when the stream

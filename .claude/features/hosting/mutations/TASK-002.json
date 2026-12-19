@@ -20,14 +20,14 @@
     {
       "name": "refresh writes a different object",
       "file": "backend/app/store.py",
-      "line": 233,
+      "line": 236,
       "old": "Key=name,",
       "new": "Key=name + \".copy\","
     },
     {
       "name": "copy keeps metadata, which S3 refuses on the same key",
       "file": "backend/app/store.py",
-      "line": 235,
+      "line": 238,
       "old": "MetadataDirective=\"REPLACE\"",
       "new": "MetadataDirective=\"COPY\""
     }

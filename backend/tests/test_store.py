@@ -266,3 +266,10 @@ async def test_s3_errors_other_than_not_found_are_not_read_as_missing(s3: Any) -
             await store.audio_size(SPEC.key)
         with pytest.raises(ClientError):
             await store.get_spec(SPEC.key)
+
+
+async def test_reading_audio_that_is_not_there_raises(store: AudioStore) -> None:
+    # The server sends Content-Length from audio_size before it reads; if the audio vanishes in
+    # between (an expiry), empty bytes would break that promise silently, so the read must fail.
+    with pytest.raises(FileNotFoundError):
+        await store.read_audio(SPEC.key)
