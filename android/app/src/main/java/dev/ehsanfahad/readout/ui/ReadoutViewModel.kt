@@ -106,6 +106,7 @@ class ReadoutViewModel(
     }
 
     private fun loadVoices() {
+        _voicesError.value = null // the Voice field shows its spinner again while the list reloads
         viewModelScope.launch {
             try {
                 _voices.value = container.api.voices()
