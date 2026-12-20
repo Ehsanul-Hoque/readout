@@ -194,8 +194,17 @@ minutes idle: the first `/health` took 5.7 s, later ones about 0.48 s (most of t
 trip to Belgium). The app hides most of it: it asks for the voice list and checks the key as soon as
 Home opens, so the container is usually warm by the time anyone taps Generate or Play.
 
+Measured in the app on a Pixel 7 Pro the same day (time from the Play tap to the first audio):
+2.8 s for a freshly generated chunk, 0.96 s for a cached one, and 7.7 s for a cached one right
+after 21 minutes idle, so a cold start adds about 6.7 s.
+
 `--min-instances=1` would keep one container warm at all times, at a monthly cost; it isn't worth
 it for this demo.
+
+A generation that outlives its request (the phone moved on before the audio finished) still
+completes and is stored: Cloud Run's default CPU allocation was enough in a test where the phone
+left 0.3 s after the tap and the audio was written 1.8 s later. `--no-cpu-throttling` isn't
+needed.
 
 ## 9. Keyless deploys from GitHub Actions
 

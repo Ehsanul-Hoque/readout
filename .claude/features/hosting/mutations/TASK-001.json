@@ -20,7 +20,7 @@
     {
       "name": "range header never sent",
       "file": "backend/app/store.py",
-      "line": 243,
+      "line": 244,
       "old": "{\"Range\": byte_range} if byte_range else {}",
       "new": "{}"
     },
@@ -41,7 +41,7 @@
     {
       "name": "missing object raises instead of None",
       "file": "backend/app/store.py",
-      "line": 247,
+      "line": 248,
       "old": "if _missing(error):",
       "new": "if False:"
     },
@@ -97,7 +97,7 @@
     {
       "name": "any S3 error read as missing",
       "file": "backend/app/store.py",
-      "line": 254,
+      "line": 259,
       "old": "return error.response.get(\"Error\", {}).get(\"Code\") in {\"404\", \"NoSuchKey\", \"NotFound\"}",
       "new": "return True"
     }

@@ -190,7 +190,7 @@ class R2Store:
         if await self.audio_size(spec.key) is not None:
             await asyncio.to_thread(self._touch, f"audio/{spec.key}.mp3")
         await asyncio.to_thread(
-            self._put, f"specs/{spec.key}.json", spec.model_dump_json().encode()
+            self._put, f"specs/{spec.key}.json", spec.model_dump_json().encode(), _JSON
         )
 
     async def get_spec(self, key: str) -> ChunkSpec | None:
@@ -225,10 +225,10 @@ class R2Store:
         completes, so a dropped upstream connection never leaves a truncated object."""
         name = f"audio/{_checked(key)}.mp3"
         data = b"".join([piece async for piece in pieces])
-        await asyncio.to_thread(self._put, name, data)
+        await asyncio.to_thread(self._put, name, data, _MP3)
 
-    def _put(self, name: str, data: bytes) -> None:
-        self.client.put_object(Bucket=self.bucket, Key=name, Body=data)
+    def _put(self, name: str, data: bytes, content_type: str) -> None:
+        self.client.put_object(Bucket=self.bucket, Key=name, Body=data, ContentType=content_type)
 
     def _touch(self, name: str) -> None:
         # A copy onto the same key is a new write with the same bytes; S3 requires REPLACE for it.
@@ -237,6 +237,7 @@ class R2Store:
             Key=name,
             CopySource={"Bucket": self.bucket, "Key": name},
             MetadataDirective="REPLACE",
+            ContentType=_MP3,  # REPLACE drops what it isn't given, the content type included
         )
 
     def _get(self, name: str, byte_range: str | None = None) -> bytes | None:
@@ -248,6 +249,10 @@ class R2Store:
                 return None
             raise
         return response["Body"].read()
+
+
+_JSON = "application/json"
+_MP3 = "audio/mpeg"
 
 
 def _missing(error: ClientError) -> bool:
