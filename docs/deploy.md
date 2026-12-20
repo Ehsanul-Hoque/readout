@@ -247,3 +247,51 @@ gcloud iam workload-identity-pools providers describe readout --location=global 
 - **Check:** the last command prints the provider's full name
   (`projects/<number>/locations/global/workloadIdentityPools/github/providers/readout`); the
   workflow needs it (step 10).
+
+## 10. Deploy on every change to main
+
+`.github/workflows/deploy.yml` runs after the `backend` workflow (lint and tests) passes on a push
+to `main`, or when started by hand with "Run workflow" on `main`. It authenticates through step 9,
+builds the image for amd64 with Docker Buildx, pushes it tagged with the commit SHA, deploys it
+with `gcloud run deploy --image`, and checks `/health` on the new revision.
+
+What the workflow needs from the repository (Settings → Secrets and variables → Actions), set
+from the terminal with the GitHub CLI:
+
+```sh
+export DEPLOY_SA="readout-deploy@$PROJECT_ID.iam.gserviceaccount.com"
+gh variable set GCP_REGION --body "$REGION"
+gh secret set GCP_PROJECT_ID --body "$PROJECT_ID"
+gh secret set GCP_DEPLOY_SA --body "$DEPLOY_SA"
+gh secret set GCP_WIF_PROVIDER --body "$(gcloud iam workload-identity-pools providers describe \
+  readout --location=global --workload-identity-pool=github --format='value(name)')"
+```
+
+And a cleanup policy, so the registry keeps the three newest images and stays inside its free
+tier:
+
+```sh
+cat > /tmp/readout-cleanup.json <<'JSON'
+[
+  {"name": "keep-newest", "action": {"type": "Keep"}, "mostRecentVersions": {"keepCount": 3}},
+  {"name": "delete-older", "action": {"type": "Delete"}, "condition": {"tagState": "any"}}
+]
+JSON
+gcloud artifacts repositories set-cleanup-policies readout --location="$REGION" \
+  --policy=/tmp/readout-cleanup.json --no-dry-run
+```
+
+- **Why `workflow_run`:** the checks run once, in the `backend` workflow, and the deploy only
+  starts if they passed. The deploy job alone gets `id-token: write`, the permission to ask
+  GitHub for the token that federation exchanges.
+- **Why secrets for the project id, deployer and provider:** none of them grants anything on its
+  own, but variables are printed in the Actions logs of a public repository, and secrets are
+  masked. The region is already public.
+- **Why no attestations:** Buildx would otherwise add provenance and SBOM manifests to the push;
+  a plain image is what Cloud Run imports (see step 5).
+- **Concurrency:** one deploy at a time, never cancelled midway by a newer push.
+- **Cleanup:** Artifact Registry applies the policy about once a day; Keep wins over Delete, so
+  the three newest images (the running one among them) always stay.
+- **Check:** after a merge that changes `backend/`, the Actions tab shows `backend` then
+  `deploy`; `gcloud run revisions list --service=readout --region="$REGION"` lists a revision
+  whose image tag is the commit SHA.

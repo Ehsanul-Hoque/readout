@@ -1,0 +1,75 @@
+name: deploy
+
+# Deploys the backend to Cloud Run after the backend workflow passes on main: the checks run once,
+# and a failing check means no deploy. Authenticates with Workload Identity Federation, so no
+# service account key exists anywhere (docs/deploy.md, step 9).
+on:
+  workflow_run:
+    workflows: [backend]
+    types: [completed]
+    branches: [main]
+  # A manual run ("Run workflow" on main) redeploys main. Federation only trusts main, so a run
+  # started from another branch can't authenticate.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time, and a deploy in progress is never cancelled by a newer one.
+concurrency:
+  group: deploy-readout
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: build and deploy
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write # lets the job ask GitHub for the OIDC token that Google exchanges
+    env:
+      IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/readout/backend:${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }} # the commit the checks passed on
+
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.GCP_DEPLOY_SA }}
+
+      - uses: google-github-actions/setup-gcloud@v3
+
+      - name: Log Docker in to Artifact Registry
+        run: gcloud auth configure-docker "${{ vars.GCP_REGION }}-docker.pkg.dev" --quiet
+
+      - uses: docker/setup-buildx-action@v4
+
+      # One plain image: no provenance or SBOM attestations, which add extra manifests to the push.
+      - uses: docker/build-push-action@v7
+        with:
+          context: backend
+          platforms: linux/amd64
+          push: true
+          tags: ${{ env.IMAGE }}
+          provenance: false
+          sbom: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # Only the image changes; the service keeps its account, secrets, variables and scaling.
+      - name: Deploy
+        run: >
+          gcloud run deploy readout --image="$IMAGE"
+          --region="${{ vars.GCP_REGION }}" --project="${{ secrets.GCP_PROJECT_ID }}" --quiet
+
+      - name: Check the new revision answers
+        run: |
+          url=$(gcloud run services describe readout --region="${{ vars.GCP_REGION }}" \
+            --project="${{ secrets.GCP_PROJECT_ID }}" --format='value(status.url)')
+          curl --fail --silent --show-error --retry 3 --retry-all-errors "$url/health"
