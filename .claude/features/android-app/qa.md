@@ -107,3 +107,31 @@ Readout for Android: paste text, hear it read by an ElevenLabs voice, chunk by c
 - Playback in the background on the battery-saving phone, and resume after force-stop.
 - Light and dark theme and large font on Home, Library and About.
 - `cd android && ./gradlew testDebugUnitTest lintDebug spotlessCheck assembleDebug` passes (what CI runs).
+
+## Update [2026-12-21] — Sample documents for reviewers
+
+**What changed in this update:** Home gained a "Load sample N of 10" button that fills the text field with one of ten sample documents. The samples are built from fifteen paragraphs, each its own chunk, and share paragraphs with earlier samples, so generating them in order shows some chunks already cached and others still to be paid for. A generated sample is titled "Sample N · …" in the Library, and the About screen has a "Sample documents" section. Separately, a failed voice list now shows its error and Retry under the Voice field instead of under Generate.
+
+### New test cases
+
+45. **Load a sample.** On Home, tap "Load sample 1 of 10". *Expected:* the text field holds three paragraphs (the first starts "In 1877, Thomas Edison"), the count reads about 830 characters, and the button now says "Load sample 2 of 10". Tapping it again replaces the text rather than adding to it.
+46. **Wrap and memory.** Tap the button until it reads "Load sample 10 of 10", tap once more, then force-stop and reopen the app. *Expected:* after sample 10 the button says "Load sample 1 of 10", and the number survives the restart (the text field does not).
+47. **Sample titles.** Generate sample 1. Then load sample 2, add a word, and generate it. *Expected:* the first document is titled "Sample 1 · In 1877, Thomas Edison…"; the edited one has an ordinary title (its first line).
+48. **Shared chunks.** With a voice not used before (or the local fake backend), generate sample 1 and play its second chunk, then generate sample 2. *Expected:* sample 2's first chunk (the same paragraph) shows "cache · 0 cr" and its other two "not fetched", and the document's "to play" estimate leaves the cached chunk out.
+49. **About.** *Expected:* a "Sample documents" section between Cache and Rules or api, saying the samples share paragraphs (one chunk each), so some chunks show as cached and others as not fetched, and that another voice gives fresh chunks.
+50. **Voice list failure.** Start the app with the backend stopped. *Expected:* "Can't reach the Readout server." with Retry on its right sits directly under the Voice and Speed fields; Generate's hint reads "The voice list didn't load; retry above." Start the backend and tap Retry: the error goes away while it loads (the Voice field shows a spinner), then the voices and the key's credits appear.
+51. **Generate failure.** With the voices loaded, stop the backend and tap Generate. *Expected:* the error shows under Generate with no Retry button; tapping Generate again is the retry.
+
+### New edge cases
+
+- A Retry that fails again: the error disappears while loading and comes back, so the tap visibly did something.
+- With a large font, the count line under the text field wraps only after its middle dot ("827 chars ·" / "~827 credits") and the button stays on the right.
+- On the hosted server, samples other people already played with the same voice and variant show as cached from the start; a different voice gives fresh chunks.
+- A sample paragraph edited in the code becomes a new chunk with a new cache key; the length test fails if a paragraph leaves the 220–500 character band.
+
+### Regression checks for this update
+
+- Generate with ordinary pasted text: title from the first line, unchanged.
+- Key Refresh and Clear beside the key status, and the key-error message, unchanged.
+- The Voice field's loading spinner at start-up and the voice-sample button once the list loads.
+- About screen in light and dark and at a large font, with the new section.

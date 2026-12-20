@@ -459,3 +459,10 @@
 - Why: the maintainer found the Retry button under Generate misplaced and didn't know what it did. It reloaded the voice list and re-checked the key, so for a Generate error it only made the message disappear.
 - Files modified: ui/ReadoutViewModel.kt (voicesError apart from homeError), ui/HomeScreen.kt (ErrorLine, hint text).
 - Device (Pixel 7 Pro, fake backend): server down at start shows the error and Retry under the Voice field; with the server back, one Retry loaded the voices and the key's credits; a Generate with the server unreachable shows its message alone.
+
+## [2026-12-21 14:20] REVIEW-006 findings: FIX-031 to FIX-033
+- What changed: the reviewer (verdict PASS) found two inexact sample facts, a test comment missing the link-shortening rule, and that Retry left the old error on screen while reloading. The maintainer took every recommendation.
+- FIX-031: the Edison paragraph no longer claims 1877 was the first time a voice outlived its moment (Scott's phonautograph recorded one in 1860, though it could not play it back); Blumlein "applied for a patent" in 1931 (granted 1933). Chunker check rerun: 3 chunks per sample, shared spoken text identical. TASK-036 mutations still 10 of 10.
+- FIX-032: the length test's comment names reading a link as its domain name as one of the shortening rules.
+- FIX-033: loadVoices clears the voice-list error first. Device check on the Pixel with adb reverse pointed at a local socket that accepts and never answers: spinners showed during Retry, and the error came back when the request failed.
+- Review close: PRD figures corrected (paragraphs 243–286 written / 237–313 spoken characters; about 750–830 credits per sample, about 4,000 for all ten); qa.md gained the "Update 2026-12-21" section (cases 45–51).

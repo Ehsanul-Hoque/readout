@@ -2090,14 +2090,89 @@
         "actual_steps": [
             "Maintainer found Retry under Generate misplaced and asked whether it worked (2026-12-21). It did reload the voices, but for a Generate error it only cleared the message, and for a key problem it duplicated Refresh; maintainer chose to show the voice-list error by the Voice field.",
             "ReadoutViewModel: voicesError separate from homeError (a voice reload no longer clears a Generate error). HomeScreen: ErrorLine (message, Retry on the right) under the Voice and Speed row; Retry calls refresh, so it also re-checks the key, which fails for the same reason when the server is unreachable; Generate's hint reads \"The voice list didn't load; retry above.\"; the old Retry under Generate removed.",
-            "Device check on the Pixel 7 Pro against the fake backend: started with the server down, the error and Retry sit under the Voice field; with the server back, Retry loaded the voices and the key's credits; a Generate with the server unreachable shows its message alone. Sample counter reset, backend stopped. gradlew spotlessCheck lintDebug testDebugUnitTest assembleDebug passed."
+            "Device check on the Pixel 7 Pro against the fake backend: started with the server down, the error and Retry sit under the Voice field; with the server back, Retry loaded the voices and the key's credits; a Generate with the server unreachable shows its message alone. Sample counter reset, backend stopped. gradlew spotlessCheck lintDebug testDebugUnitTest assembleDebug passed.",
+            "Committed fix(android): show the voice list error by its field."
         ],
-        "commit": null,
+        "commit": "c1109fc",
         "verify": [
             "device"
         ],
         "found_in": "maintainer",
-        "status": "to-be-tested",
+        "status": "done",
+        "created": "2026-12-21"
+    },
+    {
+        "id": "FIX-031",
+        "category": "fix",
+        "priority": 33,
+        "cycle": "samples",
+        "depends_on": "FIX-030",
+        "description": "Correct two sample facts (REVIEW-006 #1, #2): the 1877 phonograph was the first machine to play a recorded voice back (Scott's 1860 phonautograph recorded but could not), and Blumlein applied for his stereo patent in 1931 (granted 1933).",
+        "steps": [
+            "Reword the Edison paragraph's last clause",
+            "Say Blumlein applied for a patent in 1931",
+            "Rerun the backend chunker check and the TASK-036 mutation spec",
+            "Commit the change with a scoped fix(android): correct two sample facts message"
+        ],
+        "actual_steps": [
+            "Edison: \"but it was the first machine to let people hear a recorded voice\"; Blumlein: \"applied for a patent on a way of recording sound\". Strings rewrapped evenly.",
+            "Backend chunker check (both variants): still 3 chunks per sample, shared spoken text identical, spoken lengths 237–313. TASK-036 mutations: 10 of 10 killed.",
+            "Committed fix(android): correct two sample facts."
+        ],
+        "commit": "c61a15c",
+        "verify": [
+            "host-test"
+        ],
+        "found_in": "REVIEW-006",
+        "status": "done",
+        "created": "2026-12-21"
+    },
+    {
+        "id": "FIX-032",
+        "category": "fix",
+        "priority": 33,
+        "cycle": "samples",
+        "depends_on": "FIX-030",
+        "description": "Say in the paragraph-length test's comment that reading a link as its domain name shortens a paragraph, the biggest drop in the pool and the reason for the 220 minimum (REVIEW-006 #3).",
+        "steps": [
+            "Reword the comment",
+            "Commit the change with a scoped test(android): explain the sample length margin message"
+        ],
+        "actual_steps": [
+            "SampleDocumentsTest comment: removing Markdown and reading a link as its domain name shorten a paragraph, spelling out numbers lengthens it.",
+            "Committed test(android): explain the sample length margin."
+        ],
+        "commit": "6231a1a",
+        "verify": [
+            "docs-only"
+        ],
+        "found_in": "REVIEW-006",
+        "status": "done",
+        "created": "2026-12-21"
+    },
+    {
+        "id": "FIX-033",
+        "category": "fix",
+        "priority": 33,
+        "cycle": "samples",
+        "depends_on": "FIX-030",
+        "description": "Clear the voice-list error when Retry starts reloading, so the Voice field shows its spinner and a second failure visibly re-appears (REVIEW-006 #4).",
+        "steps": [
+            "Set the voice-list error to null at the start of loadVoices",
+            "Device check: Retry against a server that never answers, then a failure",
+            "Commit the change with a scoped fix(android): clear the voice error while retrying message"
+        ],
+        "actual_steps": [
+            "ReadoutViewModel.loadVoices clears voicesError before loading.",
+            "Device check on the Pixel 7 Pro: app started with no server, then adb reverse pointed at a local socket that accepts and never answers; after Retry the error was gone and the Voice field and key line showed their spinners; when that socket closed, the error and Retry came back. adb reverse removed. gradlew spotlessCheck lintDebug testDebugUnitTest passed.",
+            "Committed fix(android): clear the voice error while retrying."
+        ],
+        "commit": "173edd3",
+        "verify": [
+            "device"
+        ],
+        "found_in": "REVIEW-006",
+        "status": "done",
         "created": "2026-12-21"
     },
     {
@@ -2107,7 +2182,10 @@
         "cycle": "samples",
         "depends_on": [
             "TASK-036",
-            "FIX-030"
+            "FIX-030",
+            "FIX-031",
+            "FIX-032",
+            "FIX-033"
         ],
         "description": "Review cycle samples with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
         "steps": [
@@ -2121,12 +2199,17 @@
             "Close with the kanban commit; maintainer runs gh pr ready, then gh pr merge --merge --delete-branch, and checks every recorded SHA is reachable from main",
             "No commit from this item beyond the review-close docs commit: suggest a scoped docs(android-app): ... message for the maintainer"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Local checks (testDebugUnitTest lintDebug spotlessCheck assembleDebug) passed; maintainer pushed android-app/samples and opened draft PR 15; CI passed.",
+            "Dispatched readout-code-reviewer from base 8f6a2e7: PASS, one P2 and five P3s, no auto-fixes; every claim verified (1860 phonautograph, Blumlein's 1931 filing, the link-shortening rule, Retry leaving the old error).",
+            "Maintainer took every recommendation (2026-12-21): FIX-031 (c61a15c), FIX-032 (6231a1a), FIX-033 (173edd3); PRD figures and qa.md Update 2026-12-21 in the review-close commit.",
+            "review-report-samples.md brought to its final state (fix status per finding, Resolution section); PR 15 description updated; no commit beyond the review-close docs commit."
+        ],
         "commit": null,
         "verify": [
             "review"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-21"
     }
 ]
