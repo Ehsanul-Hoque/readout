@@ -13,7 +13,7 @@ object SampleDocuments {
         listOf(
             "In 1877, Thomas Edison recorded his own voice reciting \"Mary had a little lamb\" on a sheet of " +
                 "tinfoil wrapped around a turning cylinder. The phonograph could play the words back only a few " +
-                "times before the foil wore out, but for the first time a voice outlived the moment it was spoken.",
+                "times before the foil wore out, but it was the first machine to let people hear a recorded voice.",
             "Listening to text frees your eyes and hands. You can follow a long article while cooking, walking " +
                 "or waiting for a train, and a good voice carries the rhythm of a sentence. Short paragraphs " +
                 "suit listening best, because each one holds a single thought you can replay.",
@@ -54,9 +54,9 @@ object SampleDocuments {
             "Human hearing covers roughly 20 to 20,000 hertz, though the top of that range falls steadily with " +
                 "age. Speech sits mostly between a few hundred and a few thousand hertz, which is why a voice " +
                 "stays clear even through a small phone speaker with no deep bass.",
-            "In 1931, the engineer Alan Blumlein patented a way of recording sound on two channels, so that a " +
-                "voice could seem to come from the left, the right or anywhere in between. Stereo took decades " +
-                "to reach most homes, but nearly every recording made today relies on the idea.",
+            "In 1931, the engineer Alan Blumlein applied for a patent on a way of recording sound on two channels, " +
+                "so that a voice could seem to come from the left, the right or anywhere in between. Stereo took " +
+                "decades to reach most homes, but nearly every recording made today relies on the idea.",
         )
 
     /** Which paragraphs make up each sample, in order: every sample after the first reuses earlier ones. */
