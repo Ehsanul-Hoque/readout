@@ -196,3 +196,54 @@ Home opens, so the container is usually warm by the time anyone taps Generate or
 
 `--min-instances=1` would keep one container warm at all times, at a monthly cost; it isn't worth
 it for this demo.
+
+## 9. Keyless deploys from GitHub Actions
+
+```sh
+export REPO_ID=1495188527     # the repository's numeric id: gh api repos/<owner>/readout --jq .id
+export RUN_SA="readout-run@$PROJECT_ID.iam.gserviceaccount.com"
+
+gcloud iam workload-identity-pools create github --location=global \
+  --display-name="GitHub Actions"
+
+gcloud iam workload-identity-pools providers create-oidc readout --location=global \
+  --workload-identity-pool=github --display-name="readout repository" \
+  --issuer-uri="https://token.actions.githubusercontent.com" \
+  --attribute-mapping="google.subject=assertion.sub,attribute.repository_id=assertion.repository_id,attribute.ref=assertion.ref" \
+  --attribute-condition="assertion.repository_id == '$REPO_ID' && assertion.ref == 'refs/heads/main'"
+
+gcloud iam service-accounts create readout-deploy --display-name="Readout GitHub deployer"
+export DEPLOY_SA="readout-deploy@$PROJECT_ID.iam.gserviceaccount.com"
+
+gcloud artifacts repositories add-iam-policy-binding readout --location="$REGION" \
+  --member="serviceAccount:$DEPLOY_SA" --role=roles/artifactregistry.writer
+gcloud run services add-iam-policy-binding readout --region="$REGION" \
+  --member="serviceAccount:$DEPLOY_SA" --role=roles/run.developer
+gcloud iam service-accounts add-iam-policy-binding "$RUN_SA" \
+  --member="serviceAccount:$DEPLOY_SA" --role=roles/iam.serviceAccountUser
+
+export POOL=$(gcloud iam workload-identity-pools describe github --location=global --format='value(name)')
+gcloud iam service-accounts add-iam-policy-binding "$DEPLOY_SA" \
+  --role=roles/iam.workloadIdentityUser \
+  --member="principalSet://iam.googleapis.com/$POOL/attribute.repository_id/$REPO_ID"
+
+gcloud iam workload-identity-pools providers describe readout --location=global \
+  --workload-identity-pool=github --format='value(name)'
+```
+
+- **How it works:** a GitHub Actions job can ask GitHub for a short-lived signed token (OIDC)
+  that says which repository and branch it runs for. Workload Identity Federation makes Google
+  trust those tokens when they match the provider's condition, and the job exchanges one for
+  about an hour's access as the deployer account. No long-lived key exists anywhere to leak or
+  rotate.
+- **The condition:** the repository's numeric id rather than its name (a deleted and recreated
+  repository with the same name gets a new id), and `refs/heads/main`, so only merged code
+  deploys, never a pull request.
+- **The deployer's rights, each as narrow as possible:** push images to the `readout`
+  repository; deploy the `readout` service (granted on the service, not the project); act as
+  `readout-run`, which deploying a service that runs as that account requires.
+- **Who may act as the deployer:** only tokens whose `repository_id` attribute is this
+  repository's.
+- **Check:** the last command prints the provider's full name
+  (`projects/<number>/locations/global/workloadIdentityPools/github/providers/readout`); the
+  workflow needs it (step 10).
