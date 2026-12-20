@@ -61,3 +61,21 @@
 - PASS-WITH-FIXES. FIX-006 (7b1c13a): uv pinned to 0.13.17, user created before the app, STORE_DIR defaults to /tmp. FIX-007 (701ec11): deploy guide fixes ($URL, build path, no personal location, no forward reference, a warning against mixing architectures). Personal details removed from these records.
 - **For TASK-014** (the real-API run), two extra checks: (1) post a played document again and check in Cloudflare that the chunk's audio LastModified moved (R2 accepts a copy onto the same key); if not, a FIX re-uploads instead. (2) Interrupt a fresh chunk after its first bytes, wait a few minutes, and check its audio is in R2; if not, redeploy with `--no-cpu-throttling` and note it in docs/deploy.md.
 - The signing setup is in `git stash` ("signing setup") for the release feature.
+
+## [2026-12-20 22:30] TASK-010 to TASK-012: keyless deploys and retention
+- TASK-010 (3e514a1): Workload Identity Federation: pool `github`, provider `readout` trusting only repository id 1495188527 on refs/heads/main; deployer `readout-deploy` with registry writer on `readout`, Cloud Run developer on the `readout` service, and act-as on `readout-run`.
+- TASK-011 (c3292ab): `deploy.yml` runs after `backend` passes on a push to main (workflow_run), or by hand on main. Buildx amd64 without attestations, tag = commit SHA, deploy, /health check. Project id, deployer and provider are repository secrets (masked in public logs); region is a variable. Registry cleanup policy keeps the newest three images. **Still to prove:** the first run after this cycle merges (Run workflow on main).
+- TASK-012: R2 lifecycle rules `specs-88-days` (specs/) and `audio-90-days` (audio/), enabled. The 90-day promise is now enforced.
+
+## [2026-12-20 22:20] TASK-014: real-API run against the hosted server
+- Budget 500 credits, **245 spent** (81 + 82 + 82 per the server's `stored chunk` logs; about 0.4 credits per character).
+- Pixel 7 Pro, release build, 3-chunk document (616 characters). Typing: a system Autofill popup took focus on the first keystrokes and swallowed characters; the text went in with 40-character batches, each checked against the field, dismissing the popup by tapping the title bar (no screenshot taken while the popup showed).
+- **Time to first audio through Cloud Run:** fresh 2,808 ms; cached 959 ms; cached after 21 minutes idle 7,680 ms (cold start about +6.7 s; the app's launch calls usually warm the service first).
+- **Disconnect (REVIEW-002 P2):** chunk 3 abandoned 0.3 s after the tap; the server's first byte came 1.5 s after the phone left and the audio was stored 0.3 s later. Generations outliving their request complete under Cloud Run's default CPU allocation, so `--no-cpu-throttling` is not needed. Generations take 1–2 s; a far slower one is the remaining (small) risk. The app counted chunk 3 as "not fetched" although ElevenLabs charged it (known limitation).
+- **Same-key copy (TASK-002/008):** a second Generate of the same text showed every chunk cached (~0 cr) and moved all three audio objects' Modified time to 21:53:59–21:54:00. R2 resets the age on a copy onto the same key.
+- **Side effect found:** the copy (`MetadataDirective=REPLACE`, no `ContentType`) cleared the objects' content type in R2. Harmless now; the fix is `ContentType="audio/mpeg"` on the put and the copy.
+- Still pending: TASK-011's first deploy.yml run, after this cycle merges.
+
+## [2026-12-20 23:30] REVIEW-003: ci cycle reviewed
+- BLOCKED on a P0, now fixed: "until 90 days after anyone last generates the same text" ignored audio first written at a chunk's first play. FIX-009 (1a20495) rewords it everywhere to "…generates the same text or first plays its audio". FIX-010 (5fbc8b2) corrects a mutant that died of a TypeError. FIX-011 (99a7073): the provider's condition also requires `workflow_ref` = deploy.yml on main.
+- **After the merge:** run deploy.yml by hand on main (Actions → deploy → Run workflow). It proves TASK-011 (the workflow, `run.developer` on the service is enough) and FIX-011 (the ref and workflow_ref claims), and ships FIX-008 and FIX-009's backend README note to the service.
