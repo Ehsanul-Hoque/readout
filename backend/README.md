@@ -46,7 +46,7 @@ The image is what Cloud Run runs: runtime dependencies only, a non-root user, no
 ```sh
 cd backend
 docker build -t readout-backend .
-docker run --rm -p 8000:8080 -e ELEVENLABS_FAKE=1 -e STORE_DIR=/tmp/audio-cache readout-backend
+docker run --rm -p 8000:8080 -e ELEVENLABS_FAKE=1 readout-backend
 ```
 
 Settings come from `-e` variables, as on Cloud Run. Build with `--platform linux/amd64` for Cloud
