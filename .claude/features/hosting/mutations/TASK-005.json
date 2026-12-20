@@ -1,0 +1,35 @@
+{
+  "tests": [
+    "tests/test_api_limits.py"
+  ],
+  "mutations": [
+    {
+      "name": "first forwarded entry trusted",
+      "file": "backend/app/limits.py",
+      "line": 56,
+      "old": ".rsplit(\",\", 1)[-1]",
+      "new": ".split(\",\")[0]"
+    },
+    {
+      "name": "forwarded header ignored",
+      "file": "backend/app/limits.py",
+      "line": 57,
+      "old": "return last or socket_host",
+      "new": "return socket_host"
+    },
+    {
+      "name": "spaces after commas kept",
+      "file": "backend/app/limits.py",
+      "line": 56,
+      "old": "[-1].strip()",
+      "new": "[-1]"
+    },
+    {
+      "name": "wrong header read",
+      "file": "backend/app/main.py",
+      "line": 120,
+      "old": "\"X-Forwarded-For\"",
+      "new": "\"X-Forwarded-Host\""
+    }
+  ]
+}

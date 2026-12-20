@@ -271,12 +271,17 @@
             "Rename the route; update tests, backend/README.md and any other live reference",
             "Commit the change with a scoped fix(backend): serve health on /health for Cloud Run message"
         ],
-        "actual_steps": [],
-        "commit": null,
+        "actual_steps": [
+            "Tests: GET /health answers ok; no route ends in z (checked over the app's routes, which also proves /health exists). RED: /health 404 and /healthz listed. GREEN: route renamed to /health; backend/README.md contract row says why.",
+            "No mutation spec (verify host-test only): the rename is pinned by both tests; no other live reference (Android, docs, mutation specs) used /healthz. 288 tests pass.",
+            "Branch hosting/deploy to be created by the maintainer before this commit (the working tree carries the change).",
+            "Branch hosting/deploy created; committed fix(backend): serve health on /health for Cloud Run."
+        ],
+        "commit": "37dc7a3",
         "verify": [
             "host-test"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-19"
     },
     {
@@ -293,13 +298,19 @@
             "Note in progress.md that the rule is confirmed on the first deploy (TASK-008)",
             "Commit the change with a scoped feat(backend): limit documents by the caller's forwarded IP message"
         ],
-        "actual_steps": [],
-        "commit": null,
+        "actual_steps": [
+            "caller_ip(forwarded_for, socket_host) in limits.py: the last X-Forwarded-For entry (the one Google's front end appends), stripped; the socket address without the header; used by the POST /v1/documents limit.",
+            "RED: two callers with different appended addresses shared one budget (200, 429). The forged-first-entry test passed against the stub (same socket) and is broken by the 'first entry trusted' mutation. GREEN as above; the existing limit tests cover the no-header case.",
+            "mutations/TASK-005.json 4 of 4 killed. Re-anchored every spec touching main.py or limits.py; backend-core TASK-022's 'document budget per key, not per IP' targeted the rewritten line and was repointed by hand (11 of 11 killed); all others kill every mutation, anchors unchanged in text. 290 tests pass.",
+            "The rule is provisional: TASK-008 logs the real X-Forwarded-For once on Cloud Run to confirm the caller is the last entry.",
+            "Committed feat(backend): limit documents by the caller's forwarded IP (with a README note on where the client IP comes from)."
+        ],
+        "commit": "0a627f2",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-19"
     },
     {
@@ -315,12 +326,18 @@
             "Check the image holds no .env and runs as a non-root user",
             "Commit the change with a scoped build(backend): add a Docker image message"
         ],
-        "actual_steps": [],
-        "commit": null,
+        "actual_steps": [
+            "backend/Dockerfile: python:3.12-slim, uv 0.13 copied from its image, uv sync --locked --no-dev --no-install-project (dependencies cached in their own layer), the app, a non-root user readout (uid 10001), uvicorn on $PORT (default 8080) via exec so SIGTERM reaches it. backend/.dockerignore keeps .env*, .venv, caches, tests, the local audio cache and README out.",
+            "Added: the maintainer installed Colima (no Docker engine on the Mac) and started it with 2 CPUs, 2 GB, 10 GB disk.",
+            "Ran the image locally with ELEVENLABS_FAKE=1 and STORE_DIR=/tmp/audio-cache: /health ok, /healthz 404, 8 voices, /v1/me without a key 401, a document posted, its chunk a miss (16,718 bytes, fake credits 25) then a hit. Runs as readout (uid 10001), /app read-only for it, no .env anywhere, no tests, no moto or pytest; logs carry only the key fingerprint; docker stop shut down cleanly in 1 s. Image 435 MB (boto3 is most of the dependencies).",
+            "Noted for TASK-008: the Mac builds arm64 images; Cloud Run runs linux/amd64, so the deploy build needs --platform linux/amd64 or Cloud Build.",
+            "Committed build(backend): add a Docker image (with an In Docker section in backend/README.md)."
+        ],
+        "commit": "ff56945",
         "verify": [
             "host-test"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-19"
     },
     {
@@ -336,12 +353,17 @@
             "Write docs/deploy.md part one: each step's command or console path, what it does, why, and how to check it, with placeholders for private identifiers",
             "Commit the change with a scoped docs(deploy): add the setup steps message"
         ],
-        "actual_steps": [],
-        "commit": null,
+        "actual_steps": [
+            "Maintainer ran, guided (no identifiers in chat): a dedicated project with the trial billing account linked, a $5 monthly budget alert at 50/90/100% on that project; enabled Cloud Run, Artifact Registry, Secret Manager and IAM Credentials APIs; Docker repository readout in europe-west1.",
+            "Maintainer created the private R2 bucket readout-audio (WEUR hint, Standard) and an Object Read & Write token scoped to it; stored its id and secret as Secret Manager secrets r2-access-key-id and r2-secret-access-key via read -rs (no echo, no history); created runtime account readout-run with secretAccessor on just those two secrets. Lengths checked: 32 and 64.",
+            "docs/deploy.md part one written: shell variables, steps 1 to 4 with what, why and a check each; identifiers as placeholders.",
+            "Committed docs(deploy): add the setup steps."
+        ],
+        "commit": "623099c",
         "verify": [
             "docs-only"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-19"
     },
     {
@@ -359,12 +381,21 @@
             "Add the build and deploy section to docs/deploy.md",
             "Commit the change with a scoped docs(deploy): add the first manual deploy message"
         ],
-        "actual_steps": [],
-        "commit": null,
+        "actual_steps": [
+            "Built the image for linux/amd64 on the Mac (Colima, emulated, about 72 s). The first deploy failed with 'Container import failed': Docker's containerd image store pushed an OCI manifest mixing OCI and Docker layer types; the maintainer switched Colima to the classic store (containerd-snapshotter false), rebuilt images pushed with no OCI types, and the deploy succeeded.",
+            "Maintainer deployed readout to europe-west1 (min 0, max 1, 1 vCPU, 512 MiB, timeout 300, runtime account readout-run, STORE=r2, ELEVENLABS_FAKE=0, R2 secrets via --set-secrets, no ELEVENLABS_KEY). Service URL https://readout-634309285561.europe-west1.run.app (public; goes into the app in TASK-009).",
+            "Checks: /health 200; /healthz answered by Google's own 404 page (confirms the reserved path); 8 voices; /v1/me without a key 401 (no fallback key); a document post with a fake well-formed key 200 in 1 s, which wrote its spec to R2 through the secrets.",
+            "X-Forwarded-For confirmed with a temporary image logging the header (built from an uncommitted patch, reverted at once; image deleted after): with a forged 10.9.8.7 the container saw '10.9.8.7, <caller>', nothing after; socket 169.254.x.x. TASK-005's last-entry rule holds; no FIX needed. Then the clean image (tag first) replaced it.",
+            "Cold start after 20 min idle: 5.7 s for /health; warm about 0.48 s (connect 0.04 s). Min instances stays 0.",
+            "Amended: the R2 same-key copy check moves to TASK-014 (it needs real audio, which costs credits; the real-API run generates a chunk anyway, then a re-post must move the audio's LastModified).",
+            "docs/deploy.md steps 5 to 8: build, push and deploy (with the import fix), what the server sees behind Cloud Run, redeploying, cold starts.",
+            "Committed docs(deploy): add the first manual deploy."
+        ],
+        "commit": "b0fcd3a",
         "verify": [
             "deployed"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-19"
     },
     {
@@ -379,14 +410,72 @@
             "Device check: a build pointed at the hosted URL loads the voice list and checks a key (both free); no document generated",
             "Commit the change with a scoped build(android): point release builds at the hosted server message"
         ],
-        "actual_steps": [],
-        "commit": null,
+        "actual_steps": [
+            "android/gradle.properties: readout.releaseBaseUrl is the Cloud Run URL (https://readout-634309285561.europe-west1.run.app); comment updated.",
+            "Built assembleRelease; the dex holds the Cloud Run URL and not localhost:8000. For the device check only, a scratch copy was zipaligned and signed with the local debug key (the real release signing is the release feature) and installed over the debug build on the Pixel 7 Pro (same key, data kept).",
+            "Device check (free calls only): Readout in front; Home showed the account's real credit balance (via Cloud Run and ElevenLabs /v1/me; the fake backend was not running) and the voice list with the sample button. No document generated, no credits spent.",
+            "Committed build(android): point release builds at the hosted server."
+        ],
+        "commit": "a6a1e0a",
         "verify": [
             "device",
             "deployed"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-19"
+    },
+    {
+        "id": "FIX-006",
+        "category": "fix",
+        "priority": 10,
+        "cycle": "deploy",
+        "depends_on": "TASK-009",
+        "description": "Harden the Dockerfile (REVIEW-002 #6, #7, #8): a writable default STORE_DIR, uv pinned to an exact version, and the user created before the app is copied.",
+        "steps": [
+            "ENV STORE_DIR=/tmp/audio-cache so STORE=disk works without the variable",
+            "Pin the uv image to the exact version the image was built with",
+            "Move useradd above COPY app so code changes don't rerun it",
+            "Rebuild and run with STORE=disk and no STORE_DIR: a document post succeeds",
+            "Commit the change with a scoped fix(backend): harden the Docker image message"
+        ],
+        "actual_steps": [
+            "Dockerfile: uv pinned to 0.13.17 (the release the floating 0.13 tag pointed at when the image was built); useradd moved above COPY app; ENV STORE_DIR=/tmp/audio-cache (comment says why). backend/README.md's docker run no longer passes STORE_DIR.",
+            "Checked with Colima: rebuilt for linux/amd64, ran with STORE=disk (default) and no STORE_DIR: a document post 200, specs written to /tmp/audio-cache as user readout.",
+            "Found while checking: a build without --platform had cached an arm64 uv image, which the classic builder then copied into the amd64 image (uv only runs at build time; the deployed image, built after the store switch, was unaffected). Removed the cached image and rebuilt: uv is x86_64. docs/deploy.md step 5 now warns about it (committed with FIX-007).",
+            "Committed fix(backend): harden the Docker image."
+        ],
+        "commit": "7b1c13a",
+        "verify": [
+            "host-test"
+        ],
+        "found_in": "REVIEW-002",
+        "status": "done",
+        "created": "2026-12-20"
+    },
+    {
+        "id": "FIX-007",
+        "category": "fix",
+        "priority": 10,
+        "cycle": "deploy",
+        "depends_on": "FIX-006",
+        "description": "Correct docs/deploy.md (REVIEW-002 #2, #3, #4, #5): set $URL, build from the repository root, no personal location, and no reference to a step that doesn't exist yet.",
+        "steps": [
+            "Keep the reviewer's $URL and build-path fixes",
+            "Replace the personal location with a neutral description",
+            "Reword the 'step 9' reference",
+            "Commit the change with a scoped docs(deploy): correct the deploy guide message"
+        ],
+        "actual_steps": [
+            "Kept the reviewer's fixes (#2 export URL after the deploy and quoted checks; #3 builds from the repository root). #4: 'from Bangladesh' became 'from a connection far from Belgium', and the balance and ISP note were removed from the hosting progress, kanban and review report. #5: the 'step 9' reference now says the keyless auth is set up later with the deploy workflow. Added the one-architecture warning found in FIX-006. Paragraphs rewrapped to 100 columns.",
+            "Committed docs(deploy): correct the deploy guide."
+        ],
+        "commit": "701ec11",
+        "verify": [
+            "docs-only"
+        ],
+        "found_in": "REVIEW-002",
+        "status": "done",
+        "created": "2026-12-20"
     },
     {
         "id": "REVIEW-002",
@@ -394,7 +483,8 @@
         "priority": 11,
         "cycle": "deploy",
         "depends_on": [
-            "TASK-009"
+            "TASK-009",
+            "FIX-007"
         ],
         "description": "Review cycle deploy with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
         "steps": [
@@ -408,12 +498,18 @@
             "Close with the kanban commit; maintainer runs gh pr ready, then gh pr merge --merge --delete-branch, and checks every recorded SHA is reachable from main",
             "No commit from this item beyond the review-close docs commit: suggest a scoped docs(hosting): ... message for the maintainer"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "CI on draft PR 12 green (backend and Android); locally ruff clean, 290 tests, Android tests, lint, spotless, debug and release builds.",
+            "The maintainer's signing setup in android/app/build.gradle.kts was stashed for the release feature (out of scope); the .gitignore 'secrets/' line goes in the close commit.",
+            "Dispatched readout-code-reviewer from base dd2e209: PASS-WITH-FIXES, one P2 (a disconnected miss as throttled background work) and eight P3s, all verified.",
+            "Maintainer took every recommendation (2026-12-20): FIX-006 7b1c13a, FIX-007 701ec11, personal details removed from hosting records, #9 won't fix, the P2 and the R2 same-key copy checked in TASK-014 (PRD Update Log 2026-12-20).",
+            "review-report-deploy.md brought to its final state; PR 12 description written; no commit beyond the review-close docs commit."
+        ],
         "commit": null,
         "verify": [
             "review"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-19"
     },
     {

@@ -1,0 +1,12 @@
+# Keep secrets, local state and dev-only files out of the image.
+.env
+.env.*
+.venv
+.audio-cache
+.pytest_cache
+.ruff_cache
+**/__pycache__
+tests
+README.md
+Dockerfile
+.dockerignore

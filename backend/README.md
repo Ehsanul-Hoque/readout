@@ -39,6 +39,19 @@ curl -s -D - -o second.mp3 localhost:8000/v1/chunks/<hash>.mp3
 With the fake client, every chunk plays the same one-second tone (`app/assets/fake-speech.mp3`).
 Interactive API docs are at <http://localhost:8000/docs>.
 
+### In Docker
+
+The image is what Cloud Run runs: runtime dependencies only, a non-root user, no `.env` inside.
+
+```sh
+cd backend
+docker build -t readout-backend .
+docker run --rm -p 8000:8080 -e ELEVENLABS_FAKE=1 readout-backend
+```
+
+Settings come from `-e` variables, as on Cloud Run. Build with `--platform linux/amd64` for Cloud
+Run when building on an Apple-silicon Mac.
+
 ## Run the tests
 
 ```sh
@@ -76,7 +89,7 @@ All paths are under `/v1`, except the health check. Error bodies are JSON:
 
 | Method and path | What it does | Key | Responses |
 |---|---|---|---|
-| `GET /healthz` | Liveness check | no | 200 |
+| `GET /health` | Liveness check (not `/healthz`: Cloud Run reserves some paths ending in z) | no | 200 |
 | `GET /v1/voices` | The eight narrator voices (a woman after each man): id, name, description, and `preview_url`, a public ElevenLabs sample that plays without a key | no | 200 |
 | `GET /v1/me` | Checks the key; remaining credits and reset date. A restricted key is valid with credits `null` | yes | 200, 401, 402, 429, 502 |
 | `GET /v1/config?install_id=…` | The install's text-preparation variant: `{"text_prep_variant": "rules"\|"api"}` | no | 200, 422 |
@@ -116,7 +129,8 @@ compare them on is the chunk listen-through rate, measured in the app.
 
 **Rate limits** (per server process): 20 document posts per minute per client IP, and 30 new
 generations per minute per key. Over the limit: 429 with `Retry-After`. Cache hits are never
-limited.
+limited. Behind Cloud Run the client IP is the last `X-Forwarded-For` entry, the one Google's
+front end appends; earlier entries come from the caller and are ignored.
 
 ## Configuration
 

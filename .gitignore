@@ -4,6 +4,7 @@ docs/plans/
 .env
 *.jks
 *.keystore
+secrets/
 
 # Python
 .venv/

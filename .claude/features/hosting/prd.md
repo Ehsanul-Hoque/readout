@@ -138,3 +138,9 @@ The author runs every console and `gcloud` step, guided; `docs/deploy.md` record
 - **Why:** the storage review found that one 90-day rule for the whole bucket expires a chunk's spec and its refreshed audio together, and Cloudflare deletes expired objects within about a day in no set order, so audio could go first and a play would charge for a chunk the app shows as cached. It also found smaller R2 robustness gaps.
 - **What changed:** the Retention decision now uses two prefix rules (`specs/` 88 days, `audio/` 90 days); the refresh happens before the spec is written. Storage fixes FIX-001 to FIX-005 (empty R2 settings, S3 errors never read as missing, audio vanishing mid-read raises, refresh order, R2 client timeouts). TASK-008 also confirms on the real bucket that a copy onto the same key resets an object's lifecycle age.
 - **Superseded items:** none (TASK-012 records the two rules in its actual steps when built).
+
+### [2026-12-20] Checks added to the real-API run (REVIEW-002)
+- **Why:** two behaviours can only be seen with generated audio, which costs credits: whether R2 accepts a copy onto the same key (the refresh that keeps audio as fresh as its spec), and whether a generation that outlives its request finishes on Cloud Run, which gives CPU only during requests by default.
+- **What changed:** the real-API check also posts a played document again and checks the audio's last-modified time moves (else the refresh re-uploads), and interrupts a fresh chunk after its first bytes, then checks its audio reached R2 (else the service runs with `--no-cpu-throttling`). The Docker image pins uv exactly and defaults `STORE_DIR` to /tmp.
+- **Superseded items:** none.
+
