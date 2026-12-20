@@ -557,13 +557,14 @@
             "Action versions checked against real tags (auth v3.1.0, setup-gcloud v3, setup-buildx v4.4.1, build-push v7.4.0; major tags v3, v3, v4, v7 exist). actionlint (via uvx actionlint-py) clean on deploy.yml and backend.yml.",
             "Amended: project id, deployer account and provider name are repository secrets (masked in public Actions logs); the region a variable. Maintainer set them with gh, and an Artifact Registry cleanup policy keeping the three newest images.",
             "docs/deploy.md step 10. Proof pending: workflow_run and workflow_dispatch only run from a file on main, so the first run happens after this cycle merges (a manual run on main).",
-            "Committed ci(backend): deploy to Cloud Run on main; stays to-be-tested until the first run on main after the merge."
+            "Committed ci(backend): deploy to Cloud Run on main; stays to-be-tested until the first run on main after the merge.",
+            "Proven: after the PR 13 merge, backend passed on main (7473c45) and deploy started by itself through workflow_run (run 50658312227); every step green: federation auth, Buildx build and push, gcloud run deploy with run.developer granted on the service only, /health on the new revision."
         ],
         "commit": "c3292ab",
         "verify": [
             "deployed"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-19"
     },
     {
@@ -743,7 +744,8 @@
         "actual_steps": [
             "Maintainer updated the provider's attribute condition, guided: repository_id == 1495188527 && ref == refs/heads/main && workflow_ref == Ehsanul-Hoque/readout/.github/workflows/deploy.yml@refs/heads/main; describe printed all three parts.",
             "docs/deploy.md step 9: the condition includes workflow_ref, with why and the rename caveat. Proof pending with TASK-011: the first deploy.yml run on main must authenticate.",
-            "Committed docs(deploy): trust only the deploy workflow; stays to-be-tested until the first deploy.yml run on main."
+            "Committed docs(deploy): trust only the deploy workflow; stays to-be-tested until the first deploy.yml run on main.",
+            "Proven by the same run: the token met repository_id, ref refs/heads/main and workflow_ref deploy.yml@refs/heads/main."
         ],
         "commit": "99a7073",
         "verify": [
@@ -751,7 +753,7 @@
             "docs-only"
         ],
         "found_in": "REVIEW-003",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-20"
     },
     {
