@@ -210,6 +210,7 @@ needed.
 
 ```sh
 export REPO_ID=1495188527     # the repository's numeric id: gh api repos/<owner>/readout --jq .id
+export WORKFLOW="Ehsanul-Hoque/readout/.github/workflows/deploy.yml@refs/heads/main"
 export RUN_SA="readout-run@$PROJECT_ID.iam.gserviceaccount.com"
 
 gcloud iam workload-identity-pools create github --location=global \
@@ -219,7 +220,7 @@ gcloud iam workload-identity-pools providers create-oidc readout --location=glob
   --workload-identity-pool=github --display-name="readout repository" \
   --issuer-uri="https://token.actions.githubusercontent.com" \
   --attribute-mapping="google.subject=assertion.sub,attribute.repository_id=assertion.repository_id,attribute.ref=assertion.ref" \
-  --attribute-condition="assertion.repository_id == '$REPO_ID' && assertion.ref == 'refs/heads/main'"
+  --attribute-condition="assertion.repository_id == '$REPO_ID' && assertion.ref == 'refs/heads/main' && assertion.workflow_ref == '$WORKFLOW'"
 
 gcloud iam service-accounts create readout-deploy --display-name="Readout GitHub deployer"
 export DEPLOY_SA="readout-deploy@$PROJECT_ID.iam.gserviceaccount.com"
@@ -246,8 +247,11 @@ gcloud iam workload-identity-pools providers describe readout --location=global 
   about an hour's access as the deployer account. No long-lived key exists anywhere to leak or
   rotate.
 - **The condition:** the repository's numeric id rather than its name (a deleted and recreated
-  repository with the same name gets a new id), and `refs/heads/main`, so only merged code
-  deploys, never a pull request.
+  repository with the same name gets a new id); `refs/heads/main`, so only merged code deploys,
+  never a pull request; and `workflow_ref`, the exact workflow file, so only `deploy.yml` can get
+  the token, not any other workflow on main. `workflow_ref` names the repository, so renaming it
+  means updating the condition (`gcloud iam workload-identity-pools providers update-oidc readout
+  --location=global --workload-identity-pool=github --attribute-condition=…`).
 - **The deployer's rights, each as narrow as possible:** push images to the `readout`
   repository; deploy the `readout` service (granted on the service, not the project); act as
   `readout-run`, which deploying a service that runs as that account requires.
