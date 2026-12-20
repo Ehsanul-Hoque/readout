@@ -315,9 +315,10 @@ In the Cloudflare dashboard, R2 → `readout-audio` → Settings → Object life
 | `audio-90-days` | `audio/` | Delete objects 90 days after upload |
 
 - **What it promises:** text and audio stay until 90 days after anyone last generates the same
-  text. The age resets on every write and never on a read: generating a document rewrites its
-  chunks' specs, and the server refreshes existing audio first (a copy onto the same key), so a
-  play keeps nothing alive but a new Generate does.
+  text or first plays its audio. The age resets on every write and never on a read: generating a
+  document rewrites its chunks' specs and refreshes their existing audio (a copy onto the same
+  key), and a chunk's first play writes its audio. A replay keeps nothing alive; a new Generate,
+  or a chunk's first play, does.
 - **Why two rules:** Cloudflare removes expired objects typically within 24 hours, in no set order.
   With one rule, a chunk's audio could be deleted before its equally old spec, and the next play
   would generate, and charge for, audio the app shows as cached. Expiring specs two days earlier

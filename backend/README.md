@@ -155,8 +155,9 @@ Read from environment variables, or `backend/.env` locally.
 - **Don't paste personal or sensitive information.** Text and generated audio are cached on the
   server, keyed by a hash of the content, and replay for anyone who submits the same text with
   the same voice. The hosted server keeps them until 90 days after anyone last generates the
-  same text: R2 lifecycle rules delete a chunk's text 88 days and its audio 90 days after their
-  last write, and generating the same text again rewrites both (plays don't). See
+  same text or first plays its audio: R2 lifecycle rules delete a chunk's text 88 days and its
+  audio 90 days after their last write. Generating the text writes its specs (and refreshes audio
+  that exists), a chunk's first play writes its audio, and replays write nothing. See
   `docs/deploy.md`, step 11. A local server keeps them in `STORE_DIR` until you delete the
   folder.
 

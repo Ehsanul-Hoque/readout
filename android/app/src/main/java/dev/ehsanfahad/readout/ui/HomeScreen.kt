@@ -242,7 +242,8 @@ private fun TextSection(
         )
         Text(
             "Don't paste personal or sensitive information. Text and generated audio stay on the server " +
-                "until 90 days after anyone last generates the same text, and replay for anyone who submits it.",
+                "until 90 days after anyone last generates the same text or first plays its audio, and replay " +
+                "for anyone who submits it.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
