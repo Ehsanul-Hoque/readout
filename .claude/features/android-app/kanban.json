@@ -2034,5 +2034,60 @@
         ],
         "status": "done",
         "created": "2026-12-19"
+    },
+    {
+        "id": "TASK-036",
+        "category": "task",
+        "priority": 33,
+        "cycle": "samples",
+        "depends_on": "REVIEW-005",
+        "description": "Add ten overlapping sample documents that Home loads with a \"Load sample N of 10\" button, title generated samples \"Sample N · …\" in the Library, and explain the shared paragraphs and shared cache on the About screen.",
+        "steps": [
+            "Create branch android-app/samples from main",
+            "Write the samples as pure Kotlin data: a pool of about fifteen paragraphs (about 230 characters each, short prose about listening and audio carrying numbers, a year, a URL, an email address and a little Markdown) and ten samples of three paragraphs each, every sample after the first sharing one or two paragraphs with earlier ones",
+            "Test first on the JVM: paragraph lengths inside the chunk limits with room for the rules variant, overlap and new paragraphs per sample, every pool paragraph used, next number wraps 10 to 1, only exact sample text gets a sample title; stub, RED on assertions, then GREEN",
+            "Run all samples once through the backend's chunk_document under both variants (a scratch script, no server, no credits) and confirm one chunk per paragraph and identical spoken text for shared paragraphs; record the result in progress.md",
+            "Keep the next sample number in DataStore settings; add the \"Load sample N of 10\" text button under Home's text field that replaces the text and advances the number",
+            "Title a generated document \"Sample N · \" plus the usual first-line title when its text is exactly sample N",
+            "Add the About screen's sample-documents note: samples share paragraphs and each paragraph is a chunk, so some chunks may show cached and others fresh; samples others generated with the same voice and variant play as cached, and another voice gives fresh chunks",
+            "Write the mutation spec and run mutate-android.py until every mutation is killed",
+            "Device check on the Pixel 7 Pro against the fake backend: button text and wrap, restart keeps the number, generating samples 1 then 2 shows the shared chunk as cached, Library titles, About note in light and dark",
+            "Commit the change with a scoped feat(android): add sample documents message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked",
+            "device"
+        ],
+        "status": "todo",
+        "created": "2026-12-21"
+    },
+    {
+        "id": "REVIEW-006",
+        "category": "review",
+        "priority": 34,
+        "cycle": "samples",
+        "depends_on": "TASK-036",
+        "description": "Review cycle samples with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
+        "steps": [
+            "Run the full Android checks from android/: ./gradlew testDebugUnitTest lintDebug spotlessCheck assembleDebug",
+            "Maintainer pushes branch android-app/samples and opens a draft PR with a real description, so CI runs before the review",
+            "Dispatch the readout-code-reviewer subagent with the folder .claude/features/android-app/, base ref = the commit before this cycle's first commit, and tell it to write review-report-samples.md; it must check the samples against the backend's chunking limits and the About note against the cache key; it must not read backend/.env or call the real API",
+            "Verify every reviewer claim before reporting it; present open findings with a recommendation each and let the maintainer decide",
+            "Add one FIX item (found_in this review id) per accepted finding, each with its own commit; a BLOCKED verdict means the cycle is not done until they are",
+            "Bring review-report-samples.md to its final state: fix status per finding with SHAs, and a Resolution section",
+            "Run validate_kanban.py with --repo . to prove every commit SHA in this cycle exists",
+            "Close with the kanban commit; maintainer runs gh pr ready, then gh pr merge --merge --delete-branch, and checks every recorded SHA is reachable from main",
+            "No commit from this item beyond the review-close docs commit: suggest a scoped docs(android-app): ... message for the maintainer"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "review"
+        ],
+        "status": "todo",
+        "created": "2026-12-21"
     }
 ]
