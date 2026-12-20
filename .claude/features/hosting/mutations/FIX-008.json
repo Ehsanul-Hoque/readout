@@ -1,0 +1,28 @@
+{
+  "tests": [
+    "tests/test_store.py"
+  ],
+  "mutations": [
+    {
+      "name": "spec stored as audio",
+      "file": "backend/app/store.py",
+      "line": 193,
+      "old": "spec.model_dump_json().encode(), _JSON",
+      "new": "spec.model_dump_json().encode(), _MP3"
+    },
+    {
+      "name": "audio stored as JSON",
+      "file": "backend/app/store.py",
+      "line": 228,
+      "old": "self._put, name, data, _MP3",
+      "new": "self._put, name, data, _JSON"
+    },
+    {
+      "name": "refresh drops the content type",
+      "file": "backend/app/store.py",
+      "line": 240,
+      "old": "ContentType=_MP3,",
+      "new": ""
+    }
+  ]
+}

@@ -291,3 +291,16 @@ async def test_a_failed_audio_refresh_writes_no_spec(
         await store.put_spec(SPEC)
 
     assert await store.get_spec(SPEC.key) is None
+
+
+async def test_objects_carry_their_content_type_through_a_refresh(s3: Any) -> None:
+    # A copy with MetadataDirective=REPLACE drops anything it isn't given, the type included.
+    store = R2Store(s3, BUCKET)
+    await store.write_audio(SPEC.key, pieces(AUDIO))
+    written = s3.head_object(Bucket=BUCKET, Key=f"audio/{SPEC.key}.mp3")["ContentType"]
+
+    await store.put_spec(SPEC)
+
+    refreshed = s3.head_object(Bucket=BUCKET, Key=f"audio/{SPEC.key}.mp3")["ContentType"]
+    spec = s3.head_object(Bucket=BUCKET, Key=f"specs/{SPEC.key}.json")["ContentType"]
+    assert (written, refreshed, spec) == ("audio/mpeg", "audio/mpeg", "application/json")

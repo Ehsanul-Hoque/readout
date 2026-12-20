@@ -525,12 +525,18 @@
             "Add the section to docs/deploy.md, with placeholders for private identifiers",
             "Commit the change with a scoped docs(deploy): add keyless CI auth message"
         ],
-        "actual_steps": [],
-        "commit": null,
+        "actual_steps": [
+            "Checked the google-github-actions/auth README and examples and Google's deployment-pipelines guide.",
+            "Maintainer ran, guided: workload identity pool github and OIDC provider readout (issuer token.actions.githubusercontent.com; mapping google.subject, repository_id, ref; condition repository_id == 1495188527 and ref == refs/heads/main); deployer account readout-deploy with artifactregistry.writer on the readout repository, run.developer on the readout service (not the project), serviceAccountUser on readout-run; workloadIdentityUser on readout-deploy for principalSet attribute.repository_id/1495188527.",
+            "Amended: the condition uses the repository's numeric id instead of its name (a recreated repository with the same name can't deploy). run.developer is granted on the service only; if deploy.yml's first run lacks a permission, widen just that grant.",
+            "docs/deploy.md step 9 written. Branch hosting/ci to be created by the maintainer before this commit.",
+            "Branch hosting/ci created; committed docs(deploy): add keyless CI auth."
+        ],
+        "commit": "3e514a1",
         "verify": [
             "docs-only"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-19"
     },
     {
@@ -546,12 +552,18 @@
             "Prove it with a real run after merge to main: the new revision serves /health",
             "Commit the change with a scoped ci(backend): deploy to Cloud Run on main message"
         ],
-        "actual_steps": [],
-        "commit": null,
+        "actual_steps": [
+            ".github/workflows/deploy.yml: runs on workflow_run after the backend workflow succeeds on a push to main (amended: the checks run once in backend.yml instead of being repeated), or by hand (workflow_dispatch, which only authenticates from main); deploy job alone has id-token: write; concurrency deploy-readout, never cancelled; checkout of the checked commit; google-github-actions/auth@v3 and setup-gcloud@v3; Buildx (setup-buildx-action@v4, build-push-action@v7) amd64, no provenance or SBOM, gha cache, tag = commit SHA; gcloud run deploy --image; curl /health on the new URL.",
+            "Action versions checked against real tags (auth v3.1.0, setup-gcloud v3, setup-buildx v4.4.1, build-push v7.4.0; major tags v3, v3, v4, v7 exist). actionlint (via uvx actionlint-py) clean on deploy.yml and backend.yml.",
+            "Amended: project id, deployer account and provider name are repository secrets (masked in public Actions logs); the region a variable. Maintainer set them with gh, and an Artifact Registry cleanup policy keeping the three newest images.",
+            "docs/deploy.md step 10. Proof pending: workflow_run and workflow_dispatch only run from a file on main, so the first run happens after this cycle merges (a manual run on main).",
+            "Committed ci(backend): deploy to Cloud Run on main; stays to-be-tested until the first run on main after the merge."
+        ],
+        "commit": "c3292ab",
         "verify": [
             "deployed"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-19"
     },
     {
@@ -566,12 +578,17 @@
             "Add the section to docs/deploy.md, including that objects are usually removed within a day of expiry",
             "Commit the change with a scoped docs(deploy): add the 90-day lifecycle rule message"
         ],
-        "actual_steps": [],
-        "commit": null,
+        "actual_steps": [
+            "Amended (REVIEW-001, PRD Update Log 2026-12-19): two prefix rules instead of one rule on the whole bucket.",
+            "Maintainer added them in the Cloudflare dashboard on readout-audio: specs-88-days (prefix specs/, delete after 88 days) and audio-90-days (prefix audio/, delete after 90 days), both enabled; Cloudflare's default multipart abort rule (7 days) left in place. Checked from the maintainer's screenshot of the rules list.",
+            "docs/deploy.md step 11 written (what it promises, why two rules, the check).",
+            "Committed docs(deploy): add the retention lifecycle rules."
+        ],
+        "commit": "ac1e9a7",
         "verify": [
             "docs-only"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-19"
     },
     {
@@ -587,12 +604,17 @@
             "Device check: both texts read correctly in light and dark",
             "Commit the change with a scoped fix(android): describe retention exactly message"
         ],
-        "actual_steps": [],
-        "commit": null,
+        "actual_steps": [
+            "About's Cache section and Home's warning now say text and audio stay until 90 days after anyone last generates the same text (and replay for anyone who sends it); the About string rewrapped evenly. backend/README.md's privacy note explains the two R2 rules (88 and 90 days after the last write; a new Generate rewrites both, plays don't) and points to docs/deploy.md step 11.",
+            "Dropped: the Android README needed no change (it doesn't describe retention).",
+            "spotlessCheck, testDebugUnitTest, assembleRelease pass. Device check on the Pixel 7 Pro (release build signed with the debug key, installed over the previous one): both texts read in full from the UI; About's Cache section checked in light and dark (theme restored); screenshots only with Readout in front.",
+            "Committed fix(android): describe retention exactly."
+        ],
+        "commit": "3265f2a",
         "verify": [
             "device"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-19"
     },
     {
@@ -608,15 +630,129 @@
             "Check the Cloud Run logs hold no key and the R2 bucket holds the chunk's spec and audio",
             "Record the results in progress.md; no commit beyond the records"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Budget agreed: 500 credits. Spent 245 (81 + 82 + 82, from the server's stored-chunk logs).",
+            "On the Pixel 7 Pro (release build against Cloud Run): typed a 3-paragraph text (616 chars; typed in checked 40-character batches because a system Autofill popup took the first keystrokes), generated (free, 3 chunks). Time to first audio: fresh 2,808 ms (miss), cached 959 ms (hit), cached after 21 minutes idle 7,680 ms (cold start).",
+            "Added (REVIEW-002): disconnect check. Chunk 2 (switched away after 1.5 s) finished as the phone left, so it didn't test the case; chunk 3 (switched away after 0.3 s): first byte 1.5 s after the phone had gone, stored in R2 0.3 s later. A generation that outlives its request completes on Cloud Run's default CPU allocation; no --no-cpu-throttling. Chunk 3 stayed 'not fetched' in the app though charged (the known limitation).",
+            "Added (TASK-008): same-key copy on real R2. Generating the same text again showed all 3 chunks cached (~0 cr) and moved all three audio objects' Modified time to the moment of the post (21:34/21:45 to 21:54). R2 accepts a copy onto the same key and resets the age, so TASK-002's refresh works as designed.",
+            "Found: the copy with MetadataDirective=REPLACE dropped the objects' content type (audio/mpeg to none in the R2 listing). Harmless (only the server reads R2 and it answers audio/mpeg itself); noted for the review. No commit beyond the records."
+        ],
         "commit": null,
         "verify": [
             "real-api",
             "deployed",
             "device"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-19"
+    },
+    {
+        "id": "FIX-008",
+        "category": "fix",
+        "priority": 16,
+        "cycle": "ci",
+        "depends_on": "TASK-014",
+        "description": "Keep chunk audio's content type in R2 (found in TASK-014): the upload and the age-refreshing copy set ContentType audio/mpeg, so the copy no longer clears it.",
+        "steps": [
+            "Test on moto: written audio has content type audio/mpeg, and still has it after a spec write refreshes it",
+            "Pass ContentType on put_object for audio and on the REPLACE copy",
+            "Mutation spec",
+            "Add the app-measured times to docs/deploy.md step 8",
+            "Commit the change with a scoped fix(backend): keep audio content type in R2 message"
+        ],
+        "actual_steps": [
+            "Test on moto: audio has content type audio/mpeg when written and after a spec write refreshes it, and the spec has application/json. RED: moto stored binary/octet-stream (R2 had guessed audio/mpeg from the name; the refresh copy then cleared it).",
+            "GREEN: R2Store._put takes a content type (specs application/json, audio audio/mpeg) and the REPLACE copy passes ContentType audio/mpeg. Objects already in the bucket keep no type until rewritten; harmless, nothing reads it.",
+            "mutations/FIX-008.json 3 of 3 killed; TASK-001, TASK-002, FIX-003, FIX-004 re-anchored and read against their lines; all killed. 291 tests pass.",
+            "docs/deploy.md step 8: the app-measured times (fresh 2.8 s, cached 0.96 s, cold 7.7 s) and the disconnect result (no --no-cpu-throttling needed).",
+            "Committed fix(backend): keep audio content type in R2."
+        ],
+        "commit": "466b807",
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "found_in": "TASK-014",
+        "status": "done",
+        "created": "2026-12-20"
+    },
+    {
+        "id": "FIX-009",
+        "category": "fix",
+        "priority": 16,
+        "cycle": "ci",
+        "depends_on": "FIX-008",
+        "description": "Make the retention wording exact (REVIEW-003 P0): text and audio stay until 90 days after anyone last generates the same text or first plays its audio.",
+        "steps": [
+            "Reword the Home warning and the About Cache section",
+            "Reword backend/README.md's privacy note and docs/deploy.md step 11",
+            "PRD Update Log entry and the retention decision",
+            "Device check on the Pixel: both texts in full",
+            "Commit the change with a scoped fix(android): count first plays in the retention wording message"
+        ],
+        "actual_steps": [
+            "Wording (a), maintainer's choice: 'until 90 days after anyone last generates the same text or first plays its audio' on the Home warning and the About Cache section (string rewrapped evenly); backend/README.md's privacy note and docs/deploy.md step 11 explain which writes reset the age (Generate writes specs and refreshes existing audio, a first play writes audio, replays write nothing); PRD retention decision amended and an Update Log entry added. The local design doc's two quotes updated too (gitignored).",
+            "spotlessCheck, testDebugUnitTest, assembleRelease pass. Device check on the Pixel 7 Pro (release build signed with the debug key): both texts read in full from the UI.",
+            "Committed fix(android): count first plays in the retention wording."
+        ],
+        "commit": "1a20495",
+        "verify": [
+            "device"
+        ],
+        "found_in": "REVIEW-003",
+        "status": "done",
+        "created": "2026-12-20"
+    },
+    {
+        "id": "FIX-010",
+        "category": "fix",
+        "priority": 16,
+        "cycle": "ci",
+        "depends_on": "FIX-009",
+        "description": "Correct the FIX-004 mutation, which called _put without the content type added by FIX-008 and died of a TypeError instead of being caught (REVIEW-003 P2).",
+        "steps": [
+            "Pass _JSON in the mutant's _put call",
+            "Run the spec: killed by the ordering test",
+            "Commit the change with a scoped test(backend): correct the refresh-order mutation message"
+        ],
+        "actual_steps": [
+            "Applied by the reviewer and verified: the mutant's _put call passes _JSON, so it no longer dies of a TypeError; killed by test_a_failed_audio_refresh_writes_no_spec (1 of 1).",
+            "Committed test(backend): correct the refresh-order mutation."
+        ],
+        "commit": "5fbc8b2",
+        "verify": [
+            "mutation-checked"
+        ],
+        "found_in": "REVIEW-003",
+        "status": "done",
+        "created": "2026-12-20"
+    },
+    {
+        "id": "FIX-011",
+        "category": "fix",
+        "priority": 16,
+        "cycle": "ci",
+        "depends_on": "FIX-010",
+        "description": "Let the federation trust only deploy.yml on main (REVIEW-003 P3): add a workflow_ref condition to the provider and document it.",
+        "steps": [
+            "Maintainer updates the provider's attribute condition with workflow_ref, guided",
+            "Update docs/deploy.md step 9 to match",
+            "Prove it with the first deploy.yml run after the merge",
+            "Commit the change with a scoped docs(deploy): trust only the deploy workflow message"
+        ],
+        "actual_steps": [
+            "Maintainer updated the provider's attribute condition, guided: repository_id == 1495188527 && ref == refs/heads/main && workflow_ref == Ehsanul-Hoque/readout/.github/workflows/deploy.yml@refs/heads/main; describe printed all three parts.",
+            "docs/deploy.md step 9: the condition includes workflow_ref, with why and the rename caveat. Proof pending with TASK-011: the first deploy.yml run on main must authenticate.",
+            "Committed docs(deploy): trust only the deploy workflow; stays to-be-tested until the first deploy.yml run on main."
+        ],
+        "commit": "99a7073",
+        "verify": [
+            "deployed",
+            "docs-only"
+        ],
+        "found_in": "REVIEW-003",
+        "status": "to-be-tested",
+        "created": "2026-12-20"
     },
     {
         "id": "REVIEW-003",
@@ -624,7 +760,9 @@
         "priority": 17,
         "cycle": "ci",
         "depends_on": [
-            "TASK-014"
+            "TASK-014",
+            "FIX-008",
+            "FIX-011"
         ],
         "description": "Review cycle ci with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
         "steps": [
@@ -638,12 +776,17 @@
             "Close with the kanban commit; maintainer runs gh pr ready, then gh pr merge --merge --delete-branch, and checks every recorded SHA is reachable from main",
             "No commit from this item beyond the review-close docs commit: suggest a scoped docs(hosting): ... message for the maintainer"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "CI on draft PR 13 green (backend and Android); locally ruff, 291 tests, Android checks and actionlint clean.",
+            "Dispatched readout-code-reviewer from base f9f5092: BLOCKED on one P0 (retention wording ignored audio first written at a play), one P2 fixed by the reviewer, two P3s; all verified. deploy.yml's security analysis found no issue beyond the workflow_ref hardening.",
+            "Maintainer took every recommendation (2026-12-20): FIX-009 1a20495, FIX-010 5fbc8b2, FIX-011 99a7073 (provider condition updated), design doc updated locally.",
+            "review-report-ci.md brought to its final state; PR 13 description written; no commit beyond the review-close docs commit. TASK-011 and FIX-011 stay to-be-tested until the first deploy.yml run on main."
+        ],
         "commit": null,
         "verify": [
             "review"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-19"
     }
 ]

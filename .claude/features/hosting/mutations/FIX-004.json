@@ -8,7 +8,7 @@
       "file": "backend/app/store.py",
       "line": 191,
       "old": "await asyncio.to_thread(self._touch, f\"audio/{spec.key}.mp3\")",
-      "new": "await asyncio.to_thread(self._put, f\"specs/{spec.key}.json\", spec.model_dump_json().encode()); await asyncio.to_thread(self._touch, f\"audio/{spec.key}.mp3\")"
+      "new": "await asyncio.to_thread(self._put, f\"specs/{spec.key}.json\", spec.model_dump_json().encode(), _JSON); await asyncio.to_thread(self._touch, f\"audio/{spec.key}.mp3\")"
     }
   ]
 }

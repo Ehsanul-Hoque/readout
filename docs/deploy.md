@@ -194,5 +194,141 @@ minutes idle: the first `/health` took 5.7 s, later ones about 0.48 s (most of t
 trip to Belgium). The app hides most of it: it asks for the voice list and checks the key as soon as
 Home opens, so the container is usually warm by the time anyone taps Generate or Play.
 
+Measured in the app on a Pixel 7 Pro the same day (time from the Play tap to the first audio):
+2.8 s for a freshly generated chunk, 0.96 s for a cached one, and 7.7 s for a cached one right
+after 21 minutes idle, so a cold start adds about 6.7 s.
+
 `--min-instances=1` would keep one container warm at all times, at a monthly cost; it isn't worth
 it for this demo.
+
+A generation that outlives its request (the phone moved on before the audio finished) still
+completes and is stored: Cloud Run's default CPU allocation was enough in a test where the phone
+left 0.3 s after the tap and the audio was written 1.8 s later. `--no-cpu-throttling` isn't
+needed.
+
+## 9. Keyless deploys from GitHub Actions
+
+```sh
+export REPO_ID=1495188527     # the repository's numeric id: gh api repos/<owner>/readout --jq .id
+export WORKFLOW="Ehsanul-Hoque/readout/.github/workflows/deploy.yml@refs/heads/main"
+export RUN_SA="readout-run@$PROJECT_ID.iam.gserviceaccount.com"
+
+gcloud iam workload-identity-pools create github --location=global \
+  --display-name="GitHub Actions"
+
+gcloud iam workload-identity-pools providers create-oidc readout --location=global \
+  --workload-identity-pool=github --display-name="readout repository" \
+  --issuer-uri="https://token.actions.githubusercontent.com" \
+  --attribute-mapping="google.subject=assertion.sub,attribute.repository_id=assertion.repository_id,attribute.ref=assertion.ref" \
+  --attribute-condition="assertion.repository_id == '$REPO_ID' && assertion.ref == 'refs/heads/main' && assertion.workflow_ref == '$WORKFLOW'"
+
+gcloud iam service-accounts create readout-deploy --display-name="Readout GitHub deployer"
+export DEPLOY_SA="readout-deploy@$PROJECT_ID.iam.gserviceaccount.com"
+
+gcloud artifacts repositories add-iam-policy-binding readout --location="$REGION" \
+  --member="serviceAccount:$DEPLOY_SA" --role=roles/artifactregistry.writer
+gcloud run services add-iam-policy-binding readout --region="$REGION" \
+  --member="serviceAccount:$DEPLOY_SA" --role=roles/run.developer
+gcloud iam service-accounts add-iam-policy-binding "$RUN_SA" \
+  --member="serviceAccount:$DEPLOY_SA" --role=roles/iam.serviceAccountUser
+
+export POOL=$(gcloud iam workload-identity-pools describe github --location=global --format='value(name)')
+gcloud iam service-accounts add-iam-policy-binding "$DEPLOY_SA" \
+  --role=roles/iam.workloadIdentityUser \
+  --member="principalSet://iam.googleapis.com/$POOL/attribute.repository_id/$REPO_ID"
+
+gcloud iam workload-identity-pools providers describe readout --location=global \
+  --workload-identity-pool=github --format='value(name)'
+```
+
+- **How it works:** a GitHub Actions job can ask GitHub for a short-lived signed token (OIDC)
+  that says which repository and branch it runs for. Workload Identity Federation makes Google
+  trust those tokens when they match the provider's condition, and the job exchanges one for
+  about an hour's access as the deployer account. No long-lived key exists anywhere to leak or
+  rotate.
+- **The condition:** the repository's numeric id rather than its name (a deleted and recreated
+  repository with the same name gets a new id); `refs/heads/main`, so only merged code deploys,
+  never a pull request; and `workflow_ref`, the exact workflow file, so only `deploy.yml` can get
+  the token, not any other workflow on main. `workflow_ref` names the repository, so renaming it
+  means updating the condition (`gcloud iam workload-identity-pools providers update-oidc readout
+  --location=global --workload-identity-pool=github --attribute-condition=…`).
+- **The deployer's rights, each as narrow as possible:** push images to the `readout`
+  repository; deploy the `readout` service (granted on the service, not the project); act as
+  `readout-run`, which deploying a service that runs as that account requires.
+- **Who may act as the deployer:** only tokens whose `repository_id` attribute is this
+  repository's.
+- **Check:** the last command prints the provider's full name
+  (`projects/<number>/locations/global/workloadIdentityPools/github/providers/readout`); the
+  workflow needs it (step 10).
+
+## 10. Deploy on every change to main
+
+`.github/workflows/deploy.yml` runs after the `backend` workflow (lint and tests) passes on a push
+to `main`, or when started by hand with "Run workflow" on `main`. It authenticates through step 9,
+builds the image for amd64 with Docker Buildx, pushes it tagged with the commit SHA, deploys it
+with `gcloud run deploy --image`, and checks `/health` on the new revision.
+
+What the workflow needs from the repository (Settings → Secrets and variables → Actions), set
+from the terminal with the GitHub CLI:
+
+```sh
+export DEPLOY_SA="readout-deploy@$PROJECT_ID.iam.gserviceaccount.com"
+gh variable set GCP_REGION --body "$REGION"
+gh secret set GCP_PROJECT_ID --body "$PROJECT_ID"
+gh secret set GCP_DEPLOY_SA --body "$DEPLOY_SA"
+gh secret set GCP_WIF_PROVIDER --body "$(gcloud iam workload-identity-pools providers describe \
+  readout --location=global --workload-identity-pool=github --format='value(name)')"
+```
+
+And a cleanup policy, so the registry keeps the three newest images and stays inside its free
+tier:
+
+```sh
+cat > /tmp/readout-cleanup.json <<'JSON'
+[
+  {"name": "keep-newest", "action": {"type": "Keep"}, "mostRecentVersions": {"keepCount": 3}},
+  {"name": "delete-older", "action": {"type": "Delete"}, "condition": {"tagState": "any"}}
+]
+JSON
+gcloud artifacts repositories set-cleanup-policies readout --location="$REGION" \
+  --policy=/tmp/readout-cleanup.json --no-dry-run
+```
+
+- **Why `workflow_run`:** the checks run once, in the `backend` workflow, and the deploy only
+  starts if they passed. The deploy job alone gets `id-token: write`, the permission to ask
+  GitHub for the token that federation exchanges.
+- **Why secrets for the project id, deployer and provider:** none of them grants anything on its
+  own, but variables are printed in the Actions logs of a public repository, and secrets are
+  masked. The region is already public.
+- **Why no attestations:** Buildx would otherwise add provenance and SBOM manifests to the push;
+  a plain image is what Cloud Run imports (see step 5).
+- **Concurrency:** one deploy at a time, never cancelled midway by a newer push.
+- **Cleanup:** Artifact Registry applies the policy about once a day; Keep wins over Delete, so
+  the three newest images (the running one among them) always stay.
+- **Check:** after a merge that changes `backend/`, the Actions tab shows `backend` then
+  `deploy`; `gcloud run revisions list --service=readout --region="$REGION"` lists a revision
+  whose image tag is the commit SHA.
+
+## 11. Retention: two lifecycle rules
+
+In the Cloudflare dashboard, R2 → `readout-audio` → Settings → Object lifecycle rules, add:
+
+| Rule name | Prefix | Action |
+|---|---|---|
+| `specs-88-days` | `specs/` | Delete objects 88 days after upload |
+| `audio-90-days` | `audio/` | Delete objects 90 days after upload |
+
+- **What it promises:** text and audio stay until 90 days after anyone last generates the same
+  text or first plays its audio. The age resets on every write and never on a read: generating a
+  document rewrites its chunks' specs and refreshes their existing audio (a copy onto the same
+  key), and a chunk's first play writes its audio. A replay keeps nothing alive; a new Generate,
+  or a chunk's first play, does.
+- **Why two rules:** Cloudflare removes expired objects typically within 24 hours, in no set order.
+  With one rule, a chunk's audio could be deleted before its equally old spec, and the next play
+  would generate, and charge for, audio the app shows as cached. Expiring specs two days earlier
+  makes the text always go first, which is harmless: audio without its spec still plays free, and
+  the next Generate writes the spec again and refreshes the audio.
+- **The default multipart rule** (abort incomplete uploads after 7 days) can stay; the server
+  never uses multipart uploads.
+- **Check:** the rules list shows both rules enabled with their prefixes; each rule's edit page
+  shows its number of days.

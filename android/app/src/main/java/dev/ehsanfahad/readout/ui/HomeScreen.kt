@@ -241,8 +241,9 @@ private fun TextSection(
             color = if (tooLong) MaterialTheme.colorScheme.error else Color.Unspecified,
         )
         Text(
-            "Don't paste personal or sensitive information. Text and generated audio are cached on the server " +
-                "for up to 90 days and replay for anyone who submits the same text.",
+            "Don't paste personal or sensitive information. Text and generated audio stay on the server " +
+                "until 90 days after anyone last generates the same text or first plays its audio, and replay " +
+                "for anyone who submits it.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
