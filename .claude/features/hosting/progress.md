@@ -24,3 +24,40 @@
 - Fixes: FIX-001 empty R2 settings count as missing (f06a461); FIX-002 a test that S3 errors other than not-found raise (45c0fb6); FIX-003 `read_audio` raises when the object has gone (8b4bffc); FIX-004 audio refreshed before the spec is written (58369cc); FIX-005 R2 client timeouts 5 s/15 s, standard retries, 3 attempts in all (fa481d9; botocore's `max_attempts` means retries, so `total_max_attempts` is used). #5 (an extra HEAD per chunk on a post) won't fix.
 - Mutation anchors: `--update` put four anchors on the wrong copy of a repeated line, one of them already wrong since TASK-002; all repointed and read against their line text.
 - For TASK-008 on the real bucket: check that a copy onto the same key is accepted and moves the object's LastModified; if not, the refresh re-uploads instead.
+
+## [2026-12-19 07:10] TASK-004 and TASK-005: /health and the caller's IP
+- TASK-004 (37dc7a3): `/healthz` is now `/health` (Cloud Run reserves some paths ending in z); a test checks that no route ends in z. The local design doc's contract row is amended too (gitignored).
+- TASK-005: the per-IP limit on `POST /v1/documents` keys on `caller_ip()`: the last entry of `X-Forwarded-For`, which Google's front end appends with the caller's address; earlier entries come from the caller and are ignored; without the header (local runs) it uses the socket address. Tests: two callers behind the proxy have separate budgets; a forged first entry doesn't buy a new budget. mutations/TASK-005.json 4/4.
+- **To confirm in TASK-008:** log `X-Forwarded-For` once on the deployed service (no key in the log, removed afterwards) and check the last entry is the phone's public address. If Cloud Run adds anything after it, adjust `caller_ip` in a FIX.
+- Files modified: backend/app/limits.py, backend/app/main.py, backend/tests/test_api_limits.py, .claude/features/hosting/mutations/TASK-005.json, backend-core TASK-022.json (one mutation repointed) and other re-anchored specs.
+
+## [2026-12-19 07:50] TASK-006: Docker image
+- What changed: `backend/Dockerfile` (python:3.12-slim, uv from its image, locked runtime dependencies only, non-root user `readout`, uvicorn on `$PORT`) and `backend/.dockerignore` (no `.env*`, venv, caches, tests or local audio cache).
+- Local check with Colima (installed by the maintainer for this): fake client, disk store in /tmp. `/health` ok, `/healthz` 404, 8 voices, `/v1/me` without key 401, a chunk miss then hit. Non-root, no `.env`, no tests or dev tools, key never in logs, clean SIGTERM shutdown. 435 MB.
+- For TASK-008: build for `linux/amd64` (the Mac builds arm64; Cloud Run needs amd64), e.g. `docker build --platform linux/amd64` or Cloud Build. Colima can be stopped with `colima stop` when not needed.
+- Files modified: backend/Dockerfile, backend/.dockerignore.
+
+## [2026-12-20 09:30] TASK-007: cloud setup (maintainer-run, guided)
+- Done by the maintainer with gcloud and the Cloudflare dashboard; no project id, billing account, account id or token value was shared in chat.
+- Google Cloud: dedicated project, trial billing (USD 300 for 90 days; services stop at the end unless the account is upgraded), budget alert USD 5/month at 50/90/100% scoped to the project, APIs (Run, Artifact Registry, Secret Manager, IAM Credentials, Billing Budgets), Artifact Registry Docker repository `readout` in europe-west1.
+- Cloudflare: private bucket `readout-audio` (WEUR, Standard), Object Read & Write token scoped to it.
+- Secret Manager: `r2-access-key-id` (32 chars) and `r2-secret-access-key` (64 chars), automatic replication; runtime service account `readout-run` with `roles/secretmanager.secretAccessor` on those two secrets only.
+- docs/deploy.md steps 1–4 written. Next (TASK-008): build for linux/amd64, push, deploy with `--service-account readout-run`, `--set-secrets`, `STORE=r2`, `ELEVENLABS_FAKE=0`, max 1 instance; then check the same-key copy and the X-Forwarded-For entry on the real service.
+
+## [2026-12-20 14:20] TASK-008: first deploy
+- Live at https://readout-634309285561.europe-west1.run.app (europe-west1, min 0, max 1, 1 vCPU, 512 MiB, runtime account readout-run, STORE=r2, R2 secrets from Secret Manager, no ElevenLabs key).
+- "Container import failed" on the first try: Docker 29's containerd image store pushed an OCI manifest whose base-image layers kept Docker media types. Switching Colima to the classic store fixed it (`containerd-snapshotter: false`); `docker manifest inspect … | grep -c vnd.oci` → 0. This was my diagnosis from the manifest; the successful deploy after the switch confirms it.
+- Free checks: /health ok; /healthz is Google's own 404 page; 8 voices; /v1/me without key 401; a document post with a fake key wrote its spec to R2 (200, ~1 s).
+- X-Forwarded-For (temporary logging image, IPs only seen by the maintainer): '10.9.8.7, <caller>' with a forged first entry, nothing after; socket 169.254.x.x. Rule from TASK-005 confirmed.
+- Cold start 5.7 s after 20 minutes idle; warm ~0.48 s. Min instances stays 0: the app's launch calls warm it up.
+- The same-key copy check on real R2 moved to TASK-014 (needs generated audio).
+
+## [2026-12-20 15:00] TASK-009: release build points at Cloud Run
+- `readout.releaseBaseUrl` = https://readout-634309285561.europe-west1.run.app. The release dex contains it and not localhost.
+- Device check on the Pixel 7 Pro with a release build signed with the debug key (scratch copy, for testing only; installed over the debug build, data kept): the key check showed the account's real credit balance through the hosted server, and the voice list loaded. Free calls only.
+- The Pixel now runs this release build; TASK-014's real-API run can use it as is. The adb helper script in the scratchpad was lost with the scratchpad; plain adb commands were used.
+
+## [2026-12-20 20:00] REVIEW-002: deploy cycle reviewed
+- PASS-WITH-FIXES. FIX-006 (7b1c13a): uv pinned to 0.13.17, user created before the app, STORE_DIR defaults to /tmp. FIX-007 (701ec11): deploy guide fixes ($URL, build path, no personal location, no forward reference, a warning against mixing architectures). Personal details removed from these records.
+- **For TASK-014** (the real-API run), two extra checks: (1) post a played document again and check in Cloudflare that the chunk's audio LastModified moved (R2 accepts a copy onto the same key); if not, a FIX re-uploads instead. (2) Interrupt a fresh chunk after its first bytes, wait a few minutes, and check its audio is in R2; if not, redeploy with `--no-cpu-throttling` and note it in docs/deploy.md.
+- The signing setup is in `git stash` ("signing setup") for the release feature.
