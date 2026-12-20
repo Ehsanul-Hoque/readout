@@ -52,9 +52,10 @@ gcloud artifacts repositories create readout \
   --description="Readout backend images"
 ```
 
-- **APIs:** a new project has almost everything switched off. Cloud Run runs the container;
-  Artifact Registry stores the image Cloud Run pulls; Secret Manager holds the R2 credentials; IAM
-  Credentials lets GitHub Actions deploy without a key file (step 9).
+- **APIs:** a new project has almost everything switched off. Cloud Run runs the container; Artifact
+  Registry stores the image Cloud Run pulls; Secret Manager holds the R2 credentials; IAM
+  Credentials lets GitHub Actions deploy without a key file (set up later, with the deploy
+  workflow).
 - **Repository:** a private Docker registry in the same region as the service, so pulls are fast
   and free. The free tier covers 0.5 GB of storage, so only the latest few images are kept.
 - **Check:** `gcloud artifacts repositories list --location="$REGION"` lists `readout`.
@@ -122,8 +123,7 @@ export REPO="$REGION-docker.pkg.dev/$PROJECT_ID/readout"
 export RUN_SA="readout-run@$PROJECT_ID.iam.gserviceaccount.com"
 export R2_ACCOUNT_ID=<your Cloudflare account id>      # an identifier, not a secret
 
-cd backend
-docker build --platform linux/amd64 -t readout-backend:amd64 .
+docker build --platform linux/amd64 -t readout-backend:amd64 backend   # from the repository root
 gcloud auth configure-docker "$REGION-docker.pkg.dev"
 docker tag readout-backend:amd64 "$REPO/backend:first"
 docker push "$REPO/backend:first"
@@ -133,10 +133,16 @@ gcloud run deploy readout --image="$REPO/backend:first" --region="$REGION" \
   --min-instances=0 --max-instances=1 --cpu=1 --memory=512Mi --timeout=300 \
   --set-env-vars="STORE=r2,ELEVENLABS_FAKE=0,R2_BUCKET=readout-audio,R2_ACCOUNT_ID=$R2_ACCOUNT_ID" \
   --set-secrets="R2_ACCESS_KEY_ID=r2-access-key-id:latest,R2_SECRET_ACCESS_KEY=r2-secret-access-key:latest"
+
+export URL=$(gcloud run services describe readout --region="$REGION" --format='value(status.url)')
 ```
 
 - **`--platform linux/amd64`:** Cloud Run runs amd64 containers; an Apple-silicon Mac builds arm64
   by default (the amd64 build runs under emulation, about a minute).
+- **One architecture per machine:** the classic builder reuses a cached `FROM`/`COPY --from` image
+  whatever its architecture, so mixing builds with and without `--platform` can put an arm64 `uv`
+  into an amd64 image. Always build with `--platform linux/amd64`; if a build ran without it,
+  `docker rmi ghcr.io/astral-sh/uv:<version> python:3.12-slim` before the next one.
 - **Classic image store:** Docker's newer containerd image store pushed a manifest that mixed OCI
   and Docker layer types (the base image's layers kept their Docker labels), and Cloud Run
   refused it with "Container import failed". With Colima, `colima start --edit` and
@@ -150,8 +156,8 @@ gcloud run deploy readout --image="$REPO/backend:first" --region="$REGION" \
   most one instance (the server's in-flight deduplication and rate limits are in memory);
   secrets read at start into environment variables, so no command or setting shows their values.
   There is no `ELEVENLABS_KEY`: the hosted server has no fallback key.
-- **Check:** `curl $URL/health` answers `{"status":"ok"}`; `$URL/v1/me` without a key answers 401;
-  `$URL/healthz` answers Google's own 404 page (Cloud Run reserves it, hence `/health`).
+- **Check:** `curl "$URL/health"` answers `{"status":"ok"}`; `"$URL/v1/me"` without a key answers
+  401; `"$URL/healthz"` answers Google's own 404 page (Cloud Run reserves it, hence `/health`).
 
 ## 6. What the server sees behind Cloud Run
 
@@ -183,10 +189,10 @@ gcloud artifacts docker images delete "$REPO/backend:<old tag>" --delete-tags --
 ## 8. Cold starts
 
 With `--min-instances=0` the service stops after a while without requests, and the next request
-waits for a container to start. Measured on 2026-12-20 from Bangladesh, after 20 minutes idle:
-the first `/health` took 5.7 s, later ones about 0.48 s (most of that is the round trip to
-Belgium). The app hides most of it: it asks for the voice list and checks the key as soon as Home
-opens, so the container is usually warm by the time anyone taps Generate or Play.
+waits for a container to start. Measured on 2026-12-20 from a connection far from Belgium, after 20
+minutes idle: the first `/health` took 5.7 s, later ones about 0.48 s (most of that is the round
+trip to Belgium). The app hides most of it: it asks for the voice list and checks the key as soon as
+Home opens, so the container is usually warm by the time anyone taps Generate or Play.
 
 `--min-instances=1` would keep one container warm at all times, at a monthly cost; it isn't worth
 it for this demo.
