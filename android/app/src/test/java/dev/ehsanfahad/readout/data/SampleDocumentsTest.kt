@@ -12,8 +12,8 @@ class SampleDocumentsTest {
     @Test
     fun everyParagraphStaysAChunkOfItsOwn() {
         // The server merges a paragraph under 200 spoken characters into its neighbour and splits one over 800.
-        // Removing Markdown shortens a paragraph a little and the rules variant's spelled-out numbers lengthen
-        // it, so the written length keeps a margin on both sides.
+        // Text preparation changes a paragraph's length: removing Markdown and reading a link as its domain
+        // name shorten it, spelling out numbers lengthens it. So the written length keeps a margin on both sides.
         PARAGRAPHS.forEach { assertTrue(it, it.length in 220..500) }
     }
 
