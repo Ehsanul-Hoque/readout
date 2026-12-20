@@ -79,6 +79,7 @@ fun HomeScreen(
     val speed by model.speed.collectAsStateWithLifecycle()
     val generating by model.generating.collectAsStateWithLifecycle()
     val error by model.homeError.collectAsStateWithLifecycle()
+    val voicesError by model.voicesError.collectAsStateWithLifecycle()
     val created by model.created.collectAsStateWithLifecycle()
     val nowPlaying by model.nowPlaying.collectAsStateWithLifecycle()
     val playing by model.playing.collectAsStateWithLifecycle()
@@ -138,8 +139,8 @@ fun HomeScreen(
                                     { Spacer(Modifier.size(48.dp)) }
                                 }
 
-                                // The voice list is loading (and hasn't failed: Home then shows the error).
-                                voices.isEmpty() && error == null -> {
+                                // The voice list is loading (and hasn't failed: its error shows below the field).
+                                voices.isEmpty() && voicesError == null -> {
                                     { CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) }
                                 }
 
@@ -168,6 +169,8 @@ fun HomeScreen(
                     modifier = Modifier.weight(1f),
                 )
             }
+            // Retry also re-checks the key: when the server can't be reached, both failed.
+            voicesError?.let { ErrorLine(it, onRetry = model::refresh) }
             TextSection(
                 text,
                 onTextChange = { text = it },
@@ -189,7 +192,11 @@ fun HomeScreen(
                     }
 
                     voice == null -> {
-                        "Waiting for the voice list."
+                        if (voicesError != null) {
+                            "The voice list didn't load; retry above."
+                        } else {
+                            "Waiting for the voice list."
+                        }
                     }
 
                     else -> {
@@ -216,9 +223,6 @@ fun HomeScreen(
                     color = if (error != null) colors.error else colors.onSurfaceVariant,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
-            }
-            if (error != null || keyStatus is KeyStatus.Problem) {
-                TextButton(onClick = model::refresh) { Text("Retry") }
             }
             FirstAudioLine(firstAudio)
         }
@@ -262,6 +266,23 @@ private fun TextSection(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+/** An error with its Retry button on the right, like the key's status line with Clear and Refresh. */
+@Composable
+private fun ErrorLine(
+    message: String,
+    onRetry: () -> Unit,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            message,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        TextButton(onClick = onRetry) { Text("Retry") }
     }
 }
 

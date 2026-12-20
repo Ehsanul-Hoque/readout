@@ -453,3 +453,9 @@
 - Mutations: 10/10 killed.
 - Device (Pixel 7 Pro, fake backend): load and advance, number kept across a force-stop, Library titles, a shared paragraph shown as cache · 0 cr in sample 2 after playing it in sample 1, wrap 10 → 1, About in light and dark, Home row at font scale 1.3.
 - Notes for next developer: the paragraphs' lengths are what keep them separate chunks; edit one only with the test and, ideally, the backend chunker check. Any wording change makes it a new chunk with a new cache key.
+
+## [2026-12-21 13:55] FIX-030: voice list error by its field
+- What changed: the error for a failed voice list, with its Retry button on the right, now sits under the Voice and Speed fields instead of under Generate. Generate errors show without Retry, since tapping Generate again is the retry; key problems keep Refresh beside the key.
+- Why: the maintainer found the Retry button under Generate misplaced and didn't know what it did. It reloaded the voice list and re-checked the key, so for a Generate error it only made the message disappear.
+- Files modified: ui/ReadoutViewModel.kt (voicesError apart from homeError), ui/HomeScreen.kt (ErrorLine, hint text).
+- Device (Pixel 7 Pro, fake backend): server down at start shows the error and Retry under the Voice field; with the server back, one Retry loaded the voices and the key's credits; a Generate with the server unreachable shows its message alone.

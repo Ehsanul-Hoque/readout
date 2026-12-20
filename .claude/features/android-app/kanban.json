@@ -2061,14 +2061,42 @@
             "Settings.nextSample (DataStore int, default 1); ReadoutViewModel.loadSample(); Home: 'Load sample N of 10' TextButton beside the character count; Repository titles exact samples 'Sample N · ' + first line; About: a Sample documents section using the app's own labels (cached, not fetched). Added (not in plan): android/README.md lists the samples and SampleDocuments.kt.",
             "Mutation spec TASK-036.json: 10 of 10 killed. gradlew spotlessCheck lintDebug testDebugUnitTest assembleDebug passed.",
             "Device check on the Pixel 7 Pro against the fake backend: button loads sample 1 and advances; force-stop keeps 'sample 2'; sample 1 titled in the Library; after playing its chunk 2, sample 2 shows that paragraph as cache · 0 cr; wraps 10 to 1; About section in light and dark; Home row at font scale 1.3. Settings restored, test documents deleted, backend stopped.",
-            "Maintainer asked during the device check: the character and credit line wraps only after its middle dot at large font sizes (no-break spaces inside each part); checked on the Pixel at font scale 1.3, settings restored."
+            "Maintainer asked during the device check: the character and credit line wraps only after its middle dot at large font sizes (no-break spaces inside each part); checked on the Pixel at font scale 1.3, settings restored.",
+            "Committed feat(android): add sample documents."
         ],
-        "commit": null,
+        "commit": "ae4bdbc",
         "verify": [
             "host-test",
             "mutation-checked",
             "device"
         ],
+        "status": "done",
+        "created": "2026-12-21"
+    },
+    {
+        "id": "FIX-030",
+        "category": "fix",
+        "priority": 33,
+        "cycle": "samples",
+        "depends_on": "TASK-036",
+        "description": "Show a failed voice list's error and its Retry button under the Voice field instead of under Generate, and stop showing Retry for Generate and key errors, where it did not retry anything.",
+        "steps": [
+            "Keep the voice-list error apart from Generate's error in the view model",
+            "Show it under the Voice and Speed fields with Retry on the right, like Clear and Refresh beside the key status",
+            "Generate's hint says the voice list didn't load; Generate errors show without Retry (Generate is the retry); key problems keep Refresh",
+            "Device check on the Pixel 7 Pro: backend down at start, Retry after it is back, a Generate error",
+            "Commit the change with a scoped fix(android): show the voice list error by its field message"
+        ],
+        "actual_steps": [
+            "Maintainer found Retry under Generate misplaced and asked whether it worked (2026-12-21). It did reload the voices, but for a Generate error it only cleared the message, and for a key problem it duplicated Refresh; maintainer chose to show the voice-list error by the Voice field.",
+            "ReadoutViewModel: voicesError separate from homeError (a voice reload no longer clears a Generate error). HomeScreen: ErrorLine (message, Retry on the right) under the Voice and Speed row; Retry calls refresh, so it also re-checks the key, which fails for the same reason when the server is unreachable; Generate's hint reads \"The voice list didn't load; retry above.\"; the old Retry under Generate removed.",
+            "Device check on the Pixel 7 Pro against the fake backend: started with the server down, the error and Retry sit under the Voice field; with the server back, Retry loaded the voices and the key's credits; a Generate with the server unreachable shows its message alone. Sample counter reset, backend stopped. gradlew spotlessCheck lintDebug testDebugUnitTest assembleDebug passed."
+        ],
+        "commit": null,
+        "verify": [
+            "device"
+        ],
+        "found_in": "maintainer",
         "status": "to-be-tested",
         "created": "2026-12-21"
     },
@@ -2077,7 +2105,10 @@
         "category": "review",
         "priority": 34,
         "cycle": "samples",
-        "depends_on": "TASK-036",
+        "depends_on": [
+            "TASK-036",
+            "FIX-030"
+        ],
         "description": "Review cycle samples with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
         "steps": [
             "Run the full Android checks from android/: ./gradlew testDebugUnitTest lintDebug spotlessCheck assembleDebug",

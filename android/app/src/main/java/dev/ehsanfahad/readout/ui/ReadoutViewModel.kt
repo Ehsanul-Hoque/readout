@@ -66,9 +66,13 @@ class ReadoutViewModel(
             FirstAudioTimes(null, null, null),
         )
 
-    /** Home's message for a failed Generate or voice list, or null. */
+    /** Home's message for a failed Generate, or null. */
     private val _homeError = MutableStateFlow<String?>(null)
     val homeError: StateFlow<String?> = _homeError.asStateFlow()
+
+    /** Why the voice list failed to load, shown under the Voice field with Retry; null once it loads. */
+    private val _voicesError = MutableStateFlow<String?>(null)
+    val voicesError: StateFlow<String?> = _voicesError.asStateFlow()
 
     private val _generating = MutableStateFlow(false)
     val generating: StateFlow<Boolean> = _generating.asStateFlow()
@@ -105,9 +109,9 @@ class ReadoutViewModel(
         viewModelScope.launch {
             try {
                 _voices.value = container.api.voices()
-                _homeError.value = null
+                _voicesError.value = null
             } catch (e: Exception) {
-                _homeError.value = e.toApiError().message
+                _voicesError.value = e.toApiError().message
             }
         }
     }
