@@ -17,13 +17,14 @@ class Repository(
         voiceId: String,
     ): Long {
         val manifest = api.createDocument(DocumentRequest(text, voiceId, installId()))
-        val title =
+        val firstLine =
             text
                 .lineSequence()
                 .map { it.trim() }
                 .firstOrNull { it.isNotEmpty() }
                 .orEmpty()
-                .take(TITLE_LENGTH)
+        val sample = SampleDocuments.numberOf(text)?.let { "Sample $it · " }.orEmpty()
+        val title = (sample + firstLine).take(TITLE_LENGTH)
         return dao.insert(
             Document(
                 title = title,

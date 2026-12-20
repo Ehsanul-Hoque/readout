@@ -7,6 +7,7 @@ import dev.ehsanfahad.readout.BuildConfig
 import dev.ehsanfahad.readout.data.Chunk
 import dev.ehsanfahad.readout.data.DocumentWithChunks
 import dev.ehsanfahad.readout.data.FirstAudioTimes
+import dev.ehsanfahad.readout.data.SampleDocuments
 import dev.ehsanfahad.readout.data.VoiceDto
 import dev.ehsanfahad.readout.data.toApiError
 import dev.ehsanfahad.readout.playback.NowPlaying
@@ -65,9 +66,13 @@ class ReadoutViewModel(
             FirstAudioTimes(null, null, null),
         )
 
-    /** Home's message for a failed Generate or voice list, or null. */
+    /** Home's message for a failed Generate, or null. */
     private val _homeError = MutableStateFlow<String?>(null)
     val homeError: StateFlow<String?> = _homeError.asStateFlow()
+
+    /** Why the voice list failed to load, shown under the Voice field with Retry; null once it loads. */
+    private val _voicesError = MutableStateFlow<String?>(null)
+    val voicesError: StateFlow<String?> = _voicesError.asStateFlow()
 
     private val _generating = MutableStateFlow(false)
     val generating: StateFlow<Boolean> = _generating.asStateFlow()
@@ -101,12 +106,13 @@ class ReadoutViewModel(
     }
 
     private fun loadVoices() {
+        _voicesError.value = null // the Voice field shows its spinner again while the list reloads
         viewModelScope.launch {
             try {
                 _voices.value = container.api.voices()
-                _homeError.value = null
+                _voicesError.value = null
             } catch (e: Exception) {
-                _homeError.value = e.toApiError().message
+                _voicesError.value = e.toApiError().message
             }
         }
     }
@@ -120,6 +126,15 @@ class ReadoutViewModel(
 
     fun selectSpeed(speed: Float) {
         viewModelScope.launch { container.settings.setSpeed(speed) }
+    }
+
+    val nextSample: StateFlow<Int> = container.settings.nextSample.stateIn(viewModelScope, SharingStarted.Eagerly, 1)
+
+    /** Returns the next sample document's text for Home's field, and moves the button on to the one after. */
+    fun loadSample(): String {
+        val number = nextSample.value
+        viewModelScope.launch { container.settings.setNextSample(SampleDocuments.next(number)) }
+        return SampleDocuments.text(number)
     }
 
     /**

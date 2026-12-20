@@ -80,6 +80,14 @@ fun AboutScreen(
                     "Playback speed and the text around a chunk are not part of it.",
             )
             Section(
+                "Sample documents",
+                "Home's Load sample button fills in one of ten samples, numbered in the Library once generated. " +
+                    "The samples share some paragraphs, and each paragraph is a chunk, so a sample can show some " +
+                    "chunks as cached and free, and others as not fetched yet, costing credits when first played. " +
+                    "Chunks someone else already played with the same voice and variant show as cached; choose " +
+                    "another voice to hear fresh ones.",
+            )
+            Section(
                 "Rules or api",
                 "Each install is given one of two ways to prepare text, half and half, and the chip on each " +
                     "document shows which. \"rules\": Readout's own rules rewrite numbers, maths, links and " +

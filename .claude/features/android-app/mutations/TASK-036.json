@@ -1,0 +1,78 @@
+{
+  "tests": [
+    "*SampleDocumentsTest",
+    "*RepositoryTest"
+  ],
+  "mutations": [
+    {
+      "name": "samples joined without blank lines",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/SampleDocuments.kt",
+      "line": 80,
+      "old": "joinToString(\"\\n\\n\")",
+      "new": "joinToString(\" \")"
+    },
+    {
+      "name": "wrong sample returned",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/SampleDocuments.kt",
+      "line": 80,
+      "old": "PLAN[number - 1]",
+      "new": "PLAN[number % COUNT]"
+    },
+    {
+      "name": "next never wraps",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/SampleDocuments.kt",
+      "line": 83,
+      "old": "number % COUNT + 1",
+      "new": "minOf(number + 1, COUNT)"
+    },
+    {
+      "name": "next skips one",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/SampleDocuments.kt",
+      "line": 83,
+      "old": "number % COUNT + 1",
+      "new": "(number + 1) % COUNT + 1"
+    },
+    {
+      "name": "edited sample still a sample",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/SampleDocuments.kt",
+      "line": 86,
+      "old": "text == text(it)",
+      "new": "text.startsWith(text(it))"
+    },
+    {
+      "name": "last sample never matched",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/SampleDocuments.kt",
+      "line": 86,
+      "old": "(1..COUNT)",
+      "new": "(1 until COUNT)"
+    },
+    {
+      "name": "a sample shares nothing",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/SampleDocuments.kt",
+      "line": 69,
+      "old": "listOf(7, 3, 8)",
+      "new": "listOf(14, 13, 8)"
+    },
+    {
+      "name": "a sample adds nothing",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/SampleDocuments.kt",
+      "line": 69,
+      "old": "listOf(7, 3, 8)",
+      "new": "listOf(7, 3, 6)"
+    },
+    {
+      "name": "a paragraph too short to stay a chunk",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/SampleDocuments.kt",
+      "line": 14,
+      "old": "\"In 1877, Thomas Edison recorded his own voice reciting \\\"Mary had a little lamb\\\" on a sheet of \" +",
+      "new": "\"In 1877. \" +"
+    },
+    {
+      "name": "sample title dropped",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Repository.kt",
+      "line": 26,
+      "old": "?.let { \"Sample $it · \" }",
+      "new": "?.let { \"\" }"
+    }
+  ]
+}

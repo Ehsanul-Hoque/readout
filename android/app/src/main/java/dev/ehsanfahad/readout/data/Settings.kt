@@ -3,6 +3,7 @@ package dev.ehsanfahad.readout.data
 import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -61,6 +62,13 @@ class Settings(
         store.edit { it[SPEED] = speed }
     }
 
+    /** The sample document Home's button loads next (see [SampleDocuments]). */
+    val nextSample: Flow<Int> = store.data.map { it[NEXT_SAMPLE] ?: 1 }
+
+    suspend fun setNextSample(number: Int) {
+        store.edit { it[NEXT_SAMPLE] = number }
+    }
+
     /** The last time-to-first-audio readings, shown on Home. */
     val firstAudioTimes: Flow<FirstAudioTimes> =
         store.data.map { FirstAudioTimes(it[FIRST_AUDIO_FRESH_MS], it[FIRST_AUDIO_CACHED_MS], it[FIRST_AUDIO_VARIANT]) }
@@ -84,6 +92,7 @@ class Settings(
         val API_KEY = stringPreferencesKey("api_key_sealed")
         val VOICE_ID = stringPreferencesKey("voice_id")
         val SPEED = floatPreferencesKey("speed")
+        val NEXT_SAMPLE = intPreferencesKey("next_sample")
         val INSTALL_ID = stringPreferencesKey("install_id")
         val FIRST_AUDIO_FRESH_MS = longPreferencesKey("first_audio_fresh_ms")
         val FIRST_AUDIO_CACHED_MS = longPreferencesKey("first_audio_cached_ms")

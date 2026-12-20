@@ -83,6 +83,33 @@ class RepositoryTest {
         }
 
     @Test
+    fun aSampleDocumentIsTitledWithItsNumber() =
+        runTest {
+            server.enqueue(manifest("aaaa" to false))
+            server.enqueue(manifest("aaaa" to false))
+            val sample = SampleDocuments.text(2)
+
+            val exact = repository().createDocument(sample, "voice-1")
+            val edited = repository().createDocument("$sample More.", "voice-1")
+
+            val firstLine = sample.lineSequence().first()
+            assertEquals(
+                "Sample 2 · $firstLine".take(80),
+                db
+                    .library()
+                    .document(exact)!!
+                    .document.title,
+            )
+            assertEquals(
+                firstLine.take(80),
+                db
+                    .library()
+                    .document(edited)!!
+                    .document.title,
+            )
+        }
+
+    @Test
     fun withoutAStoredKeyNoKeyHeaderIsSent() =
         runTest {
             key = null

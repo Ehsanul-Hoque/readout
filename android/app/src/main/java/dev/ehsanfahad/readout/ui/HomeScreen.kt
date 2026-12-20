@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.ehsanfahad.readout.R
 import dev.ehsanfahad.readout.data.FirstAudioTimes
+import dev.ehsanfahad.readout.data.SampleDocuments
 import dev.ehsanfahad.readout.data.estimateCredits
 import dev.ehsanfahad.readout.playback.Queue
 import dev.ehsanfahad.readout.playback.Speeds
@@ -78,10 +79,12 @@ fun HomeScreen(
     val speed by model.speed.collectAsStateWithLifecycle()
     val generating by model.generating.collectAsStateWithLifecycle()
     val error by model.homeError.collectAsStateWithLifecycle()
+    val voicesError by model.voicesError.collectAsStateWithLifecycle()
     val created by model.created.collectAsStateWithLifecycle()
     val nowPlaying by model.nowPlaying.collectAsStateWithLifecycle()
     val playing by model.playing.collectAsStateWithLifecycle()
     val loading by model.loading.collectAsStateWithLifecycle()
+    val nextSample by model.nextSample.collectAsStateWithLifecycle()
     var text by rememberSaveable { mutableStateOf("") }
     val voice = voices.firstOrNull { it.id == voiceId } ?: voices.firstOrNull()
     val openDocument by rememberUpdatedState(onOpenDocument)
@@ -136,8 +139,8 @@ fun HomeScreen(
                                     { Spacer(Modifier.size(48.dp)) }
                                 }
 
-                                // The voice list is loading (and hasn't failed: Home then shows the error).
-                                voices.isEmpty() && error == null -> {
+                                // The voice list is loading (and hasn't failed: its error shows below the field).
+                                voices.isEmpty() && voicesError == null -> {
                                     { CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) }
                                 }
 
@@ -166,7 +169,14 @@ fun HomeScreen(
                     modifier = Modifier.weight(1f),
                 )
             }
-            TextSection(text, onTextChange = { text = it })
+            // Retry also re-checks the key: when the server can't be reached, both failed.
+            voicesError?.let { ErrorLine(it, onRetry = model::refresh) }
+            TextSection(
+                text,
+                onTextChange = { text = it },
+                nextSample = nextSample,
+                onLoadSample = { text = model.loadSample() },
+            )
             val blocker =
                 when {
                     text.isBlank() -> {
@@ -182,7 +192,11 @@ fun HomeScreen(
                     }
 
                     voice == null -> {
-                        "Waiting for the voice list."
+                        if (voicesError != null) {
+                            "The voice list didn't load; retry above."
+                        } else {
+                            "Waiting for the voice list."
+                        }
                     }
 
                     else -> {
@@ -210,9 +224,6 @@ fun HomeScreen(
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
-            if (error != null || keyStatus is KeyStatus.Problem) {
-                TextButton(onClick = model::refresh) { Text("Retry") }
-            }
             FirstAudioLine(firstAudio)
         }
     }
@@ -222,6 +233,8 @@ fun HomeScreen(
 private fun TextSection(
     text: String,
     onTextChange: (String) -> Unit,
+    nextSample: Int,
+    onLoadSample: () -> Unit,
 ) {
     val chars = text.codePointCount(0, text.length)
     val tooLong = chars > ReadoutViewModel.MAX_DOCUMENT_CHARS
@@ -234,12 +247,18 @@ private fun TextSection(
             minLines = 8,
             modifier = Modifier.fillMaxWidth(),
         )
-        val format = NumberFormat.getIntegerInstance()
-        Text(
-            "${format.format(chars)} chars · ~${format.format(estimateCredits(text))} credits",
-            style = MaterialTheme.typography.labelLarge,
-            color = if (tooLong) MaterialTheme.colorScheme.error else Color.Unspecified,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            val format = NumberFormat.getIntegerInstance()
+            val nbsp = '\u00A0' // no-break space: with a large font the line wraps only after the dot
+            Text(
+                "${format.format(chars)}${nbsp}chars$nbsp· ~${format.format(estimateCredits(text))}${nbsp}credits",
+                style = MaterialTheme.typography.labelLarge,
+                color = if (tooLong) MaterialTheme.colorScheme.error else Color.Unspecified,
+                modifier = Modifier.weight(1f),
+            )
+            // Replaces the text: the samples share paragraphs, to show cached and fresh chunks side by side.
+            TextButton(onClick = onLoadSample) { Text("Load sample $nextSample of ${SampleDocuments.COUNT}") }
+        }
         Text(
             "Don't paste personal or sensitive information. Text and generated audio stay on the server " +
                 "until 90 days after anyone last generates the same text or first plays its audio, and replay " +
@@ -247,6 +266,23 @@ private fun TextSection(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+/** An error with its Retry button on the right, like the key's status line with Clear and Refresh. */
+@Composable
+private fun ErrorLine(
+    message: String,
+    onRetry: () -> Unit,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            message,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        TextButton(onClick = onRetry) { Text("Retry") }
     }
 }
 

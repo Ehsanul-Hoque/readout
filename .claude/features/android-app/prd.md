@@ -115,6 +115,15 @@ The look is "Paper": a warm reading app. Light theme on a cream page with ink te
 63. As a curious user or reviewer, I want the About screen to explain the "rules" and "api" variant chip, so that the label on my documents makes sense.
 64. As a reviewer, I want links from the About screen to the app's and the backend's READMEs, so that I can read the details when I want them.
 
+### Sample documents (added 2026-12-21)
+
+65. As a reviewer, I want to load a ready-made sample document into Home's text field with one tap, so that I can try Readout without writing or finding text.
+66. As a reviewer, I want ten numbered sample documents that share some paragraphs, so that generating them in order shows some chunks as already cached and others as needing credits.
+67. As a reviewer, I want the button to tell me which sample it loads next ("Load sample 4 of 10") and to remember that across restarts, so that I can work through the samples in order.
+68. As a reviewer, I want a generated sample to be titled with its number in the Library, so that I can see which samples I have already generated.
+69. As a reviewer, I want the samples to include numbers, a link, an email address and some Markdown, so that I can hear what the "rules" and "api" variants do differently.
+70. As a reviewer, I want the About screen to explain that the samples share some paragraphs (each paragraph is a chunk), so some of a sample's chunks may show as cached while others are fresh, and that samples other people generated already play as cached unless I pick another voice, so that the mix of statuses makes sense.
+
 ## Implementation Decisions
 
 **Project and stack**
@@ -195,6 +204,13 @@ The look is "Paper": a warm reading app. Light theme on a cream page with ink te
   - cache: the server keeps the text and its generated audio for up to 90 days and replays the audio for anyone who sends the same text; a chunk's cache key is its spoken text, the voice, the model, the voice settings and the text-preparation version; playback speed and the neighbouring text are not part of it;
   - the A/B variant: each install is given "rules" (Readout's own rules rewrite numbers, maths, links and email addresses; ElevenLabs normalization off) or "api" (those are left to ElevenLabs normalization, on), half and half; both drop Markdown, skip code blocks and read code names, and the chip on each document shows which prepared it.
   Two links open the public repository's Android and backend READMEs in the browser. No live values (they are already on Home and in the Library).
+- (Added 2026-12-21) **Sample documents:** ten sample documents built from a pool of about fifteen paragraphs, three paragraphs each, arranged so that each sample shares one or two paragraphs with earlier ones (for example sample 1 = A, B, C; sample 2 = B, D, E; sample 3 = C, E, F) and every paragraph appears in at least one sample.
+  - Each paragraph is its own chunk: the server makes one chunk per paragraph, merges a paragraph under 200 spoken characters into its neighbour and splits one over 800, so every paragraph is written at 243–286 characters (237–313 once spoken), comfortably inside those limits under both variants (the "rules" variant lengthens numbers when it spells them out and shortens a link to its domain name). The cache key ignores neighbouring text, so a shared paragraph reuses the same audio in every sample with the same voice and variant. One sample costs about 750–830 credits; all ten about 4,000, because shared chunks are paid once. (Figures corrected after REVIEW-006: the plan said about 230 characters, 700 and 3,500.)
+  - The paragraphs are short prose about listening and audio that also carries what text preparation handles: numbers, a year, a URL, an email address, a little Markdown (a heading marker, bold, a list), so the two variants sound different.
+  - The number is never part of the text (it would be spoken and, being short, merged into the first paragraph, which could then never be shared). Instead, when the text being generated is exactly sample N, the Library title is "Sample N · " followed by the usual first-line title. Edited sample text is an ordinary document.
+  - A text button under Home's text field reads "Load sample N of 10". Tapping it replaces the field's text with sample N and advances to the next number, wrapping from 10 to 1. The next number is kept in DataStore settings, so it survives restarts.
+  - The About screen gains a short sample-documents note: the samples share some paragraphs, and each paragraph is a chunk, so a sample may show some chunks as cached and others as fresh; samples someone else already generated with the same voice and variant play as cached, and choosing another voice gives fresh chunks.
+  - No backend change.
 
 ## Testing Decisions
 
@@ -211,6 +227,7 @@ The look is "Paper": a warm reading app. Light theme on a cream page with ink te
   - (Amended 2026-12-17, after FIX-016) a chunk's credit lifecycle as one sequence (generate, hit, re-post cached, hit, re-post not cached, generate again), since per-rule tests missed a bug in how the rules combine; the chunk data source's HTTP side (headers recorded, error messages, no retry of an HTTP error status, which would generate again); and the resume-point rule, moved out of the service into a pure function.
 - (Added 2026-12-18) The speed list's next-speed rule (wraps after 2×) and the rule that a sample is not a chunk (no first-audio reading, no chunk recording) get small JVM tests; the backend's shortlist test covers the eight voices and that every voice has a preview URL. The buttons, spinners and notification button are checked on a device.
 - (Added 2026-12-19) The About screen is static copy and navigation, so it gets no unit test: it is checked on a device (opens from Home, back returns, text readable in light, dark and large font, both links open), and its facts are checked against the backend by the reviewer agent.
+- (Added 2026-12-21) Sample documents get one small JVM test: every sample paragraph stays inside the chunk limits (with room for the rules variant's expansion), samples after the first share at least one paragraph with an earlier sample and add at least one new paragraph, every pool paragraph is used, the next-sample number wraps from 10 to 1, and only exact sample text gets a sample title. While building, the samples are also run once through the backend's real chunker under both variants to confirm one chunk per paragraph and the shared hashes. The button, the Library titles and the About note are checked on a device against the fake backend.
 - **What does not get unit tests:** the ViewModel and composables (thin; checked in device runs), the Retrofit interface and DTOs (exercised through the repository tests), the playback service's wiring (checked on a device, where real Media3 runs), listen-through logging (Logcat only), theme and copy (checked in device runs and by the reviewer agent).
 - **Mutation checks:** every item that adds tested logic carries a mutation spec run with `mutate-android.py`; each mutation must be killed (or fail to compile, or hang). Items without tests (UI, playback wiring) are verified on a device instead.
 - **Device runs:** the screens and playback cycles each end with a device-run item (emulator plus the Pixel 7 Pro; the Poco X3 for playback), against the local backend with the fake ElevenLabs client, so no credits are spent. One real-API check in the polish cycle, with a credit budget agreed beforehand and the credits logged in `progress.md`.
@@ -243,4 +260,9 @@ The look is "Paper": a warm reading app. Light theme on a cream page with ink te
 ### [2026-12-19] About screen to get users started
 - **Why:** the maintainer wants new users and reviewers to understand the app (credits, the shared cache and its key, the A/B variants) without reading the whole README.
 - **What changed:** added user stories 60–64 under "Getting started"; appended an "About screen" bullet to Implementation Decisions; appended one bullet to Testing Decisions; appended one bullet to Further Notes (the root README link and the retention wording, for the release and hosting features). New cycle `about` (one task and its review). No backend change.
+- **Superseded items:** none.
+
+### [2026-12-21] Sample documents for reviewers
+- **Why:** the maintainer wants reviewers to try the app without finding their own text, and to see the shared cache at work: generating overlapping samples in order shows some chunks cached and some needing credits, and the sample number in the Library shows which samples they have generated.
+- **What changed:** added user stories 65–70 under "Sample documents"; appended a "Sample documents" bullet to Implementation Decisions (paragraph pool and overlap, chunk-size limits, content, title rule, button and saved next number, an About note on shared paragraphs and the shared cache); appended one bullet to Testing Decisions. New cycle `samples` (one task and its review). No backend change.
 - **Superseded items:** none.

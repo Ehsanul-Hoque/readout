@@ -2034,5 +2034,182 @@
         ],
         "status": "done",
         "created": "2026-12-19"
+    },
+    {
+        "id": "TASK-036",
+        "category": "task",
+        "priority": 33,
+        "cycle": "samples",
+        "depends_on": "REVIEW-005",
+        "description": "Add ten overlapping sample documents that Home loads with a \"Load sample N of 10\" button, title generated samples \"Sample N · …\" in the Library, and explain the shared paragraphs and shared cache on the About screen.",
+        "steps": [
+            "Create branch android-app/samples from main",
+            "Write the samples as pure Kotlin data: a pool of about fifteen paragraphs (about 230 characters each, short prose about listening and audio carrying numbers, a year, a URL, an email address and a little Markdown) and ten samples of three paragraphs each, every sample after the first sharing one or two paragraphs with earlier ones",
+            "Test first on the JVM: paragraph lengths inside the chunk limits with room for the rules variant, overlap and new paragraphs per sample, every pool paragraph used, next number wraps 10 to 1, only exact sample text gets a sample title; stub, RED on assertions, then GREEN",
+            "Run all samples once through the backend's chunk_document under both variants (a scratch script, no server, no credits) and confirm one chunk per paragraph and identical spoken text for shared paragraphs; record the result in progress.md",
+            "Keep the next sample number in DataStore settings; add the \"Load sample N of 10\" text button under Home's text field that replaces the text and advances the number",
+            "Title a generated document \"Sample N · \" plus the usual first-line title when its text is exactly sample N",
+            "Add the About screen's sample-documents note: samples share paragraphs and each paragraph is a chunk, so some chunks may show cached and others fresh; samples others generated with the same voice and variant play as cached, and another voice gives fresh chunks",
+            "Write the mutation spec and run mutate-android.py until every mutation is killed",
+            "Device check on the Pixel 7 Pro against the fake backend: button text and wrap, restart keeps the number, generating samples 1 then 2 shows the shared chunk as cached, Library titles, About note in light and dark",
+            "Commit the change with a scoped feat(android): add sample documents message"
+        ],
+        "actual_steps": [
+            "SampleDocuments.kt: a pool of fifteen paragraphs (237–313 spoken characters each) and a plan of ten samples, three paragraphs each, every sample after the first sharing one or two earlier paragraphs and adding a new one; text(n), next(n) wrapping 10 to 1, numberOf(text) for exact text only. Kept in Kotlin, not a file, so each shared paragraph exists once (maintainer asked; agreed 2026-12-21).",
+            "Test first: SampleDocumentsTest (lengths with margin, joining, overlap and full pool use, wrap, exact match) and one RepositoryTest case (exact sample N titled 'Sample N · …', edited sample not). Stubs RED on assertions; the two data tests passed against the stubs, so mutations of the data break them.",
+            "Ran every sample through the backend's prepare_document under both variants (scratch script, no server, no credits): 3 chunks each, shared paragraphs give identical spoken text. Reworded two paragraphs that read badly aloud (0.5×, and the code-names example).",
+            "Settings.nextSample (DataStore int, default 1); ReadoutViewModel.loadSample(); Home: 'Load sample N of 10' TextButton beside the character count; Repository titles exact samples 'Sample N · ' + first line; About: a Sample documents section using the app's own labels (cached, not fetched). Added (not in plan): android/README.md lists the samples and SampleDocuments.kt.",
+            "Mutation spec TASK-036.json: 10 of 10 killed. gradlew spotlessCheck lintDebug testDebugUnitTest assembleDebug passed.",
+            "Device check on the Pixel 7 Pro against the fake backend: button loads sample 1 and advances; force-stop keeps 'sample 2'; sample 1 titled in the Library; after playing its chunk 2, sample 2 shows that paragraph as cache · 0 cr; wraps 10 to 1; About section in light and dark; Home row at font scale 1.3. Settings restored, test documents deleted, backend stopped.",
+            "Maintainer asked during the device check: the character and credit line wraps only after its middle dot at large font sizes (no-break spaces inside each part); checked on the Pixel at font scale 1.3, settings restored.",
+            "Committed feat(android): add sample documents."
+        ],
+        "commit": "ae4bdbc",
+        "verify": [
+            "host-test",
+            "mutation-checked",
+            "device"
+        ],
+        "status": "done",
+        "created": "2026-12-21"
+    },
+    {
+        "id": "FIX-030",
+        "category": "fix",
+        "priority": 33,
+        "cycle": "samples",
+        "depends_on": "TASK-036",
+        "description": "Show a failed voice list's error and its Retry button under the Voice field instead of under Generate, and stop showing Retry for Generate and key errors, where it did not retry anything.",
+        "steps": [
+            "Keep the voice-list error apart from Generate's error in the view model",
+            "Show it under the Voice and Speed fields with Retry on the right, like Clear and Refresh beside the key status",
+            "Generate's hint says the voice list didn't load; Generate errors show without Retry (Generate is the retry); key problems keep Refresh",
+            "Device check on the Pixel 7 Pro: backend down at start, Retry after it is back, a Generate error",
+            "Commit the change with a scoped fix(android): show the voice list error by its field message"
+        ],
+        "actual_steps": [
+            "Maintainer found Retry under Generate misplaced and asked whether it worked (2026-12-21). It did reload the voices, but for a Generate error it only cleared the message, and for a key problem it duplicated Refresh; maintainer chose to show the voice-list error by the Voice field.",
+            "ReadoutViewModel: voicesError separate from homeError (a voice reload no longer clears a Generate error). HomeScreen: ErrorLine (message, Retry on the right) under the Voice and Speed row; Retry calls refresh, so it also re-checks the key, which fails for the same reason when the server is unreachable; Generate's hint reads \"The voice list didn't load; retry above.\"; the old Retry under Generate removed.",
+            "Device check on the Pixel 7 Pro against the fake backend: started with the server down, the error and Retry sit under the Voice field; with the server back, Retry loaded the voices and the key's credits; a Generate with the server unreachable shows its message alone. Sample counter reset, backend stopped. gradlew spotlessCheck lintDebug testDebugUnitTest assembleDebug passed.",
+            "Committed fix(android): show the voice list error by its field."
+        ],
+        "commit": "c1109fc",
+        "verify": [
+            "device"
+        ],
+        "found_in": "maintainer",
+        "status": "done",
+        "created": "2026-12-21"
+    },
+    {
+        "id": "FIX-031",
+        "category": "fix",
+        "priority": 33,
+        "cycle": "samples",
+        "depends_on": "FIX-030",
+        "description": "Correct two sample facts (REVIEW-006 #1, #2): the 1877 phonograph was the first machine to play a recorded voice back (Scott's 1860 phonautograph recorded but could not), and Blumlein applied for his stereo patent in 1931 (granted 1933).",
+        "steps": [
+            "Reword the Edison paragraph's last clause",
+            "Say Blumlein applied for a patent in 1931",
+            "Rerun the backend chunker check and the TASK-036 mutation spec",
+            "Commit the change with a scoped fix(android): correct two sample facts message"
+        ],
+        "actual_steps": [
+            "Edison: \"but it was the first machine to let people hear a recorded voice\"; Blumlein: \"applied for a patent on a way of recording sound\". Strings rewrapped evenly.",
+            "Backend chunker check (both variants): still 3 chunks per sample, shared spoken text identical, spoken lengths 237–313. TASK-036 mutations: 10 of 10 killed.",
+            "Committed fix(android): correct two sample facts."
+        ],
+        "commit": "c61a15c",
+        "verify": [
+            "host-test"
+        ],
+        "found_in": "REVIEW-006",
+        "status": "done",
+        "created": "2026-12-21"
+    },
+    {
+        "id": "FIX-032",
+        "category": "fix",
+        "priority": 33,
+        "cycle": "samples",
+        "depends_on": "FIX-030",
+        "description": "Say in the paragraph-length test's comment that reading a link as its domain name shortens a paragraph, the biggest drop in the pool and the reason for the 220 minimum (REVIEW-006 #3).",
+        "steps": [
+            "Reword the comment",
+            "Commit the change with a scoped test(android): explain the sample length margin message"
+        ],
+        "actual_steps": [
+            "SampleDocumentsTest comment: removing Markdown and reading a link as its domain name shorten a paragraph, spelling out numbers lengthens it.",
+            "Committed test(android): explain the sample length margin."
+        ],
+        "commit": "6231a1a",
+        "verify": [
+            "docs-only"
+        ],
+        "found_in": "REVIEW-006",
+        "status": "done",
+        "created": "2026-12-21"
+    },
+    {
+        "id": "FIX-033",
+        "category": "fix",
+        "priority": 33,
+        "cycle": "samples",
+        "depends_on": "FIX-030",
+        "description": "Clear the voice-list error when Retry starts reloading, so the Voice field shows its spinner and a second failure visibly re-appears (REVIEW-006 #4).",
+        "steps": [
+            "Set the voice-list error to null at the start of loadVoices",
+            "Device check: Retry against a server that never answers, then a failure",
+            "Commit the change with a scoped fix(android): clear the voice error while retrying message"
+        ],
+        "actual_steps": [
+            "ReadoutViewModel.loadVoices clears voicesError before loading.",
+            "Device check on the Pixel 7 Pro: app started with no server, then adb reverse pointed at a local socket that accepts and never answers; after Retry the error was gone and the Voice field and key line showed their spinners; when that socket closed, the error and Retry came back. adb reverse removed. gradlew spotlessCheck lintDebug testDebugUnitTest passed.",
+            "Committed fix(android): clear the voice error while retrying."
+        ],
+        "commit": "173edd3",
+        "verify": [
+            "device"
+        ],
+        "found_in": "REVIEW-006",
+        "status": "done",
+        "created": "2026-12-21"
+    },
+    {
+        "id": "REVIEW-006",
+        "category": "review",
+        "priority": 34,
+        "cycle": "samples",
+        "depends_on": [
+            "TASK-036",
+            "FIX-030",
+            "FIX-031",
+            "FIX-032",
+            "FIX-033"
+        ],
+        "description": "Review cycle samples with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
+        "steps": [
+            "Run the full Android checks from android/: ./gradlew testDebugUnitTest lintDebug spotlessCheck assembleDebug",
+            "Maintainer pushes branch android-app/samples and opens a draft PR with a real description, so CI runs before the review",
+            "Dispatch the readout-code-reviewer subagent with the folder .claude/features/android-app/, base ref = the commit before this cycle's first commit, and tell it to write review-report-samples.md; it must check the samples against the backend's chunking limits and the About note against the cache key; it must not read backend/.env or call the real API",
+            "Verify every reviewer claim before reporting it; present open findings with a recommendation each and let the maintainer decide",
+            "Add one FIX item (found_in this review id) per accepted finding, each with its own commit; a BLOCKED verdict means the cycle is not done until they are",
+            "Bring review-report-samples.md to its final state: fix status per finding with SHAs, and a Resolution section",
+            "Run validate_kanban.py with --repo . to prove every commit SHA in this cycle exists",
+            "Close with the kanban commit; maintainer runs gh pr ready, then gh pr merge --merge --delete-branch, and checks every recorded SHA is reachable from main",
+            "No commit from this item beyond the review-close docs commit: suggest a scoped docs(android-app): ... message for the maintainer"
+        ],
+        "actual_steps": [
+            "Local checks (testDebugUnitTest lintDebug spotlessCheck assembleDebug) passed; maintainer pushed android-app/samples and opened draft PR 15; CI passed.",
+            "Dispatched readout-code-reviewer from base 8f6a2e7: PASS, one P2 and five P3s, no auto-fixes; every claim verified (1860 phonautograph, Blumlein's 1931 filing, the link-shortening rule, Retry leaving the old error).",
+            "Maintainer took every recommendation (2026-12-21): FIX-031 (c61a15c), FIX-032 (6231a1a), FIX-033 (173edd3); PRD figures and qa.md Update 2026-12-21 in the review-close commit.",
+            "review-report-samples.md brought to its final state (fix status per finding, Resolution section); PR 15 description updated; no commit beyond the review-close docs commit."
+        ],
+        "commit": null,
+        "verify": [
+            "review"
+        ],
+        "status": "done",
+        "created": "2026-12-21"
     }
 ]
