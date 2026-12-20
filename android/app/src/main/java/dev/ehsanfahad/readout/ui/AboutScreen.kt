@@ -73,11 +73,11 @@ fun AboutScreen(
             )
             Section(
                 "Cache",
-                "The server keeps your text and its generated audio for up to 90 days, and replays the audio " +
-                    "for anyone who sends the same text, so audio someone already paid for plays at once and " +
-                    "free. A chunk is the same when its spoken text, voice, model, voice settings and " +
-                    "text-preparation version match. Playback speed and the text around a chunk are not part " +
-                    "of it.",
+                "The server keeps your text and its generated audio until 90 days after anyone last " +
+                    "generates the same text, and replays the audio for anyone who sends it, so audio someone " +
+                    "already paid for plays at once and free. A chunk is the same when its spoken text, " +
+                    "voice, model, voice settings and text-preparation version match. Playback speed and the " +
+                    "text around a chunk are not part of it.",
             )
             Section(
                 "Rules or api",
