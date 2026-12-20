@@ -56,8 +56,7 @@ gcloud artifacts repositories create readout \
   Artifact Registry stores the image Cloud Run pulls; Secret Manager holds the R2 credentials; IAM
   Credentials lets GitHub Actions deploy without a key file (step 9).
 - **Repository:** a private Docker registry in the same region as the service, so pulls are fast
-  and free. The free tier covers 0.5 GB of storage and one image is about 435 MB, so only the
-  latest few images are kept.
+  and free. The free tier covers 0.5 GB of storage, so only the latest few images are kept.
 - **Check:** `gcloud artifacts repositories list --location="$REGION"` lists `readout`.
 
 ## 3. An R2 bucket and a token for it
@@ -115,3 +114,79 @@ done
   gcloud secrets versions access latest --secret=r2-access-key-id | wc -c
   gcloud secrets versions access latest --secret=r2-secret-access-key | wc -c
   ```
+
+## 5. Build, push and deploy
+
+```sh
+export REPO="$REGION-docker.pkg.dev/$PROJECT_ID/readout"
+export RUN_SA="readout-run@$PROJECT_ID.iam.gserviceaccount.com"
+export R2_ACCOUNT_ID=<your Cloudflare account id>      # an identifier, not a secret
+
+cd backend
+docker build --platform linux/amd64 -t readout-backend:amd64 .
+gcloud auth configure-docker "$REGION-docker.pkg.dev"
+docker tag readout-backend:amd64 "$REPO/backend:first"
+docker push "$REPO/backend:first"
+
+gcloud run deploy readout --image="$REPO/backend:first" --region="$REGION" \
+  --service-account="$RUN_SA" --allow-unauthenticated \
+  --min-instances=0 --max-instances=1 --cpu=1 --memory=512Mi --timeout=300 \
+  --set-env-vars="STORE=r2,ELEVENLABS_FAKE=0,R2_BUCKET=readout-audio,R2_ACCOUNT_ID=$R2_ACCOUNT_ID" \
+  --set-secrets="R2_ACCESS_KEY_ID=r2-access-key-id:latest,R2_SECRET_ACCESS_KEY=r2-secret-access-key:latest"
+```
+
+- **`--platform linux/amd64`:** Cloud Run runs amd64 containers; an Apple-silicon Mac builds arm64
+  by default (the amd64 build runs under emulation, about a minute).
+- **Classic image store:** Docker's newer containerd image store pushed a manifest that mixed OCI
+  and Docker layer types (the base image's layers kept their Docker labels), and Cloud Run
+  refused it with "Container import failed". With Colima, `colima start --edit` and
+  `docker: {features: {containerd-snapshotter: false}}` switch to the classic store, whose pushes
+  are all Docker format. Check: `docker manifest inspect "$REPO/backend:first" | grep -c vnd.oci`
+  prints 0.
+- **`configure-docker`:** lets Docker push to Artifact Registry with your gcloud login.
+- **The deploy flags:** run as `readout-run`, the identity that can only read the two secrets;
+  public (`--allow-unauthenticated`), which is safe because anything that costs credits needs the
+  caller's own ElevenLabs key; scale to zero when idle (free, with a cold start after) and to at
+  most one instance (the server's in-flight deduplication and rate limits are in memory);
+  secrets read at start into environment variables, so no command or setting shows their values.
+  There is no `ELEVENLABS_KEY`: the hosted server has no fallback key.
+- **Check:** `curl $URL/health` answers `{"status":"ok"}`; `$URL/v1/me` without a key answers 401;
+  `$URL/healthz` answers Google's own 404 page (Cloud Run reserves it, hence `/health`).
+
+## 6. What the server sees behind Cloud Run
+
+Each request reaches the container from Cloud Run's proxy, a `169.254.x.x` address, so the socket
+address is the same for every caller. Google's front end appends the caller's address to
+`X-Forwarded-For`; a header the caller sends itself stays in front of it. Checked on 2026-12-20
+with a temporary log line and a forged `X-Forwarded-For: 10.9.8.7`: the container saw
+`10.9.8.7, <caller>` with nothing after the caller. So the per-IP limit on posting documents uses
+the **last** entry. Callers behind a carrier-grade NAT share (or rotate) addresses, which is
+acceptable for a free, 20-a-minute action.
+
+## 7. Redeploying
+
+```sh
+docker build --platform linux/amd64 -t readout-backend:amd64 backend
+docker tag readout-backend:amd64 "$REPO/backend:<tag>"
+docker push "$REPO/backend:<tag>"
+gcloud run deploy readout --image="$REPO/backend:<tag>" --region="$REGION"
+
+gcloud artifacts docker images delete "$REPO/backend:<old tag>" --delete-tags --quiet
+```
+
+- A deploy with only `--image` creates a new **revision** and moves all traffic to it; the
+  account, secrets, variables and scaling carry over. `gcloud run revisions list
+  --service=readout --region="$REGION"` shows the history.
+- Delete old images: the registry's free tier is 0.5 GB. `gcloud artifacts docker images list
+  "$REPO" --include-tags` shows what is stored and how big each image is.
+
+## 8. Cold starts
+
+With `--min-instances=0` the service stops after a while without requests, and the next request
+waits for a container to start. Measured on 2026-12-20 from Bangladesh, after 20 minutes idle:
+the first `/health` took 5.7 s, later ones about 0.48 s (most of that is the round trip to
+Belgium). The app hides most of it: it asks for the voice list and checks the key as soon as Home
+opens, so the container is usually warm by the time anyone taps Generate or Play.
+
+`--min-instances=1` would keep one container warm at all times, at a monthly cost; it isn't worth
+it for this demo.
