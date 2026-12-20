@@ -79,3 +79,10 @@
 ## [2026-12-20 23:30] REVIEW-003: ci cycle reviewed
 - BLOCKED on a P0, now fixed: "until 90 days after anyone last generates the same text" ignored audio first written at a chunk's first play. FIX-009 (1a20495) rewords it everywhere to "…generates the same text or first plays its audio". FIX-010 (5fbc8b2) corrects a mutant that died of a TypeError. FIX-011 (99a7073): the provider's condition also requires `workflow_ref` = deploy.yml on main.
 - **After the merge:** run deploy.yml by hand on main (Actions → deploy → Run workflow). It proves TASK-011 (the workflow, `run.developer` on the service is enough) and FIX-011 (the ref and workflow_ref claims), and ships FIX-008 and FIX-009's backend README note to the service.
+
+## [2026-12-21 00:10] First automatic deploy
+- Merging PR 13 changed backend/ on main, so the backend workflow ran and deploy.yml followed through workflow_run (run 50658312227), with no manual start. Every step passed: federation (all three conditions, including workflow_ref), Buildx build and push tagged 7473c45, gcloud run deploy (run.developer on the service alone is enough), /health on the new revision. FIX-008's content types are live.
+- Hosting is complete: every item is done. Next is Phase 4 (qa.md), then the release feature (the signing stash, release.yml, the top-level README and the About screen's first link).
+
+## [2026-12-21 00:30] Phase 4: QA instructions written
+- qa.md: setup (service URL, release build, accounts, credit budget, which checks are free), 17 test cases (service, app with real credits, retention, deploys), edge cases (forks and other branches can't deploy, forged X-Forwarded-For, expiry paths, R2 failures, missing settings, trial end) and regression checks.
