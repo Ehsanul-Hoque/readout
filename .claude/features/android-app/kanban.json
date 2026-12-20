@@ -2054,14 +2054,22 @@
             "Device check on the Pixel 7 Pro against the fake backend: button text and wrap, restart keeps the number, generating samples 1 then 2 shows the shared chunk as cached, Library titles, About note in light and dark",
             "Commit the change with a scoped feat(android): add sample documents message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "SampleDocuments.kt: a pool of fifteen paragraphs (237–313 spoken characters each) and a plan of ten samples, three paragraphs each, every sample after the first sharing one or two earlier paragraphs and adding a new one; text(n), next(n) wrapping 10 to 1, numberOf(text) for exact text only. Kept in Kotlin, not a file, so each shared paragraph exists once (maintainer asked; agreed 2026-12-21).",
+            "Test first: SampleDocumentsTest (lengths with margin, joining, overlap and full pool use, wrap, exact match) and one RepositoryTest case (exact sample N titled 'Sample N · …', edited sample not). Stubs RED on assertions; the two data tests passed against the stubs, so mutations of the data break them.",
+            "Ran every sample through the backend's prepare_document under both variants (scratch script, no server, no credits): 3 chunks each, shared paragraphs give identical spoken text. Reworded two paragraphs that read badly aloud (0.5×, and the code-names example).",
+            "Settings.nextSample (DataStore int, default 1); ReadoutViewModel.loadSample(); Home: 'Load sample N of 10' TextButton beside the character count; Repository titles exact samples 'Sample N · ' + first line; About: a Sample documents section using the app's own labels (cached, not fetched). Added (not in plan): android/README.md lists the samples and SampleDocuments.kt.",
+            "Mutation spec TASK-036.json: 10 of 10 killed. gradlew spotlessCheck lintDebug testDebugUnitTest assembleDebug passed.",
+            "Device check on the Pixel 7 Pro against the fake backend: button loads sample 1 and advances; force-stop keeps 'sample 2'; sample 1 titled in the Library; after playing its chunk 2, sample 2 shows that paragraph as cache · 0 cr; wraps 10 to 1; About section in light and dark; Home row at font scale 1.3. Settings restored, test documents deleted, backend stopped.",
+            "Maintainer asked during the device check: the character and credit line wraps only after its middle dot at large font sizes (no-break spaces inside each part); checked on the Pixel at font scale 1.3, settings restored."
+        ],
         "commit": null,
         "verify": [
             "host-test",
             "mutation-checked",
             "device"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-21"
     },
     {

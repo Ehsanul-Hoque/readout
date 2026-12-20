@@ -445,3 +445,11 @@
 - What changed: qa.md covers setup (fake backend outside backend/, adb reverse, keys, stubs for error states), 44 test cases (key, generating, Library, playback, credits and consent, measurements, About, look and feel), edge cases, and regression checks. Messages are quoted from the code.
 - Files modified: .claude/features/android-app/qa.md.
 - Notes for next developer: the feature is complete; next are the hosting and release features (the PRD's Further Notes lists what they owe this app: the 90-day storage rule, and the top-level README link on About).
+
+## [2026-12-21 13:30] TASK-036: sample documents
+- What changed: ten sample documents for reviewers, built from fifteen shared paragraphs. Home's "Load sample N of 10" button fills the text field and remembers the next number; an exactly matching sample is titled "Sample N · …" in the Library; the About screen explains the shared paragraphs and the shared cache.
+- Files modified: data/SampleDocuments.kt (new), data/Repository.kt, data/Settings.kt, ui/ReadoutViewModel.kt, ui/HomeScreen.kt, ui/AboutScreen.kt, SampleDocumentsTest.kt (new), RepositoryTest.kt, android/README.md, mutations/TASK-036.json.
+- Chunk check against the real backend chunker (both variants): every sample is three chunks; spoken lengths 237–313 (rules) and 237–286 (api), inside the 200–800 limits; shared paragraphs have identical spoken text, so identical cache keys. Unique spoken text is about 4,100 characters (rules) / 3,900 (api), so all ten samples cost about 4,000 credits per voice and variant, one sample about 750–830 (a little above the PRD's 3,500 estimate).
+- Mutations: 10/10 killed.
+- Device (Pixel 7 Pro, fake backend): load and advance, number kept across a force-stop, Library titles, a shared paragraph shown as cache · 0 cr in sample 2 after playing it in sample 1, wrap 10 → 1, About in light and dark, Home row at font scale 1.3.
+- Notes for next developer: the paragraphs' lengths are what keep them separate chunks; edit one only with the test and, ideally, the backend chunker check. Any wording change makes it a new chunk with a new cache key.

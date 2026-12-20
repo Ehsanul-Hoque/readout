@@ -16,7 +16,9 @@ Retrofit with kotlinx.serialization, OkHttp. No DI framework: one `AppContainer`
 - **Home:** your ElevenLabs API key (checked against the backend, showing your remaining credits,
   with Save or Refresh), a voice with a free sample to listen to, a speed, and the text, with a
   live character count and credit estimate. Generate is free: it only asks the backend to prepare
-  the text.
+  the text. "Load sample N of 10" fills in one of ten sample documents that share paragraphs, so
+  generating them in order shows cached and uncached chunks side by side; generated samples are
+  titled "Sample N" in the Library.
 - **Library:** each document with its chunks, what is left to play and what was spent, and the A/B
   text-preparation variant it was made with. Play all or one chunk; tap a chunk to see the text as
   it is spoken (numbers, code and URLs rewritten for speech).
@@ -24,7 +26,7 @@ Retrofit with kotlinx.serialization, OkHttp. No DI framework: one `AppContainer`
   the current speed), Bluetooth controls, pause when headphones disconnect, and resume points saved
   on pause, on each chunk change and every 5 seconds.
 - **About:** a short page, from the info icon on Home, on the key, credits, the shared cache and
-  its key, and the A/B variants, linking here for the details.
+  its key, the sample documents, and the A/B variants, linking here for the details.
 - **Measurements:** time to first audio (from the tap to the first sound, fresh or cached) on Home
   and in Logcat (`TTFA`), and chunks heard through and replayed (`Experiment`).
 
@@ -103,7 +105,9 @@ app/src/main/java/dev/ehsanfahad/readout/
     Repository.kt          Documents and chunks: create, record a chunk's result, resume point, re-post
     Db.kt                  Room: documents, chunks, and the credit rules in SQL
     Credits.kt             Estimates, spent, when Play all must ask, the cost of carrying on after a re-post
-    Settings.kt            DataStore: the encrypted key, voice, speed, install id, last first-audio times
+    Settings.kt            DataStore: the encrypted key, voice, speed, install id, last first-audio times,
+                           the next sample document
+    SampleDocuments.kt     Ten sample documents built from shared paragraphs, one chunk each
     KeyVault.kt            AES-GCM with a key kept in Android Keystore
   playback/
     PlaybackService.kt     Media3 session service: the player, resume saving, speed, expired-chunk re-post,
@@ -116,9 +120,9 @@ app/src/main/java/dev/ehsanfahad/readout/
     Measurements.kt        Logs time to first audio and listen-through
   ui/
     ReadoutViewModel.kt    One view model for Home and the Library
-    HomeScreen.kt          Key, voice and sample, speed, text, Generate
+    HomeScreen.kt          Key, voice and sample, speed, text and sample documents, Generate
     LibraryScreen.kt       Documents, chunks, consent sheet, mini player, error banner
-    AboutScreen.kt         A minute's reading for new users: key, credits, cache, the A/B variant
+    AboutScreen.kt         A minute's reading for new users: key, credits, cache, samples, the A/B variant
     Theme.kt               "Paper" (light) and "Warm night" (dark)
 ```
 
