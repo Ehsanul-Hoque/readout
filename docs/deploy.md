@@ -295,3 +295,26 @@ gcloud artifacts repositories set-cleanup-policies readout --location="$REGION" 
 - **Check:** after a merge that changes `backend/`, the Actions tab shows `backend` then
   `deploy`; `gcloud run revisions list --service=readout --region="$REGION"` lists a revision
   whose image tag is the commit SHA.
+
+## 11. Retention: two lifecycle rules
+
+In the Cloudflare dashboard, R2 → `readout-audio` → Settings → Object lifecycle rules, add:
+
+| Rule name | Prefix | Action |
+|---|---|---|
+| `specs-88-days` | `specs/` | Delete objects 88 days after upload |
+| `audio-90-days` | `audio/` | Delete objects 90 days after upload |
+
+- **What it promises:** text and audio stay until 90 days after anyone last generates the same
+  text. The age resets on every write and never on a read: generating a document rewrites its
+  chunks' specs, and the server refreshes existing audio first (a copy onto the same key), so a
+  play keeps nothing alive but a new Generate does.
+- **Why two rules:** Cloudflare removes expired objects typically within 24 hours, in no set order.
+  With one rule, a chunk's audio could be deleted before its equally old spec, and the next play
+  would generate, and charge for, audio the app shows as cached. Expiring specs two days earlier
+  makes the text always go first, which is harmless: audio without its spec still plays free, and
+  the next Generate writes the spec again and refreshes the audio.
+- **The default multipart rule** (abort incomplete uploads after 7 days) can stay; the server
+  never uses multipart uploads.
+- **Check:** the rules list shows both rules enabled with their prefixes; each rule's edit page
+  shows its number of days.
