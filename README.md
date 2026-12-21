@@ -40,7 +40,7 @@ flowchart LR
     r2[("Cloudflare R2<br/>chunk text and MP3s")]
     ci["GitHub Actions"]
     app -- "text, then chunks<br/>(your key in a header)" --> api
-    api -- "new chunks only,<br/>with your key" --> eleven
+    api -- "new chunks and the credit check,<br/>with your key" --> eleven
     api <--> r2
     ci -- "keyless deploy" --> api
     ci -- "signed APK" --> release["GitHub Release"]
