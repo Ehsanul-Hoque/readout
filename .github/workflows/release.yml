@@ -51,7 +51,7 @@ jobs:
           KEYSTORE_BASE64: ${{ secrets.READOUT_KEYSTORE_BASE64 }}
           READOUT_KEYSTORE_PATH: ${{ runner.temp }}/release.jks
           READOUT_KEYSTORE_PASSWORD: ${{ secrets.READOUT_KEYSTORE_PASSWORD }}
-          READOUT_KEY_ALIAS: ${{ secrets.READOUT_KEY_ALIAS }}
+          READOUT_KEY_ALIAS: ${{ vars.READOUT_KEY_ALIAS }} # not secret: masking it hid every "readout" in the log
           READOUT_KEY_PASSWORD: ${{ secrets.READOUT_KEY_PASSWORD }}
           VERSION: ${{ steps.version.outputs.version }}
         run: |
