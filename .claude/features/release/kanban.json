@@ -22,14 +22,15 @@
             "Added (not in plan): the first release certificate's subject held the author's city and country; since a published APK carries it and the key can't change after v1.0.0, the maintainer created a new prod keystore whose subject is only their name (2026-12-21). Subject fields are not recorded in any file.",
             "Checks: assembleDebug and assembleRelease build; the release APK is signed (no longer app-release-unsigned.apk); debug signed with the dev key (maintainer confirmed its SHA-256 with keytool), release with the new prod key; a CI key with only READOUT_KEYSTORE_PATH set fails with the missing names. The no-key build is left to android.yml on the draft PR.",
             "Devices: maintainer uninstalled the old debug app on the Pixel 7 Pro, Poco X3 and HONOR Pad (signature change); new debug build installed on the Pixel (dev-key signature). Release build checked on the readout-test emulator instead of the Pixel, so the Pixel isn't wiped again: it installs, launches and loads the voice list from the hosted server. Emulator shut down.",
-            "Maintainer confirmed the new prod key's SHA-256 with keytool (8324bce7…ceb6)."
+            "Maintainer confirmed the new prod key's SHA-256 with keytool (8324bce7…ceb6).",
+            "Planning commit 888c2d8 on release/signing; committed build(android): sign builds with the author's keys."
         ],
-        "commit": null,
+        "commit": "f61c036",
         "verify": [
             "host-test",
             "device"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-21"
     },
     {
@@ -45,12 +46,15 @@
             "Check with aapt2 dump badging: 1.2.3, 1.0.0-rc.1 (code 10000), no property; and that a malformed value fails",
             "Commit the change with a scoped build(android): take the version from the tag message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "build.gradle.kts: releaseVersion from the readout.version Gradle property; versionCodeOf parses X.Y.Z with an optional -suffix (minor and patch at most 99) into X*10000 + Y*100 + Z, else fails configuration naming the rule; without the property 0.1.0 / 1. spotlessApply run.",
+            "Checked with aapt2 dump badging on debug builds: 1.2.3 gives 10203 / 1.2.3; 1.0.0-rc.1 gives 10000 / 1.0.0-rc.1; no property gives 1 / 0.1.0. Malformed 1.2, 1.100.0, v1.0.0 and 1.0.0+x each fail with the message."
+        ],
         "commit": null,
         "verify": [
             "host-test"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-21"
     },
     {

@@ -6,3 +6,9 @@
 - Devices: the old debug app was uninstalled on all three devices (new debug key); the new debug build is on the Pixel. The release build was checked on the emulator (installs, launches, loads voices from the hosted server).
 - Files modified: android/app/build.gradle.kts.
 - Notes for next developer: TASK-003's workflow must set the four `READOUT_*` variables from secrets and print only the certificate SHA-256, not the subject. Switching a device between debug and release builds needs an uninstall (different keys).
+
+## [2026-12-21 16:40] TASK-002: version from the tag
+- What changed: `-Preadout.version=X.Y.Z[-suffix]` sets versionName to that string and versionCode to X·10000 + Y·100 + Z; local builds without it stay 0.1.0 / 1. A malformed value fails the build at configuration.
+- Checked with aapt2: 1.2.3 → 10203, 1.0.0-rc.1 → 10000 (name keeps the suffix), none → 1 / 0.1.0; 1.2, 1.100.0, v1.0.0 and 1.0.0+x fail.
+- Files modified: android/app/build.gradle.kts.
+- Notes for next developer: release.yml must strip the tag's leading "v" (v1.0.0 → 1.0.0). An rc and its final release share a versionCode, which Android accepts as an update.

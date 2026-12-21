@@ -59,6 +59,18 @@ val releaseKey = ciKey ?: localKey("prod") ?: localKey("dev")
 /** Debug builds from any of the author's machines share the dev key, so each installs over the others. */
 val debugKey = localKey("dev")
 
+/** The release tag's version (`-Preadout.version=1.2.3`, or `1.0.0-rc.1`); null for local builds, which stay 0.1.0. */
+val releaseVersion = providers.gradleProperty("readout.version").orNull
+
+/** X.Y.Z[-suffix] → X·10000 + Y·100 + Z: the same tag always gives the same code, a higher version a higher one. */
+fun versionCodeOf(version: String): Int {
+    val match =
+        Regex("""(\d+)\.(\d{1,2})\.(\d{1,2})(-[0-9A-Za-z.]+)?""").matchEntire(version)
+            ?: error("readout.version must be X.Y.Z with an optional -suffix, minor and patch at most 99: $version")
+    val (major, minor, patch) = match.destructured
+    return major.toInt() * 10_000 + minor.toInt() * 100 + patch.toInt()
+}
+
 fun ApkSigningConfig.use(key: Key) {
     storeFile = rootProject.file(key.path)
     storePassword = key.storePassword
@@ -77,8 +89,8 @@ android {
         applicationId = "dev.ehsanfahad.readout"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = releaseVersion?.let(::versionCodeOf) ?: 1
+        versionName = releaseVersion ?: "0.1.0"
     }
 
     signingConfigs {
