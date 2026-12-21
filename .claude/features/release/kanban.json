@@ -381,9 +381,10 @@
         "actual_steps": [
             "Wrote README.md (\"Readout – Simple TTS App\"): the GIF beside the intro, what and why, Try it (latest release link, install permission, restricted key with Text to Speech required and User optional plus a credit limit, Load sample, Generate, Play all), How it works (a Mermaid flowchart and six decision bullets), Measured, Privacy (the app's exact wording), Run it locally (fake client; links to the backend and Android Run sections), Further reading, License.",
             "Claims checked against the code and READMEs: cache-key fields; chunk limits 200–800 with merging and splitting; credit header; variants; listen-through is a chunk heard to its end without a seek (Measurements.kt), not the design's 90%, so the README says what the code does; one Cloud Run instance; minSdk 26 (Android 8.0). Amended: the numbers are labelled v1.0.0-rc.1, the build they were measured on.",
-            "Links: every relative link and heading anchor exists; the latest-release link resolves once v1.0.0 is published (launch cycle). Mermaid rendering is checked in the draft PR."
+            "Links: every relative link and heading anchor exists; the latest-release link resolves once v1.0.0 is published (launch cycle). Mermaid rendering is checked in the draft PR.",
+            "Committed docs: add the top-level README; stays to-be-tested until the draft PR shows the Mermaid diagram rendered."
         ],
-        "commit": null,
+        "commit": "223a5e4",
         "verify": [
             "docs-only"
         ],
@@ -402,12 +403,16 @@
             "Device check on the Pixel: the link opens the README in the browser; light and dark",
             "Commit the change with a scoped feat(android): link the README from About message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "AboutScreen.kt: \"Readout README\" first under More detail, opening $REPO/README.md (the repository's README on main); the Android and backend links stay. spotlessCheck and lintDebug passed.",
+            "Device check, extended at the maintainer's request to all three devices (2026-12-21): Pixel 7 Pro, Poco X3 (MIUI install prompt accepted by the maintainer) and HONOR Pad X9 in landscape. On each, About lists Readout README, Android app README, Backend README; tapping Readout README sends a VIEW intent to github.com and Chrome opens; on the Pixel and Poco Back returns to Readout. Pixel: the section reads in light and dark (night mode restored).",
+            "Amended: a first scripted run tapped nothing (the tap helper used zsh-only word splitting under bash; the maintainer stopped it after it only scrolled Home), and the HONOR needed landscape coordinates. The README URL resolves once this branch is merged to main."
+        ],
         "commit": null,
         "verify": [
             "device"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-21"
     },
     {

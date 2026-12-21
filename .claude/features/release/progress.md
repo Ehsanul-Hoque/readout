@@ -52,3 +52,10 @@
 - Found while checking: the design doc defines listen-through at ≥90%, but the app logs a chunk heard to its end without a seek; the README follows the code.
 - Files modified: README.md.
 - Notes for next developer: the latest-release link 404s until v1.0.0 exists. GitHub renders the Mermaid block; check it in the draft PR.
+
+## [2026-12-21 22:40] TASK-009: README link on About
+- What changed: About's More detail lists "Readout README" first (the repository's README on main), then the Android and backend READMEs.
+- Device check on the Pixel 7 Pro, Poco X3 and HONOR Pad X9 (landscape): the links show in order and the README link opens Chrome; light and dark checked on the Pixel.
+- Pitfalls: `./gradlew installDebug` installs on every connected device, and MIUI asks before each install; my tap helper's zsh-only splitting broke under bash (fixed); the tablet in landscape needs swapped coordinates.
+- Files modified: android/app/src/main/java/dev/ehsanfahad/readout/ui/AboutScreen.kt.
+- Notes for next developer: the link 404s until README.md is on main (this cycle's merge).
