@@ -570,13 +570,14 @@
         "actual_steps": [
             "Branch release/launch created for the records. Maintainer tagged v1.0.0 on main (6e7236a, after the backend, android and deploy runs on it passed) and pushed the tag.",
             "release.yml run 50854524743 passed (build 2m9s, publish 7s). Release v1.0.0: readout-1.0.0.apk and its .sha256, generated notes, not a draft or pre-release, and /releases/latest points to it. Downloaded copy: checksum OK, certificate SHA-256 8324bce7…ceb6 (prod), versionName 1.0.0, versionCode 10000.",
-            "Log: all six build and publish steps ran with -o pipefail; only the passwords, keystore and GitHub tokens are masked (8 lines); the repository name prints in full; the pinned-digest check passed."
+            "Log: all six build and publish steps ran with -o pipefail; only the passwords, keystore and GitHub tokens are masked (8 lines); the repository name prints in full; the pinned-digest check passed.",
+            "Committed docs(release): record the v1.0.0 release."
         ],
-        "commit": null,
+        "commit": "8b17bc6",
         "verify": [
             "deployed"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-21"
     },
     {
@@ -593,13 +594,17 @@
             "Record the result in progress.md",
             "Commit the records with a scoped docs(release): record the install check message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Maintainer uninstalled the debug build on the Pixel 7 Pro, downloaded readout-1.0.0.apk from the Releases page in the phone's browser, installed it (installer: com.google.android.packageinstaller; version 1.0.0 / 10000; prod signature 8324BCE7…) and typed their key; the key check showed the credits.",
+            "README try-it steps: Load sample 1 of 10, Generate: \"Sample 1 · In 1877, Thomas Edison…\", 3 chunks, variant rules. Amended: this install drew \"rules\" while the rc's audio was cached under \"api\", so no chunk was cached; the maintainer approved playing one chunk (2026-12-21).",
+            "Played chunk 2 (266 characters): 106 credits charged, first audio 2,611 ms; replayed it from the cache: 919 ms, no credits. README and About links checked live earlier (README on main answers 200)."
+        ],
         "commit": null,
         "verify": [
             "device",
             "deployed"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-21"
     },
     {

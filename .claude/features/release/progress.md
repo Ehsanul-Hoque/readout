@@ -67,3 +67,8 @@
 ## [2026-12-21 23:40] TASK-010: v1.0.0 released
 - Tag v1.0.0 on main (6e7236a) → release.yml run 50854524743 passed. The GitHub Release v1.0.0 is the latest, not a pre-release, with readout-1.0.0.apk and readout-1.0.0.apk.sha256; the downloaded APK matches its checksum, is signed with the production certificate (8324bce7…ceb6) and is version 1.0.0 / 10000.
 - The run proves the signing cycle's workflow fixes on GitHub: the alias variable (the log now shows the repository name; only the passwords, keystore and GitHub tokens are masked), pipefail in every step, the keystore written in its own step, and the pinned certificate check.
+
+## [2026-12-21 23:55] TASK-011: installed from the Release like a reviewer
+- The author installed readout-1.0.0.apk on the Pixel 7 Pro from the Releases page in the phone's browser (package installer; 1.0.0 / 10000; production signature) and typed their key.
+- Following the README: Load sample 1 → Generate → Library "Sample 1 · …", variant rules. The rc's cached audio was under "api", so nothing was cached for this install; with the author's approval one chunk was played: 106 credits (estimate ~266), first audio 2,611 ms; a cached replay 919 ms, free. Total spent in the release feature: 212 credits.
+- Notes for next developer: a reviewer's install may draw either variant, so "cached" samples depend on what others played with the same voice and variant, as the About screen and README say.
