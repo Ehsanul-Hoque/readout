@@ -71,7 +71,7 @@ fun versionCodeOf(version: String): Int {
     return major.toInt() * 10_000 + minor.toInt() * 100 + patch.toInt()
 }
 
-fun ApkSigningConfig.use(key: Key) {
+fun ApkSigningConfig.signWith(key: Key) {
     storeFile = rootProject.file(key.path)
     storePassword = key.storePassword
     keyAlias = key.alias
@@ -94,8 +94,8 @@ android {
     }
 
     signingConfigs {
-        debugKey?.let { getByName("debug").use(it) }
-        releaseKey?.let { create("release").use(it) }
+        debugKey?.let { getByName("debug").signWith(it) }
+        releaseKey?.let { create("release").signWith(it) }
     }
 
     buildTypes {
