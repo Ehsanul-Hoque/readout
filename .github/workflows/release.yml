@@ -13,6 +13,10 @@ concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
+env:
+  # The production key's certificate digest (public): an APK signed with any other key is never published.
+  RELEASE_CERT_SHA256: 8324bce7c0766a0bb5ee83dba9d9ff8f9ffd90be3046141fbc220b45727cceb6
+
 defaults:
   run:
     shell: bash # with -o pipefail, so a failing check inside a pipe fails the step
@@ -70,7 +74,10 @@ jobs:
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           apk=app/build/outputs/apk/release/app-release.apk
           # Only the certificate's digest is printed; it is public, and readers can compare it across releases.
-          "$tools/apksigner" verify --print-certs "$apk" | grep 'certificate SHA-256 digest'
+          certs=$("$tools/apksigner" verify --print-certs "$apk")
+          grep 'certificate SHA-256 digest' <<< "$certs"
+          grep -q "certificate SHA-256 digest: $RELEASE_CERT_SHA256" <<< "$certs" \
+            || { echo "::error::The APK is not signed with the production key"; exit 1; }
           IFS='.-' read -r major minor patch _ <<< "$VERSION"
           code=$((10#$major * 10000 + 10#$minor * 100 + 10#$patch)) # 10#: "08" is decimal, not octal
           # Captured first: piping into head would end aapt2 early, which pipefail counts as a failure.
