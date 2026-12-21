@@ -1,6 +1,8 @@
 # Readout – Simple TTS App
 
-<img src="docs/media/readout-demo.gif" alt="Loading a sample document, generating it, and playing it: one chunk is already cached, and Play all asks before spending credits on the other two; then the speed changes to 1.25x" width="300" align="right">
+<p align="center">
+  <img src="docs/media/readout-demo.gif" alt="Loading a sample document, generating it, and playing it: one chunk is already cached, and Play all asks before spending credits on the other two; then the speed changes to 1.25x" width="260">
+</p>
 
 Paste an article, pick a voice, and listen to it like a podcast. Readout is an Android app and a
 small Python backend that turn text into narration with ElevenLabs, chunk by chunk: the first
