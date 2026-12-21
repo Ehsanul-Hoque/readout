@@ -63,3 +63,7 @@
 ## [2026-12-21 23:10] REVIEW-002: readme cycle review
 - Verdict PASS-WITH-FIXES, five P3s. Fixed: GIF alt text, cached chunks shared per voice and variant, chunk size as an aim (FIX-006, the reviewer's edits plus a rewrap); the diagram arrow to ElevenLabs also covers the credit check (FIX-007). Not changed: the private design doc's 90% listen-through definition (the README follows the code).
 - Maintainer findings before the close: FIX-008 centres the GIF (GitHub strips the CSS that would clear a float, so a heading underline crossed it); FIX-009 drops "(draft)" from the backend README's Privacy heading, a leftover from before hosting settled retention.
+
+## [2026-12-21 23:40] TASK-010: v1.0.0 released
+- Tag v1.0.0 on main (6e7236a) → release.yml run 50854524743 passed. The GitHub Release v1.0.0 is the latest, not a pre-release, with readout-1.0.0.apk and readout-1.0.0.apk.sha256; the downloaded APK matches its checksum, is signed with the production certificate (8324bce7…ceb6) and is version 1.0.0 / 10000.
+- The run proves the signing cycle's workflow fixes on GitHub: the alias variable (the log now shows the repository name; only the passwords, keystore and GitHub tokens are masked), pipefail in every step, the keystore written in its own step, and the pinned certificate check.
