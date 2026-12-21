@@ -40,3 +40,9 @@
 ## [2026-12-21 21:30] TASK-006: MIT license
 - What changed: LICENSE in the repository root, standard MIT text, copyright 2026 Ehsanul Hoque. GitHub will show it in the repository sidebar once merged.
 - Files modified: LICENSE.
+
+## [2026-12-21 21:50] TASK-007: demo GIF
+- What changed: docs/media/readout-demo.gif (14.7 s, 2.6 MB, 360 px): Home → Load sample 1 → Generate → Library with one cached and two uncached chunks → consent sheet → Play all with the mini player → speed 1.25×. Debug build against the local fake backend, so no credits; a GIF has no sound, so the fake one-second clips don't show.
+- How: adb screenrecord, then ffmpeg (cut pauses, append a still of the final screen, crop the status bar, 12 fps palette GIF). The shared paragraph was cached beforehand with curl under both variants, so the app recorded no time-to-first-audio reading that would show fake numbers on Home.
+- Pitfalls: SystemUI demo mode on this Android version kept notification icons, so crop the status bar; reading the screen with uiautomator between taps adds ~2 s pauses, so precompute tap positions; tapping menu items by text failed, by position worked.
+- Files modified: docs/media/readout-demo.gif.
