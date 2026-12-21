@@ -597,14 +597,15 @@
         "actual_steps": [
             "Maintainer uninstalled the debug build on the Pixel 7 Pro, downloaded readout-1.0.0.apk from the Releases page in the phone's browser, installed it (installer: com.google.android.packageinstaller; version 1.0.0 / 10000; prod signature 8324BCE7…) and typed their key; the key check showed the credits.",
             "README try-it steps: Load sample 1 of 10, Generate: \"Sample 1 · In 1877, Thomas Edison…\", 3 chunks, variant rules. Amended: this install drew \"rules\" while the rc's audio was cached under \"api\", so no chunk was cached; the maintainer approved playing one chunk (2026-12-21).",
-            "Played chunk 2 (266 characters): 106 credits charged, first audio 2,611 ms; replayed it from the cache: 919 ms, no credits. README and About links checked live earlier (README on main answers 200)."
+            "Played chunk 2 (266 characters): 106 credits charged, first audio 2,611 ms; replayed it from the cache: 919 ms, no credits. README and About links checked live earlier (README on main answers 200).",
+            "Committed docs(release): record the install check."
         ],
-        "commit": null,
+        "commit": "fcea699",
         "verify": [
             "device",
             "deployed"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-21"
     },
     {
@@ -625,12 +626,16 @@
             "Close with the kanban commit; maintainer runs gh pr ready, then gh pr merge --merge --delete-branch, and checks every recorded SHA is reachable from main",
             "No commit from this item beyond the review-close docs commit: suggest a scoped docs(release): ... message for the maintainer"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Maintainer pushed release/launch and opened draft PR 18 (records only, so no CI workflow triggers).",
+            "Dispatched readout-code-reviewer from base 6e7236a: PASS, one P3; the v1.0.0 Release, its assets, checksum, certificate digest and version verified against the PRD; records consistent (212 credits); all 23 user stories met; no personal details.",
+            "Maintainer took the recommendation (2026-12-21): the signing report's Resolution now says the v1.0.0 run proved FIX-001 to FIX-004 (review-close commit). review-report-launch.md in its final state; no commit beyond the review-close docs commit."
+        ],
         "commit": null,
         "verify": [
             "review"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-21"
     }
 ]

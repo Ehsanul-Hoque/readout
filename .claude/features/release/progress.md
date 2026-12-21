@@ -72,3 +72,6 @@
 - The author installed readout-1.0.0.apk on the Pixel 7 Pro from the Releases page in the phone's browser (package installer; 1.0.0 / 10000; production signature) and typed their key.
 - Following the README: Load sample 1 → Generate → Library "Sample 1 · …", variant rules. The rc's cached audio was under "api", so nothing was cached for this install; with the author's approval one chunk was played: 106 credits (estimate ~266), first audio 2,611 ms; a cached replay 919 ms, free. Total spent in the release feature: 212 credits.
 - Notes for next developer: a reviewer's install may draw either variant, so "cached" samples depend on what others played with the same voice and variant, as the About screen and README say.
+
+## [2026-12-22 00:10] REVIEW-003: closing review
+- Verdict PASS, one P3 (the signing report still called FIX-001 to FIX-004 unproven; one sentence added). The reviewer re-verified the published v1.0.0 Release, the records and all 23 user stories. The release feature is complete; qa.md is written next by /feature release.

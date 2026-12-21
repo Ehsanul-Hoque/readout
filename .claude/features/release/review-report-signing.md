@@ -7,7 +7,7 @@ Stat: `.github/workflows/release.yml` +109, `android/app/build.gradle.kts` +83/â
 No secret value can reach a log, an artifact, the APK or the repository. Permissions, triggers and the version rule hold, and a build with no keys works. One real workflow bug (pipefail was silently off in the build job) and one stale PRD line were fixed in the working tree. Four P3 suggestions are left for the maintainer.
 
 ## Resolution
-The maintainer took every recommendation (2026-12-21). Finding 1 (the reviewer's fix) became FIX-002 (`7ef07ae`), 3 FIX-003 (`e423546`), 4 FIX-004 (`df52570`), 6 FIX-005 (`a066e47`); finding 2's PRD line went into the review-close commit; finding 5 is won't-fix. FIX-001 to FIX-004 change the workflow and are proven on GitHub only by the v1.0.0 run (launch cycle). CI on draft PR 16 passed, proving a build with no keys. The findings below are the reviewer's, as written; only their fix status was updated.
+The maintainer took every recommendation (2026-12-21). Finding 1 (the reviewer's fix) became FIX-002 (`7ef07ae`), 3 FIX-003 (`e423546`), 4 FIX-004 (`df52570`), 6 FIX-005 (`a066e47`); finding 2's PRD line went into the review-close commit; finding 5 is won't-fix. FIX-001 to FIX-004 change the workflow and are proven on GitHub only by the v1.0.0 run (launch cycle). Update (launch cycle): the v1.0.0 run 50854524743 proved them: every step ran with pipefail, only real secrets were masked, and the pinned certificate check passed. CI on draft PR 16 passed, proving a build with no keys. The findings below are the reviewer's, as written; only their fix status was updated.
 
 ## Findings
 | # | Severity | Category | Location (file:line) | Finding | Fix status |
