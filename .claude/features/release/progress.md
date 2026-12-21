@@ -19,3 +19,15 @@
 - Local proof: actionlint; the check step run against a local 1.0.0-rc.1 release build passes, a wrong version fails. A first version of the check failed on a correct APK: `aapt2 … | head -1` ends aapt2 early, which pipefail treats as failure.
 - Files modified: .github/workflows/release.yml.
 - Notes for next developer: only the v1.0.0-rc.1 run (TASK-005) proves the runner has build-tools with apksigner/aapt2 and that the secrets decode.
+
+## [2026-12-21 17:30] TASK-004: signing secrets on GitHub
+- What changed: the author added the four release secrets for the prod key (READOUT_KEYSTORE_BASE64, READOUT_KEYSTORE_PASSWORD, READOUT_KEY_ALIAS, READOUT_KEY_PASSWORD) with `gh secret set`, values from the keystore file and gh's hidden prompt; `gh secret list` confirms the names.
+- Notes for next developer: whether they decode and sign correctly is proven only by the v1.0.0-rc.1 run (TASK-005): its log must print the digest 8324bce7…ceb6. The author keeps a backup of the prod keystore and passwords outside the repository.
+
+## [2026-12-21 19:40] TASK-005: v1.0.0-rc.1 trial
+- Release path: tag v1.0.0-rc.1 → release.yml run 50802715692 passed; pre-release with readout-1.0.0-rc.1.apk and .sha256. Downloaded copy: checksum matches, certificate SHA-256 8324bce7c0766a0bb5ee83dba9d9ff8f9ffd90be3046141fbc220b45727cceb6 (prod), versionName 1.0.0-rc.1, versionCode 10000. The log printed the same digest and no other certificate field.
+- Log readability: the key alias secret's value is "readout", so GitHub masked every "readout" in the log (46 lines, e.g. the repository name). The alias isn't secret; it is now a repository variable (FIX-001).
+- Real-API check (budget 400 credits, agreed 2026-12-21): the rc on the Pixel 7 Pro against the hosted server, variant api. Sample 1 generated (3 new chunks); chunk 2 (266 characters) played fresh: 106 credits charged (below one per character on the account's plan). Nothing else spent.
+- Time to first audio, release build, hosted server: fresh 2,613 ms; cached 1,074 / 1,012 ms; cached after 21 minutes idle 7,863 ms (cold start). Close to hosting's debug-build numbers (2,808 / 959 / 7,680 ms).
+- Pitfall: tapping a paused chunk resumes it from the phone's buffer, which neither makes a request nor records a reading; stop the player first.
+- Notes for next developer: the Pixel now has the rc (prod key) with sample 1 in its Library; going back to a debug build needs an uninstall. The rc release and tag are deleted next, so the Releases page will show only v1.0.0.

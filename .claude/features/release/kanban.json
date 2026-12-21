@@ -78,13 +78,15 @@
             "Added .github/workflows/release.yml on push of v* tags: contents: read by default, concurrency per tag (no cancel), bash with pipefail. Amended: the Android checks and the build share one job (build) to avoid setting up Gradle twice; publish is the only job with contents: write.",
             "build: checkout@v7, setup-java@v6 (JDK 25), setup-gradle@v6 (same as android.yml; latest majors checked: v7.0.1, v6.3.0, v6.5.0); version = tag without its v; testDebugUnitTest lintDebug spotlessCheck; the keystore decoded from READOUT_KEYSTORE_BASE64 into runner.temp, passwords and alias passed as READOUT_* env vars from secrets; assembleRelease -Preadout.version; apksigner prints only the certificate SHA-256 line; aapt2 version name and code must match the tag; renamed readout-<version>.apk with its .sha256; upload-artifact@v7 (APK and checksum only).",
             "publish: download-artifact@v8; gh release create with --verify-tag, generated notes plus the SHA-256 line, --prerelease when the version has a suffix.",
-            "actionlint passes. Ran the verify script locally against a local release build: 1.0.0-rc.1 passes and prints the prod digest; 1.0.1 fails with the error. Found and fixed: aapt2 | head -1 failed under pipefail (head closes the pipe early), so the badging output is captured first; 10# keeps a two-digit 08 decimal in bash arithmetic."
+            "actionlint passes. Ran the verify script locally against a local release build: 1.0.0-rc.1 passes and prints the prod digest; 1.0.1 fails with the error. Found and fixed: aapt2 | head -1 failed under pipefail (head closes the pipe early), so the badging output is captured first; 10# keeps a two-digit 08 decimal in bash arithmetic.",
+            "Committed ci(release): build and publish signed APKs; stays to-be-tested until the v1.0.0-rc.1 run (TASK-005).",
+            "Proven by the v1.0.0-rc.1 run (TASK-005): build, signature and version checks, and publish all passed on GitHub."
         ],
-        "commit": null,
+        "commit": "a9c2a39",
         "verify": [
             "host-test"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-21"
     },
     {
@@ -100,12 +102,15 @@
             "Record the secret names in progress.md and the PRD-agreed backup note (the author keeps the keystore and passwords outside the repo)",
             "No commit beyond the progress note; suggest a scoped docs(release): ... message if anything is written"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Gave the maintainer gh secret set commands: the keystore piped from the file through base64, the passwords and alias entered at gh's hidden prompt, so no value passed through chat or shell history; explained secrets (masked, unreadable from fork PRs) over variables.",
+            "Maintainer added READOUT_KEYSTORE_BASE64, READOUT_KEYSTORE_PASSWORD, READOUT_KEY_ALIAS and READOUT_KEY_PASSWORD (prod set); gh secret list shows the four names. Backup of the prod keystore and passwords outside the repository is the maintainer's. No commit of its own: the records go with TASK-005."
+        ],
         "commit": null,
         "verify": [
             "docs-only"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-21"
     },
     {
@@ -124,14 +129,44 @@
             "Delete the rc release and the tag (gh release delete --cleanup-tag), so only v1.0.0 will be published",
             "Commit the records with a scoped docs(release): record the release trial message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Maintainer pushed release/signing and the tag v1.0.0-rc.1; release.yml run 50802715692 passed (build 3m4s, publish 12s). Pre-release has readout-1.0.0-rc.1.apk and its .sha256 and the checksum line plus generated notes; downloaded: checksum OK, prod certificate digest 8324bce7…ceb6 (also printed in the log), version 1.0.0-rc.1 / 10000.",
+            "Found: the key alias secret's value masked every \"readout\" in the public log; moved to a repository variable as FIX-001.",
+            "Budget agreed: 400 credits. Maintainer uninstalled the debug app and typed their key into the rc on the Pixel 7 Pro. Sample 1 generated on the hosted server (variant api): 3 new chunks. Played chunk 2 (266 characters): ElevenLabs charged 106 credits, the only spend.",
+            "Time to first audio on the release build: fresh 2,613 ms; cached 1,074 and 1,012 ms; cached after 21 minutes idle (server scaled to zero) 7,863 ms. Amended: the first cold attempt only resumed the paused chunk from the phone's buffer (no reading, no request), so the player was stopped and the chunk started again."
+        ],
         "commit": null,
         "verify": [
             "deployed",
             "device",
             "real-api"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
+        "created": "2026-12-21"
+    },
+    {
+        "id": "FIX-001",
+        "category": "fix",
+        "priority": 5,
+        "cycle": "signing",
+        "depends_on": "TASK-004",
+        "description": "Read the key alias from a repository variable instead of a secret: as a secret its value (\"readout\") was masked everywhere in the public release log, including the repository name.",
+        "steps": [
+            "Maintainer sets the READOUT_KEY_ALIAS repository variable and deletes the secret",
+            "release.yml reads vars.READOUT_KEY_ALIAS; actionlint",
+            "Proven by the next release run (v1.0.0)",
+            "Commit the change with a scoped ci(release): read the key alias from a variable message"
+        ],
+        "actual_steps": [
+            "Found in the v1.0.0-rc.1 log (TASK-005): 46 lines showed *** for every \"readout\", e.g. Ehsanul-Hoque/*** and -P***.version. The alias isn't secret; the keystore and its passwords protect the key. Maintainer chose a variable (2026-12-21).",
+            "Maintainer deleted the secret and set the variable (gh variable list shows READOUT_KEY_ALIAS). release.yml reads ${{ vars.READOUT_KEY_ALIAS }} with a comment why; actionlint passes."
+        ],
+        "commit": null,
+        "verify": [
+            "deployed"
+        ],
+        "found_in": "TASK-005",
+        "status": "to-be-tested",
         "created": "2026-12-21"
     },
     {
@@ -139,7 +174,10 @@
         "category": "review",
         "priority": 6,
         "cycle": "signing",
-        "depends_on": "TASK-005",
+        "depends_on": [
+            "TASK-005",
+            "FIX-001"
+        ],
         "description": "Review cycle signing with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
         "steps": [
             "Run the checks for what the cycle touched (from android/: ./gradlew testDebugUnitTest lintDebug spotlessCheck assembleDebug; actionlint on changed workflows)",
