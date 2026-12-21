@@ -1,0 +1,262 @@
+[
+    {
+        "id": "TASK-001",
+        "category": "task",
+        "priority": 1,
+        "cycle": "shrink",
+        "depends_on": null,
+        "description": "Measure v1.0.0 on the Pixel before any change: APK file, DEX inside it, installed app size, and time to first audio for a cached and a fresh chunk.",
+        "steps": [
+            "Create branch minify/shrink from main; commit the minify idea.md, prd.md and this kanban first as the planning commit",
+            "From the downloaded readout-1.0.0.apk: file size and total DEX size (unzip -l)",
+            "On the Pixel with v1.0.0 installed: app size (Settings → Apps → Readout → Storage, app only) and dumpsys diskstats / package stats as a cross-check",
+            "Time to first audio for a cached chunk (free) against the hosted server; the fresh-chunk number from the release feature's TASK-011 (2,611 ms) stands unless re-measured within the budget",
+            "Record the numbers in progress.md (no account balance)",
+            "Commit the records with a scoped docs(minify): record the v1.0.0 baseline message"
+        ],
+        "actual_steps": [
+            "Branch minify/shrink: the maintainer creates it with the planning commit.",
+            "v1.0.0 APK (downloaded release asset): 14.1 MB file (14,083,068 bytes); 35.3 MB of DEX uncompressed, about 1.6 MB of resources, 0.1 MB of native libraries.",
+            "Pixel 7 Pro with v1.0.0: Settings → Apps → Readout → Storage (read by the maintainer): app size 50.21 MB, user data 205 kB, cache 1.59 MB. Amended: dumpsys diskstats had no entry for this install and the oat folder needs root, so the Settings figure is the measure.",
+            "Time to first audio, cached chunk, hosted server: 1,183 ms (no credits); fresh stays 2,611 ms from release TASK-011 (no new credits spent)."
+        ],
+        "commit": null,
+        "verify": [
+            "device"
+        ],
+        "status": "to-be-tested",
+        "created": "2026-12-22"
+    },
+    {
+        "id": "TASK-002",
+        "category": "task",
+        "priority": 2,
+        "cycle": "shrink",
+        "depends_on": "TASK-001",
+        "description": "Enable R8 code and resource shrinking for the release build with an empty, commented proguard-rules.pro, and make the release build pass.",
+        "steps": [
+            "Release build type: isMinifyEnabled = true, isShrinkResources = true, proguardFiles(getDefaultProguardFile(\"proguard-android-optimize.txt\"), \"proguard-rules.pro\")",
+            "Add android/app/proguard-rules.pro explaining that rules are added only for failures seen, each with a comment",
+            "./gradlew assembleRelease -Preadout.version=1.0.1; read R8's warnings and missing-class errors; add a rule only for a real error, with its reason",
+            "Check the APK: mapping.txt produced, DEX size and file size, signed with the prod key locally",
+            "Commit the change with a scoped build(android): shrink release builds with R8 message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test"
+        ],
+        "status": "todo",
+        "created": "2026-12-22"
+    },
+    {
+        "id": "TASK-003",
+        "category": "task",
+        "priority": 3,
+        "cycle": "shrink",
+        "depends_on": "TASK-002",
+        "description": "Build the release variant (unsigned) in android.yml on pull requests and pushes, so R8 failures fail CI.",
+        "steps": [
+            "Add an assembleRelease step after the debug build in android.yml",
+            "actionlint",
+            "Proven by the draft PR's android run",
+            "Commit the change with a scoped ci(android): build the release variant message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test"
+        ],
+        "status": "todo",
+        "created": "2026-12-22"
+    },
+    {
+        "id": "TASK-004",
+        "category": "task",
+        "priority": 4,
+        "cycle": "shrink",
+        "depends_on": "TASK-002",
+        "description": "Publish R8's mapping file as readout-<version>-mapping.txt with each GitHub Release, failing the run if it is missing.",
+        "steps": [
+            "In release.yml's build job, copy app/build/outputs/mapping/release/mapping.txt to dist/readout-<version>-mapping.txt; fail with an error if absent",
+            "Attach it in the publish step next to the APK and .sha256",
+            "actionlint; run the copy step locally against a local release build",
+            "Commit the change with a scoped ci(release): publish the R8 mapping file message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test"
+        ],
+        "status": "todo",
+        "created": "2026-12-22"
+    },
+    {
+        "id": "TASK-005",
+        "category": "task",
+        "priority": 5,
+        "cycle": "shrink",
+        "depends_on": "TASK-002",
+        "description": "Check the shrunk release build on the Pixel against the hosted server, every screen and playback path, adding a keep rule for each runtime failure found.",
+        "steps": [
+            "Agree the credit budget (up to 400) with the maintainer",
+            "Install the local release build (-Preadout.version=1.0.1, prod key) over v1.0.0 on the Pixel; data kept",
+            "Reflection-heavy paths first: voices and key check (network DTOs), Generate and the Library (Room), Play all and the consent sheet, mini player, notification and its speed button (media session)",
+            "Then: a voice sample, Load sample, chunk spoken text, delete, Bluetooth controls, background playback with the screen off, resume after a force-stop, an expired chunk's re-post, About links, errors (wrong key, server unreachable, Retry by the Voice field)",
+            "For any crash or wrong behaviour: read logcat, retrace with mapping.txt, add the narrowest keep rule with a comment, rebuild and re-check",
+            "Log the checks and credits in progress.md",
+            "Commit any rules with a scoped fix(android): keep <what> for R8 message (one per rule), and the records with docs(minify)"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "device",
+            "real-api"
+        ],
+        "status": "todo",
+        "created": "2026-12-22"
+    },
+    {
+        "id": "TASK-006",
+        "category": "task",
+        "priority": 6,
+        "cycle": "shrink",
+        "depends_on": "TASK-005",
+        "description": "Quick check of the shrunk release build on the Poco X3 and the HONOR Pad X9: install over v1.0.0, voices load, a cached chunk plays, background playback continues.",
+        "steps": [
+            "Install the same local release build on each (the Poco asks to confirm the install)",
+            "Voices load; play a cached chunk; lock the screen and check playback continues",
+            "Log the results in progress.md",
+            "Commit the records with a scoped docs(minify): record the quick device checks message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "device"
+        ],
+        "status": "todo",
+        "created": "2026-12-22"
+    },
+    {
+        "id": "TASK-007",
+        "category": "task",
+        "priority": 7,
+        "cycle": "shrink",
+        "depends_on": "TASK-006",
+        "description": "Measure the shrunk build on the Pixel the same way as the baseline and put the before-and-after sizes into the README and the Android README.",
+        "steps": [
+            "APK file size, DEX size, installed app size, time to first audio for a cached chunk, as in TASK-001",
+            "Add a Size line under Measured in README.md and a before-and-after table in android/README.md",
+            "Check the release README text for anything that says R8 is off",
+            "Commit the change with a scoped docs: record the R8 size savings message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "device",
+            "docs-only"
+        ],
+        "status": "todo",
+        "created": "2026-12-22"
+    },
+    {
+        "id": "REVIEW-001",
+        "category": "review",
+        "priority": 8,
+        "cycle": "shrink",
+        "depends_on": [
+            "TASK-003",
+            "TASK-004",
+            "TASK-007"
+        ],
+        "description": "Review cycle shrink with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
+        "steps": [
+            "Run the checks for what the cycle touched (from android/: ./gradlew testDebugUnitTest lintDebug spotlessCheck assembleDebug assembleRelease; actionlint on changed workflows)",
+            "Maintainer pushes branch minify/shrink and opens a draft PR with a real description, so CI runs before the review",
+            "Dispatch the readout-code-reviewer subagent with the folder .claude/features/minify/, base ref = the commit before this cycle's first commit, and tell it to write review-report-shrink.md; it must check every keep rule is justified, debug builds are unchanged, the CI and release.yml changes, and the measurements; it must not read backend/.env, android/local.properties or android/secrets/, and must not call the real API",
+            "Verify every reviewer claim before reporting it; present open findings with a recommendation each and let the maintainer decide",
+            "Add one FIX item (found_in this review id) per accepted finding, each with its own commit; a BLOCKED verdict means the cycle is not done until they are",
+            "Bring review-report-shrink.md to its final state: fix status per finding with SHAs, and a Resolution section",
+            "Run validate_kanban.py with --repo . to prove every commit SHA in this cycle exists",
+            "Close with the kanban commit; maintainer runs gh pr ready, then gh pr merge --merge --delete-branch, and checks every recorded SHA is reachable from main",
+            "No commit from this item beyond the review-close docs commit: suggest a scoped docs(minify): ... message for the maintainer"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "review"
+        ],
+        "status": "todo",
+        "created": "2026-12-22"
+    },
+    {
+        "id": "TASK-008",
+        "category": "task",
+        "priority": 9,
+        "cycle": "launch",
+        "depends_on": "REVIEW-001",
+        "description": "Release v1.0.1: the maintainer tags main, release.yml publishes it, and the Release is checked (APK, checksum, mapping file, prod certificate, version 1.0.1 / 10001).",
+        "steps": [
+            "Create branch minify/launch from main for the records",
+            "Maintainer tags v1.0.1 on main after its CI passes and pushes the tag; watch release.yml",
+            "Check the Release: readout-1.0.1.apk, .sha256 matching, readout-1.0.1-mapping.txt present, latest and not a pre-release, certificate 8324bce7…ceb6, version 1.0.1 / 10001",
+            "Record it in progress.md",
+            "Commit the records with a scoped docs(minify): record the v1.0.1 release message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "deployed"
+        ],
+        "status": "todo",
+        "created": "2026-12-22"
+    },
+    {
+        "id": "TASK-009",
+        "category": "task",
+        "priority": 10,
+        "cycle": "launch",
+        "depends_on": "TASK-008",
+        "description": "Install v1.0.1 from the Releases page over v1.0.0 on a phone and confirm the key and Library are kept and a cached chunk plays.",
+        "steps": [
+            "Maintainer reinstalls v1.0.0 if the phone has a local build, then downloads v1.0.1 from the Releases page and installs it over",
+            "Check version 1.0.1, the key still saved, the Library intact, a cached chunk plays",
+            "Record the result in progress.md",
+            "Commit the records with a scoped docs(minify): record the update check message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "device",
+            "deployed"
+        ],
+        "status": "todo",
+        "created": "2026-12-22"
+    },
+    {
+        "id": "REVIEW-002",
+        "category": "review",
+        "priority": 11,
+        "cycle": "launch",
+        "depends_on": "TASK-009",
+        "description": "Review cycle launch with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
+        "steps": [
+            "Run the checks for what the cycle touched (from android/: ./gradlew testDebugUnitTest lintDebug spotlessCheck assembleDebug assembleRelease; actionlint on changed workflows)",
+            "Maintainer pushes branch minify/launch and opens a draft PR with a real description, so CI runs before the review",
+            "Dispatch the readout-code-reviewer subagent with the folder .claude/features/minify/, base ref = the commit before this cycle's first commit, and tell it to write review-report-launch.md; it must check the published Release (including the mapping file) against the PRD and that the feature's records carry no personal details; it must not read backend/.env, android/local.properties or android/secrets/, and must not call the real API",
+            "Verify every reviewer claim before reporting it; present open findings with a recommendation each and let the maintainer decide",
+            "Add one FIX item (found_in this review id) per accepted finding, each with its own commit; a BLOCKED verdict means the cycle is not done until they are",
+            "Bring review-report-launch.md to its final state: fix status per finding with SHAs, and a Resolution section",
+            "Run validate_kanban.py with --repo . to prove every commit SHA in this cycle exists",
+            "Close with the kanban commit; maintainer runs gh pr ready, then gh pr merge --merge --delete-branch, and checks every recorded SHA is reachable from main",
+            "No commit from this item beyond the review-close docs commit: suggest a scoped docs(minify): ... message for the maintainer"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "review"
+        ],
+        "status": "todo",
+        "created": "2026-12-22"
+    }
+]
