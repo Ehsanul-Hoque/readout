@@ -36,3 +36,30 @@
 - Verdict PASS-WITH-FIXES (no P0/P1). Fixed: the build job ran without pipefail (a job's defaults.run replaces the workflow's; FIX-002), the encoded keystore was in Gradle's environment (FIX-003), the check didn't pin the production certificate (FIX-004: RELEASE_CERT_SHA256), and the signing helper's name (FIX-005). The PRD now says the alias is a repository variable. Not done: pinning actions by commit SHA or a tag ruleset (consistent with the other workflows; only the maintainer can push tags).
 - FIX-004 tested locally: the check step passes a prod-signed APK and fails a dev-signed one.
 - Notes for next developer: FIX-001 to FIX-004 are proven on GitHub only by the v1.0.0 run in the launch cycle; check that run's step shells show -o pipefail and its log prints the pinned digest.
+
+## [2026-12-21 21:30] TASK-006: MIT license
+- What changed: LICENSE in the repository root, standard MIT text, copyright 2026 Ehsanul Hoque. GitHub will show it in the repository sidebar once merged.
+- Files modified: LICENSE.
+
+## [2026-12-21 21:50] TASK-007: demo GIF
+- What changed: docs/media/readout-demo.gif (14.7 s, 2.6 MB, 360 px): Home → Load sample 1 → Generate → Library with one cached and two uncached chunks → consent sheet → Play all with the mini player → speed 1.25×. Debug build against the local fake backend, so no credits; a GIF has no sound, so the fake one-second clips don't show.
+- How: adb screenrecord, then ffmpeg (cut pauses, append a still of the final screen, crop the status bar, 12 fps palette GIF). The shared paragraph was cached beforehand with curl under both variants, so the app recorded no time-to-first-audio reading that would show fake numbers on Home.
+- Pitfalls: SystemUI demo mode on this Android version kept notification icons, so crop the status bar; reading the screen with uiautomator between taps adds ~2 s pauses, so precompute tap positions; tapping menu items by text failed, by position worked.
+- Files modified: docs/media/readout-demo.gif.
+
+## [2026-12-21 22:20] TASK-008: top-level README
+- What changed: README.md with the demo GIF, try-it steps, a Mermaid architecture diagram and the main decisions, the measured time to first audio (release build v1.0.0-rc.1: 2.6 s fresh, 1.0 s cached, 7.9 s with a cold server), privacy, local runs and links.
+- Found while checking: the design doc defines listen-through at ≥90%, but the app logs a chunk heard to its end without a seek; the README follows the code.
+- Files modified: README.md.
+- Notes for next developer: the latest-release link 404s until v1.0.0 exists. GitHub renders the Mermaid block; check it in the draft PR.
+
+## [2026-12-21 22:40] TASK-009: README link on About
+- What changed: About's More detail lists "Readout README" first (the repository's README on main), then the Android and backend READMEs.
+- Device check on the Pixel 7 Pro, Poco X3 and HONOR Pad X9 (landscape): the links show in order and the README link opens Chrome; light and dark checked on the Pixel.
+- Pitfalls: `./gradlew installDebug` installs on every connected device, and MIUI asks before each install; my tap helper's zsh-only splitting broke under bash (fixed); the tablet in landscape needs swapped coordinates.
+- Files modified: android/app/src/main/java/dev/ehsanfahad/readout/ui/AboutScreen.kt.
+- Notes for next developer: the link 404s until README.md is on main (this cycle's merge).
+
+## [2026-12-21 23:10] REVIEW-002: readme cycle review
+- Verdict PASS-WITH-FIXES, five P3s. Fixed: GIF alt text, cached chunks shared per voice and variant, chunk size as an aim (FIX-006, the reviewer's edits plus a rewrap); the diagram arrow to ElevenLabs also covers the credit check (FIX-007). Not changed: the private design doc's 90% listen-through definition (the README follows the code).
+- Maintainer findings before the close: FIX-008 centres the GIF (GitHub strips the CSS that would clear a float, so a heading underline crossed it); FIX-009 drops "(draft)" from the backend README's Privacy heading, a leftover from before hosting settled retention.

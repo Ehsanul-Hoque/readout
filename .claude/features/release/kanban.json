@@ -320,12 +320,15 @@
             "Add LICENSE (MIT, 2026, the copyright holder as on the public GitHub profile)",
             "Commit the change with a scoped docs: add the MIT license message"
         ],
-        "actual_steps": [],
-        "commit": null,
+        "actual_steps": [
+            "Branch release/readme created by the maintainer with this commit. Added LICENSE: the standard MIT text, Copyright (c) 2026 Ehsanul Hoque (maintainer's choice of name, 2026-12-21).",
+            "Committed docs: add the MIT license (on the new branch release/readme)."
+        ],
+        "commit": "6d6acea",
         "verify": [
             "docs-only"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-21"
     },
     {
@@ -343,12 +346,18 @@
             "Turn demo mode off, remove adb reverse, stop the backend; show the GIF to the maintainer for approval",
             "Commit the change with a scoped docs: add the demo GIF message"
         ],
-        "actual_steps": [],
-        "commit": null,
+        "actual_steps": [
+            "Fake backend outside backend/ (fresh store), debug build on the Pixel 7 Pro with a fake key; SystemUI demo mode on (fixed clock, battery). Amended: on this Android version demo mode didn't hide notification icons, so the status bar is cropped out of the GIF instead.",
+            "First takes rejected by the maintainer's review: fake time-to-first-audio numbers on Home, the 1.25× tap missed, long holds. Final take: app reinstalled (no readings), the paragraph sample 1 shares with sample 2 cached through the API with curl under both variants, every tap at a precomputed position.",
+            "Recorded with adb screenrecord (720x1560): Load sample 1, Generate, Library with chunk 2 cached and 1 and 3 not fetched, consent sheet, Play all, speed menu to 1.25×. ffmpeg: two pauses cut, a 1.8 s still of the final 1.25× screen appended (the recording stopped before it), status bar cropped, 12 fps, 360 px, palette: 14.7 s, 2.6 MB.",
+            "Demo mode off and sysui_demo_allowed back to 0, adb reverse removed, recording deleted from the phone, backend stopped. Maintainer approved the GIF (2026-12-21); stored at docs/media/readout-demo.gif.",
+            "Committed docs: add the demo GIF."
+        ],
+        "commit": "592b05a",
         "verify": [
             "device"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-21"
     },
     {
@@ -369,12 +378,18 @@
             "Check every link and that GitHub renders the Mermaid diagram (in the draft PR)",
             "Commit the change with a scoped docs: add the top-level README message"
         ],
-        "actual_steps": [],
-        "commit": null,
+        "actual_steps": [
+            "Wrote README.md (\"Readout – Simple TTS App\"): the GIF beside the intro, what and why, Try it (latest release link, install permission, restricted key with Text to Speech required and User optional plus a credit limit, Load sample, Generate, Play all), How it works (a Mermaid flowchart and six decision bullets), Measured, Privacy (the app's exact wording), Run it locally (fake client; links to the backend and Android Run sections), Further reading, License.",
+            "Claims checked against the code and READMEs: cache-key fields; chunk limits 200–800 with merging and splitting; credit header; variants; listen-through is a chunk heard to its end without a seek (Measurements.kt), not the design's 90%, so the README says what the code does; one Cloud Run instance; minSdk 26 (Android 8.0). Amended: the numbers are labelled v1.0.0-rc.1, the build they were measured on.",
+            "Links: every relative link and heading anchor exists; the latest-release link resolves once v1.0.0 is published (launch cycle). Mermaid rendering is checked in the draft PR.",
+            "Committed docs: add the top-level README; stays to-be-tested until the draft PR shows the Mermaid diagram rendered.",
+            "GitHub's Markdown API (gfm, repo context) renders the block as a Mermaid section (data-type=\"mermaid\"), so PR 17 shows it as a diagram."
+        ],
+        "commit": "223a5e4",
         "verify": [
             "docs-only"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-21"
     },
     {
@@ -389,12 +404,112 @@
             "Device check on the Pixel: the link opens the README in the browser; light and dark",
             "Commit the change with a scoped feat(android): link the README from About message"
         ],
-        "actual_steps": [],
-        "commit": null,
+        "actual_steps": [
+            "AboutScreen.kt: \"Readout README\" first under More detail, opening $REPO/README.md (the repository's README on main); the Android and backend links stay. spotlessCheck and lintDebug passed.",
+            "Device check, extended at the maintainer's request to all three devices (2026-12-21): Pixel 7 Pro, Poco X3 (MIUI install prompt accepted by the maintainer) and HONOR Pad X9 in landscape. On each, About lists Readout README, Android app README, Backend README; tapping Readout README sends a VIEW intent to github.com and Chrome opens; on the Pixel and Poco Back returns to Readout. Pixel: the section reads in light and dark (night mode restored).",
+            "Amended: a first scripted run tapped nothing (the tap helper used zsh-only word splitting under bash; the maintainer stopped it after it only scrolled Home), and the HONOR needed landscape coordinates. The README URL resolves once this branch is merged to main.",
+            "Committed feat(android): link the README from About (message fixed with an amend; the first attempt's indented heredoc swallowed the following lines)."
+        ],
+        "commit": "307dd17",
         "verify": [
             "device"
         ],
-        "status": "todo",
+        "status": "done",
+        "created": "2026-12-21"
+    },
+    {
+        "id": "FIX-006",
+        "category": "fix",
+        "priority": 10,
+        "cycle": "readme",
+        "depends_on": "TASK-009",
+        "description": "Make three README details exact (REVIEW-002 #1–#3): the GIF alt text, cached chunks shared per voice and text-preparation variant, and chunk sizes as an aim rather than a limit.",
+        "steps": [
+            "Keep the reviewer's three edits",
+            "Rewrap the chunk bullet evenly",
+            "Commit the change with a scoped docs: make three README details exact message"
+        ],
+        "actual_steps": [
+            "Kept the reviewer's edits (alt text names the single consent for both chunks and the speed change; \"same voice and text-preparation variant\"; \"aiming for 200 to 800 spoken characters\", since a short document or a long sentence can fall outside); rewrapped the bullet so no short line remains.",
+            "Committed docs: make three README details exact."
+        ],
+        "commit": "faaf760",
+        "verify": [
+            "docs-only"
+        ],
+        "found_in": "REVIEW-002",
+        "status": "done",
+        "created": "2026-12-21"
+    },
+    {
+        "id": "FIX-007",
+        "category": "fix",
+        "priority": 10,
+        "cycle": "readme",
+        "depends_on": "FIX-006",
+        "description": "Label the diagram's arrow to ElevenLabs \"new chunks and the credit check\" (REVIEW-002 #4): /v1/me also calls ElevenLabs with the user's key.",
+        "steps": [
+            "Relabel the edge",
+            "Check GitHub still renders the block as Mermaid",
+            "Commit the change with a scoped docs: label the credit check in the README diagram message"
+        ],
+        "actual_steps": [
+            "Edge label now \"new chunks and the credit check, with your key\"; GitHub's Markdown API still renders the block as Mermaid.",
+            "Committed docs: label the credit check in the README diagram."
+        ],
+        "commit": "486b82e",
+        "verify": [
+            "docs-only"
+        ],
+        "found_in": "REVIEW-002",
+        "status": "done",
+        "created": "2026-12-21"
+    },
+    {
+        "id": "FIX-008",
+        "category": "fix",
+        "priority": 10,
+        "cycle": "readme",
+        "depends_on": "FIX-007",
+        "description": "Show the README's demo GIF centred under the title instead of floating right, where the Try it heading's underline ran across it.",
+        "steps": [
+            "Replace the right-floated image with a centred one, 260 px wide",
+            "Check GitHub's rendering",
+            "Commit the change with a scoped docs: centre the demo GIF in the README message"
+        ],
+        "actual_steps": [
+            "Maintainer noticed on PR 17 that the Try it heading's full-width underline crossed the floated GIF; GitHub strips the CSS that would clear a float. The GIF is now in a centred <p> under the title, 260 px wide, with the same alt text.",
+            "Committed docs: centre the demo GIF in the README."
+        ],
+        "commit": "4c50516",
+        "verify": [
+            "docs-only"
+        ],
+        "found_in": "maintainer",
+        "status": "done",
+        "created": "2026-12-21"
+    },
+    {
+        "id": "FIX-009",
+        "category": "fix",
+        "priority": 10,
+        "cycle": "readme",
+        "depends_on": "FIX-008",
+        "description": "Drop \"(draft)\" from the backend README's Privacy heading: retention was settled in hosting (R2 lifecycle rules).",
+        "steps": [
+            "Rename the heading; check nothing links to its old anchor",
+            "Commit the change with a scoped docs(backend): drop draft from the privacy heading message"
+        ],
+        "actual_steps": [
+            "Maintainer asked why it said draft (2026-12-21): written in backend-core before retention was decided; hosting settled it. Heading is now \"Privacy\"; no link used #privacy-draft.",
+            "Committed docs(backend): drop draft from the privacy heading."
+        ],
+        "commit": "94bbdab",
+        "verify": [
+            "docs-only"
+        ],
+        "found_in": "maintainer",
+        "status": "done",
         "created": "2026-12-21"
     },
     {
@@ -402,7 +517,13 @@
         "category": "review",
         "priority": 11,
         "cycle": "readme",
-        "depends_on": "TASK-009",
+        "depends_on": [
+            "TASK-009",
+            "FIX-006",
+            "FIX-007",
+            "FIX-008",
+            "FIX-009"
+        ],
         "description": "Review cycle readme with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
         "steps": [
             "Run the checks for what the cycle touched (from android/: ./gradlew testDebugUnitTest lintDebug spotlessCheck assembleDebug; actionlint on changed workflows)",
@@ -415,12 +536,17 @@
             "Close with the kanban commit; maintainer runs gh pr ready, then gh pr merge --merge --delete-branch, and checks every recorded SHA is reachable from main",
             "No commit from this item beyond the review-close docs commit: suggest a scoped docs(release): ... message for the maintainer"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Local checks passed; maintainer pushed release/readme and opened draft PR 17; GitHub's Markdown API renders the README diagram as Mermaid.",
+            "Dispatched readout-code-reviewer from base 16e479c: PASS-WITH-FIXES, five P3s, three applied to README.md by the reviewer; every README claim, link and the privacy wording verified; no personal details.",
+            "Maintainer took every recommendation (2026-12-21): FIX-006 (faaf760), FIX-007 (486b82e); #5 won't fix. review-report-readme.md in its final state; no commit beyond the review-close docs commit.",
+            "Before the close, the maintainer found two more on PR 17: FIX-008 (4c50516, the floated GIF under the Try it underline) and FIX-009 (94bbdab, \"Privacy (draft)\" in the backend README)."
+        ],
         "commit": null,
         "verify": [
             "review"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-21"
     },
     {

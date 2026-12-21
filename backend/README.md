@@ -147,7 +147,7 @@ Read from environment variables, or `backend/.env` locally.
 | `DOCUMENTS_PER_MINUTE` | `20` | Document posts per client IP per minute |
 | `MISSES_PER_MINUTE` | `30` | New generations per key per minute |
 
-## Privacy (draft)
+## Privacy
 
 - **Your API key** is sent with each request so the server can call ElevenLabs for you. The
   server never saves or logs it. Logs carry only an 8-character fingerprint (a hash prefix), so

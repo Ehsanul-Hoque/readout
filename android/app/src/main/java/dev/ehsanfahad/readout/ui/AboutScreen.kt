@@ -101,6 +101,7 @@ fun AboutScreen(
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.semantics { heading() },
                 )
+                TextButton(onClick = { uri.openUri("$REPO/README.md") }) { Text("Readout README") }
                 TextButton(onClick = { uri.openUri("$REPO/android/README.md") }) { Text("Android app README") }
                 TextButton(onClick = { uri.openUri("$REPO/backend/README.md") }) { Text("Backend README") }
             }
