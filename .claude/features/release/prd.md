@@ -65,7 +65,7 @@ Behind it, pushing a `v*` tag runs `release.yml`: the Android checks, a release 
 ### Release workflow
 
 - `release.yml` runs on a pushed `v*` tag: checkout, JDK and Gradle setup as in `android.yml`, the Android checks, then `assembleRelease` with the version property from the tag.
-- The keystore comes from a base64 GitHub secret, decoded into a file in the runner's temporary directory; its passwords and alias are secrets passed as environment variables, so they are masked in the public logs. The file is never uploaded as an artifact.
+- The keystore comes from a base64 GitHub secret, decoded into a file in the runner's temporary directory; its passwords are secrets passed as environment variables, so they are masked in the public logs. The key alias is a repository variable (FIX-001): it isn't secret, and masking it hid every "readout" in the log. The file is never uploaded as an artifact.
 - Before publishing, the workflow verifies the APK with `apksigner verify` (and prints the certificate's SHA-256, which is public) and checks with `aapt2` that its version name and code match the tag; a mismatch fails the run.
 - It then creates the GitHub Release for the tag with the APK renamed `readout-<version>.apk`, its SHA-256 in a `.sha256` file and in the notes, and GitHub's generated release notes. Tags with a suffix are published as pre-releases.
 - Permissions: read-only by default; only the job that publishes may write the repository's contents (releases). Concurrency: one release per tag.

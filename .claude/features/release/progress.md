@@ -31,3 +31,8 @@
 - Time to first audio, release build, hosted server: fresh 2,613 ms; cached 1,074 / 1,012 ms; cached after 21 minutes idle 7,863 ms (cold start). Close to hosting's debug-build numbers (2,808 / 959 / 7,680 ms).
 - Pitfall: tapping a paused chunk resumes it from the phone's buffer, which neither makes a request nor records a reading; stop the player first.
 - Notes for next developer: the Pixel now has the rc (prod key) with sample 1 in its Library; going back to a debug build needs an uninstall. The rc release and tag are deleted next, so the Releases page will show only v1.0.0.
+
+## [2026-12-21 21:00] REVIEW-001: signing cycle review
+- Verdict PASS-WITH-FIXES (no P0/P1). Fixed: the build job ran without pipefail (a job's defaults.run replaces the workflow's; FIX-002), the encoded keystore was in Gradle's environment (FIX-003), the check didn't pin the production certificate (FIX-004: RELEASE_CERT_SHA256), and the signing helper's name (FIX-005). The PRD now says the alias is a repository variable. Not done: pinning actions by commit SHA or a tag ruleset (consistent with the other workflows; only the maintainer can push tags).
+- FIX-004 tested locally: the check step passes a prod-signed APK and fails a dev-signed one.
+- Notes for next developer: FIX-001 to FIX-004 are proven on GitHub only by the v1.0.0 run in the launch cycle; check that run's step shells show -o pipefail and its log prints the pinned digest.

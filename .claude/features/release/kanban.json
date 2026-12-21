@@ -133,15 +133,16 @@
             "Maintainer pushed release/signing and the tag v1.0.0-rc.1; release.yml run 50802715692 passed (build 3m4s, publish 12s). Pre-release has readout-1.0.0-rc.1.apk and its .sha256 and the checksum line plus generated notes; downloaded: checksum OK, prod certificate digest 8324bce7…ceb6 (also printed in the log), version 1.0.0-rc.1 / 10000.",
             "Found: the key alias secret's value masked every \"readout\" in the public log; moved to a repository variable as FIX-001.",
             "Budget agreed: 400 credits. Maintainer uninstalled the debug app and typed their key into the rc on the Pixel 7 Pro. Sample 1 generated on the hosted server (variant api): 3 new chunks. Played chunk 2 (266 characters): ElevenLabs charged 106 credits, the only spend.",
-            "Time to first audio on the release build: fresh 2,613 ms; cached 1,074 and 1,012 ms; cached after 21 minutes idle (server scaled to zero) 7,863 ms. Amended: the first cold attempt only resumed the paused chunk from the phone's buffer (no reading, no request), so the player was stopped and the chunk started again."
+            "Time to first audio on the release build: fresh 2,613 ms; cached 1,074 and 1,012 ms; cached after 21 minutes idle (server scaled to zero) 7,863 ms. Amended: the first cold attempt only resumed the paused chunk from the phone's buffer (no reading, no request), so the player was stopped and the chunk started again.",
+            "Maintainer deleted the rc release and tag (gh release list empty); committed docs(release): record the release trial."
         ],
-        "commit": null,
+        "commit": "d9e35c7",
         "verify": [
             "deployed",
             "device",
             "real-api"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-21"
     },
     {
@@ -159,14 +160,114 @@
         ],
         "actual_steps": [
             "Found in the v1.0.0-rc.1 log (TASK-005): 46 lines showed *** for every \"readout\", e.g. Ehsanul-Hoque/*** and -P***.version. The alias isn't secret; the keystore and its passwords protect the key. Maintainer chose a variable (2026-12-21).",
-            "Maintainer deleted the secret and set the variable (gh variable list shows READOUT_KEY_ALIAS). release.yml reads ${{ vars.READOUT_KEY_ALIAS }} with a comment why; actionlint passes."
+            "Maintainer deleted the secret and set the variable (gh variable list shows READOUT_KEY_ALIAS). release.yml reads ${{ vars.READOUT_KEY_ALIAS }} with a comment why; actionlint passes.",
+            "Committed ci(release): read the key alias from a variable; stays to-be-tested until the v1.0.0 run."
         ],
-        "commit": null,
+        "commit": "28e75b0",
         "verify": [
             "deployed"
         ],
         "found_in": "TASK-005",
         "status": "to-be-tested",
+        "created": "2026-12-21"
+    },
+    {
+        "id": "FIX-002",
+        "category": "fix",
+        "priority": 5,
+        "cycle": "signing",
+        "depends_on": "FIX-001",
+        "description": "Run the release build job's steps with pipefail (REVIEW-001 #1): its own defaults.run replaced the workflow's shell: bash, so its steps ran as bash -e.",
+        "steps": [
+            "Add shell: bash to the build job's defaults.run with a comment why",
+            "actionlint",
+            "Proven by the v1.0.0 run's step shells",
+            "Commit the change with a scoped fix(release): run the build job with pipefail message"
+        ],
+        "actual_steps": [
+            "Verified in the rc log: 4 build steps ran as /usr/bin/bash -e {0}, only the publish step with -o pipefail. The reviewer's fix (shell: bash plus comment) kept; actionlint passes.",
+            "Committed fix(release): run the build job with pipefail; stays to-be-tested until the v1.0.0 run."
+        ],
+        "commit": "7ef07ae",
+        "verify": [
+            "deployed"
+        ],
+        "found_in": "REVIEW-001",
+        "status": "to-be-tested",
+        "created": "2026-12-21"
+    },
+    {
+        "id": "FIX-003",
+        "category": "fix",
+        "priority": 5,
+        "cycle": "signing",
+        "depends_on": "FIX-001",
+        "description": "Decode the keystore in its own step so the Gradle build never has the encoded keystore in its environment (REVIEW-001 #3).",
+        "steps": [
+            "Split a \"Write the keystore\" step before the build; only it gets KEYSTORE_BASE64",
+            "actionlint",
+            "Commit the change with a scoped fix(release): write the keystore in its own step message"
+        ],
+        "actual_steps": [
+            "release.yml: \"Write the keystore\" step with KEYSTORE_BASE64 and the path; the build step keeps only the path, passwords, alias and version. actionlint passes.",
+            "Committed fix(release): write the keystore in its own step; stays to-be-tested until the v1.0.0 run."
+        ],
+        "commit": "e423546",
+        "verify": [
+            "deployed"
+        ],
+        "found_in": "REVIEW-001",
+        "status": "to-be-tested",
+        "created": "2026-12-21"
+    },
+    {
+        "id": "FIX-004",
+        "category": "fix",
+        "priority": 5,
+        "cycle": "signing",
+        "depends_on": "FIX-001",
+        "description": "Fail the release unless the APK is signed with the production certificate (REVIEW-001 #4); the check proved only that it was signed.",
+        "steps": [
+            "Add the public prod certificate digest as RELEASE_CERT_SHA256 in the workflow env",
+            "Compare it with apksigner's output; fail with an error otherwise",
+            "Test locally with a prod-signed and a dev-signed APK",
+            "Commit the change with a scoped fix(release): publish only prod-signed APKs message"
+        ],
+        "actual_steps": [
+            "release.yml: RELEASE_CERT_SHA256 (8324bce7…ceb6) at workflow level; the check captures apksigner's output, prints the digest line and requires the prod digest. Local run of the check step: the prod-signed release APK passes; the dev-signed debug APK put in its place fails with \"The APK is not signed with the production key\". actionlint passes.",
+            "Committed fix(release): publish only prod-signed APKs; stays to-be-tested until the v1.0.0 run."
+        ],
+        "commit": "df52570",
+        "verify": [
+            "host-test",
+            "deployed"
+        ],
+        "found_in": "REVIEW-001",
+        "status": "to-be-tested",
+        "created": "2026-12-21"
+    },
+    {
+        "id": "FIX-005",
+        "category": "fix",
+        "priority": 5,
+        "cycle": "signing",
+        "depends_on": "FIX-001",
+        "description": "Rename the signing helper ApkSigningConfig.use to signWith (REVIEW-001 #6): use reads like Kotlin's Closeable.use.",
+        "steps": [
+            "Rename the extension and its two calls",
+            "spotlessCheck; debug and release still signed with the dev and prod keys",
+            "Commit the change with a scoped refactor(android): name the signing helper signWith message"
+        ],
+        "actual_steps": [
+            "Renamed in build.gradle.kts; spotlessCheck, assembleDebug and assembleRelease pass; debug digest 8cc05058…, release 8324bce7… as before.",
+            "Committed refactor(android): name the signing helper signWith."
+        ],
+        "commit": "a066e47",
+        "verify": [
+            "host-test"
+        ],
+        "found_in": "REVIEW-001",
+        "status": "done",
         "created": "2026-12-21"
     },
     {
@@ -176,7 +277,11 @@
         "cycle": "signing",
         "depends_on": [
             "TASK-005",
-            "FIX-001"
+            "FIX-001",
+            "FIX-002",
+            "FIX-003",
+            "FIX-004",
+            "FIX-005"
         ],
         "description": "Review cycle signing with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
         "steps": [
@@ -190,12 +295,17 @@
             "Close with the kanban commit; maintainer runs gh pr ready, then gh pr merge --merge --delete-branch, and checks every recorded SHA is reachable from main",
             "No commit from this item beyond the review-close docs commit: suggest a scoped docs(release): ... message for the maintainer"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Local checks passed (testDebugUnitTest lintDebug spotlessCheck assembleDebug, actionlint); maintainer pushed release/signing and opened draft PR 16; its android CI passed without secrets (the no-key build).",
+            "Dispatched readout-code-reviewer from base ea5ea17: PASS-WITH-FIXES, one P2 and five P3s; no secret can reach a log, artifact, APK or the repository. Verified #1 in the rc log (4 build steps ran as bash -e).",
+            "Maintainer took every recommendation (2026-12-21): FIX-002 (7ef07ae), FIX-003 (e423546), FIX-004 (df52570), FIX-005 (a066e47); the PRD alias line in the review-close commit; #5 won't fix.",
+            "review-report-signing.md brought to its final state (fix status, Resolution); PR 16 description updated; no commit beyond the review-close docs commit."
+        ],
         "commit": null,
         "verify": [
             "review"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-21"
     },
     {
