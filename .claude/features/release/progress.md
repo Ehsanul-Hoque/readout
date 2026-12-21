@@ -63,3 +63,15 @@
 ## [2026-12-21 23:10] REVIEW-002: readme cycle review
 - Verdict PASS-WITH-FIXES, five P3s. Fixed: GIF alt text, cached chunks shared per voice and variant, chunk size as an aim (FIX-006, the reviewer's edits plus a rewrap); the diagram arrow to ElevenLabs also covers the credit check (FIX-007). Not changed: the private design doc's 90% listen-through definition (the README follows the code).
 - Maintainer findings before the close: FIX-008 centres the GIF (GitHub strips the CSS that would clear a float, so a heading underline crossed it); FIX-009 drops "(draft)" from the backend README's Privacy heading, a leftover from before hosting settled retention.
+
+## [2026-12-21 23:40] TASK-010: v1.0.0 released
+- Tag v1.0.0 on main (6e7236a) → release.yml run 50854524743 passed. The GitHub Release v1.0.0 is the latest, not a pre-release, with readout-1.0.0.apk and readout-1.0.0.apk.sha256; the downloaded APK matches its checksum, is signed with the production certificate (8324bce7…ceb6) and is version 1.0.0 / 10000.
+- The run proves the signing cycle's workflow fixes on GitHub: the alias variable (the log now shows the repository name; only the passwords, keystore and GitHub tokens are masked), pipefail in every step, the keystore written in its own step, and the pinned certificate check.
+
+## [2026-12-21 23:55] TASK-011: installed from the Release like a reviewer
+- The author installed readout-1.0.0.apk on the Pixel 7 Pro from the Releases page in the phone's browser (package installer; 1.0.0 / 10000; production signature) and typed their key.
+- Following the README: Load sample 1 → Generate → Library "Sample 1 · …", variant rules. The rc's cached audio was under "api", so nothing was cached for this install; with the author's approval one chunk was played: 106 credits (estimate ~266), first audio 2,611 ms; a cached replay 919 ms, free. Total spent in the release feature: 212 credits.
+- Notes for next developer: a reviewer's install may draw either variant, so "cached" samples depend on what others played with the same voice and variant, as the About screen and README say.
+
+## [2026-12-22 00:10] REVIEW-003: closing review
+- Verdict PASS, one P3 (the signing report still called FIX-001 to FIX-004 unproven; one sentence added). The reviewer re-verified the published v1.0.0 Release, the records and all 23 user stories. The release feature is complete; qa.md is written next by /feature release.

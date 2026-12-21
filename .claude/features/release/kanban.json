@@ -161,14 +161,15 @@
         "actual_steps": [
             "Found in the v1.0.0-rc.1 log (TASK-005): 46 lines showed *** for every \"readout\", e.g. Ehsanul-Hoque/*** and -P***.version. The alias isn't secret; the keystore and its passwords protect the key. Maintainer chose a variable (2026-12-21).",
             "Maintainer deleted the secret and set the variable (gh variable list shows READOUT_KEY_ALIAS). release.yml reads ${{ vars.READOUT_KEY_ALIAS }} with a comment why; actionlint passes.",
-            "Committed ci(release): read the key alias from a variable; stays to-be-tested until the v1.0.0 run."
+            "Committed ci(release): read the key alias from a variable; stays to-be-tested until the v1.0.0 run.",
+            "Proven by the v1.0.0 run 50854524743 (TASK-010)."
         ],
         "commit": "28e75b0",
         "verify": [
             "deployed"
         ],
         "found_in": "TASK-005",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-21"
     },
     {
@@ -186,14 +187,15 @@
         ],
         "actual_steps": [
             "Verified in the rc log: 4 build steps ran as /usr/bin/bash -e {0}, only the publish step with -o pipefail. The reviewer's fix (shell: bash plus comment) kept; actionlint passes.",
-            "Committed fix(release): run the build job with pipefail; stays to-be-tested until the v1.0.0 run."
+            "Committed fix(release): run the build job with pipefail; stays to-be-tested until the v1.0.0 run.",
+            "Proven by the v1.0.0 run 50854524743 (TASK-010)."
         ],
         "commit": "7ef07ae",
         "verify": [
             "deployed"
         ],
         "found_in": "REVIEW-001",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-21"
     },
     {
@@ -210,14 +212,15 @@
         ],
         "actual_steps": [
             "release.yml: \"Write the keystore\" step with KEYSTORE_BASE64 and the path; the build step keeps only the path, passwords, alias and version. actionlint passes.",
-            "Committed fix(release): write the keystore in its own step; stays to-be-tested until the v1.0.0 run."
+            "Committed fix(release): write the keystore in its own step; stays to-be-tested until the v1.0.0 run.",
+            "Proven by the v1.0.0 run 50854524743 (TASK-010)."
         ],
         "commit": "e423546",
         "verify": [
             "deployed"
         ],
         "found_in": "REVIEW-001",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-21"
     },
     {
@@ -235,7 +238,8 @@
         ],
         "actual_steps": [
             "release.yml: RELEASE_CERT_SHA256 (8324bce7…ceb6) at workflow level; the check captures apksigner's output, prints the digest line and requires the prod digest. Local run of the check step: the prod-signed release APK passes; the dev-signed debug APK put in its place fails with \"The APK is not signed with the production key\". actionlint passes.",
-            "Committed fix(release): publish only prod-signed APKs; stays to-be-tested until the v1.0.0 run."
+            "Committed fix(release): publish only prod-signed APKs; stays to-be-tested until the v1.0.0 run.",
+            "Proven by the v1.0.0 run 50854524743 (TASK-010)."
         ],
         "commit": "df52570",
         "verify": [
@@ -243,7 +247,7 @@
             "deployed"
         ],
         "found_in": "REVIEW-001",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-21"
     },
     {
@@ -563,12 +567,17 @@
             "Record the result in progress.md",
             "Commit the records with a scoped docs(release): record the v1.0.0 release message"
         ],
-        "actual_steps": [],
-        "commit": null,
+        "actual_steps": [
+            "Branch release/launch created for the records. Maintainer tagged v1.0.0 on main (6e7236a, after the backend, android and deploy runs on it passed) and pushed the tag.",
+            "release.yml run 50854524743 passed (build 2m9s, publish 7s). Release v1.0.0: readout-1.0.0.apk and its .sha256, generated notes, not a draft or pre-release, and /releases/latest points to it. Downloaded copy: checksum OK, certificate SHA-256 8324bce7…ceb6 (prod), versionName 1.0.0, versionCode 10000.",
+            "Log: all six build and publish steps ran with -o pipefail; only the passwords, keystore and GitHub tokens are masked (8 lines); the repository name prints in full; the pinned-digest check passed.",
+            "Committed docs(release): record the v1.0.0 release."
+        ],
+        "commit": "8b17bc6",
         "verify": [
             "deployed"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-21"
     },
     {
@@ -585,13 +594,18 @@
             "Record the result in progress.md",
             "Commit the records with a scoped docs(release): record the install check message"
         ],
-        "actual_steps": [],
-        "commit": null,
+        "actual_steps": [
+            "Maintainer uninstalled the debug build on the Pixel 7 Pro, downloaded readout-1.0.0.apk from the Releases page in the phone's browser, installed it (installer: com.google.android.packageinstaller; version 1.0.0 / 10000; prod signature 8324BCE7…) and typed their key; the key check showed the credits.",
+            "README try-it steps: Load sample 1 of 10, Generate: \"Sample 1 · In 1877, Thomas Edison…\", 3 chunks, variant rules. Amended: this install drew \"rules\" while the rc's audio was cached under \"api\", so no chunk was cached; the maintainer approved playing one chunk (2026-12-21).",
+            "Played chunk 2 (266 characters): 106 credits charged, first audio 2,611 ms; replayed it from the cache: 919 ms, no credits. README and About links checked live earlier (README on main answers 200).",
+            "Committed docs(release): record the install check."
+        ],
+        "commit": "fcea699",
         "verify": [
             "device",
             "deployed"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-21"
     },
     {
@@ -612,12 +626,16 @@
             "Close with the kanban commit; maintainer runs gh pr ready, then gh pr merge --merge --delete-branch, and checks every recorded SHA is reachable from main",
             "No commit from this item beyond the review-close docs commit: suggest a scoped docs(release): ... message for the maintainer"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Maintainer pushed release/launch and opened draft PR 18 (records only, so no CI workflow triggers).",
+            "Dispatched readout-code-reviewer from base 6e7236a: PASS, one P3; the v1.0.0 Release, its assets, checksum, certificate digest and version verified against the PRD; records consistent (212 credits); all 23 user stories met; no personal details.",
+            "Maintainer took the recommendation (2026-12-21): the signing report's Resolution now says the v1.0.0 run proved FIX-001 to FIX-004 (review-close commit). review-report-launch.md in its final state; no commit beyond the review-close docs commit."
+        ],
         "commit": null,
         "verify": [
             "review"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-21"
     }
 ]
