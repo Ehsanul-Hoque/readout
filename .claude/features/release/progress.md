@@ -59,3 +59,7 @@
 - Pitfalls: `./gradlew installDebug` installs on every connected device, and MIUI asks before each install; my tap helper's zsh-only splitting broke under bash (fixed); the tablet in landscape needs swapped coordinates.
 - Files modified: android/app/src/main/java/dev/ehsanfahad/readout/ui/AboutScreen.kt.
 - Notes for next developer: the link 404s until README.md is on main (this cycle's merge).
+
+## [2026-12-21 23:10] REVIEW-002: readme cycle review
+- Verdict PASS-WITH-FIXES, five P3s. Fixed: GIF alt text, cached chunks shared per voice and variant, chunk size as an aim (FIX-006, the reviewer's edits plus a rewrap); the diagram arrow to ElevenLabs also covers the credit check (FIX-007). Not changed: the private design doc's 90% listen-through definition (the README follows the code).
+- Maintainer findings before the close: FIX-008 centres the GIF (GitHub strips the CSS that would clear a float, so a heading underline crossed it); FIX-009 drops "(draft)" from the backend README's Privacy heading, a leftover from before hosting settled retention.
