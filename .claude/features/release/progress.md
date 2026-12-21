@@ -1,0 +1,38 @@
+## Progress log
+
+## [2026-12-21 16:10] TASK-001: signing with the author's keys
+- What changed: the stashed signing setup landed with its three fixes. `build.gradle.kts` now has one rule for where keys come from: environment variables (`READOUT_KEYSTORE_PATH`, `READOUT_KEYSTORE_PASSWORD`, `READOUT_KEY_ALIAS`, `READOUT_KEY_PASSWORD`) for CI, else the prod set in `local.properties`, else the dev set; debug builds use the dev set when present. A half-set key fails the build naming the missing settings, never their values.
+- New prod key: the first prod certificate's subject included a city and country. A signed APK carries its certificate, and a later release can't change key without breaking upgrades, so the author made a new prod keystore with only their name as the subject before anything was published. Release certificate SHA-256 (public, CI will print it): 8324bce7c0766a0bb5ee83dba9d9ff8f9ffd90be3046141fbc220b45727cceb6.
+- Devices: the old debug app was uninstalled on all three devices (new debug key); the new debug build is on the Pixel. The release build was checked on the emulator (installs, launches, loads voices from the hosted server).
+- Files modified: android/app/build.gradle.kts.
+- Notes for next developer: TASK-003's workflow must set the four `READOUT_*` variables from secrets and print only the certificate SHA-256, not the subject. Switching a device between debug and release builds needs an uninstall (different keys).
+
+## [2026-12-21 16:40] TASK-002: version from the tag
+- What changed: `-Preadout.version=X.Y.Z[-suffix]` sets versionName to that string and versionCode to X·10000 + Y·100 + Z; local builds without it stay 0.1.0 / 1. A malformed value fails the build at configuration.
+- Checked with aapt2: 1.2.3 → 10203, 1.0.0-rc.1 → 10000 (name keeps the suffix), none → 1 / 0.1.0; 1.2, 1.100.0, v1.0.0 and 1.0.0+x fail.
+- Files modified: android/app/build.gradle.kts.
+- Notes for next developer: release.yml must strip the tag's leading "v" (v1.0.0 → 1.0.0). An rc and its final release share a versionCode, which Android accepts as an update.
+
+## [2026-12-21 17:10] TASK-003: release.yml
+- What changed: a tag-triggered workflow. Job build (read-only): Android checks, keystore decoded from a secret into the runner's temporary folder, release build with the tag's version, signature and version check, APK and .sha256 uploaded as an artifact. Job publish (the only one allowed to write): creates the GitHub Release with both files, generated notes plus the checksum, and pre-release for suffixed tags.
+- Secrets it expects (TASK-004 adds them): READOUT_KEYSTORE_BASE64, READOUT_KEYSTORE_PASSWORD, READOUT_KEY_ALIAS, READOUT_KEY_PASSWORD.
+- Local proof: actionlint; the check step run against a local 1.0.0-rc.1 release build passes, a wrong version fails. A first version of the check failed on a correct APK: `aapt2 … | head -1` ends aapt2 early, which pipefail treats as failure.
+- Files modified: .github/workflows/release.yml.
+- Notes for next developer: only the v1.0.0-rc.1 run (TASK-005) proves the runner has build-tools with apksigner/aapt2 and that the secrets decode.
+
+## [2026-12-21 17:30] TASK-004: signing secrets on GitHub
+- What changed: the author added the four release secrets for the prod key (READOUT_KEYSTORE_BASE64, READOUT_KEYSTORE_PASSWORD, READOUT_KEY_ALIAS, READOUT_KEY_PASSWORD) with `gh secret set`, values from the keystore file and gh's hidden prompt; `gh secret list` confirms the names.
+- Notes for next developer: whether they decode and sign correctly is proven only by the v1.0.0-rc.1 run (TASK-005): its log must print the digest 8324bce7…ceb6. The author keeps a backup of the prod keystore and passwords outside the repository.
+
+## [2026-12-21 19:40] TASK-005: v1.0.0-rc.1 trial
+- Release path: tag v1.0.0-rc.1 → release.yml run 50802715692 passed; pre-release with readout-1.0.0-rc.1.apk and .sha256. Downloaded copy: checksum matches, certificate SHA-256 8324bce7c0766a0bb5ee83dba9d9ff8f9ffd90be3046141fbc220b45727cceb6 (prod), versionName 1.0.0-rc.1, versionCode 10000. The log printed the same digest and no other certificate field.
+- Log readability: the key alias secret's value is "readout", so GitHub masked every "readout" in the log (46 lines, e.g. the repository name). The alias isn't secret; it is now a repository variable (FIX-001).
+- Real-API check (budget 400 credits, agreed 2026-12-21): the rc on the Pixel 7 Pro against the hosted server, variant api. Sample 1 generated (3 new chunks); chunk 2 (266 characters) played fresh: 106 credits charged (below one per character on the account's plan). Nothing else spent.
+- Time to first audio, release build, hosted server: fresh 2,613 ms; cached 1,074 / 1,012 ms; cached after 21 minutes idle 7,863 ms (cold start). Close to hosting's debug-build numbers (2,808 / 959 / 7,680 ms).
+- Pitfall: tapping a paused chunk resumes it from the phone's buffer, which neither makes a request nor records a reading; stop the player first.
+- Notes for next developer: the Pixel now has the rc (prod key) with sample 1 in its Library; going back to a debug build needs an uninstall. The rc release and tag are deleted next, so the Releases page will show only v1.0.0.
+
+## [2026-12-21 21:00] REVIEW-001: signing cycle review
+- Verdict PASS-WITH-FIXES (no P0/P1). Fixed: the build job ran without pipefail (a job's defaults.run replaces the workflow's; FIX-002), the encoded keystore was in Gradle's environment (FIX-003), the check didn't pin the production certificate (FIX-004: RELEASE_CERT_SHA256), and the signing helper's name (FIX-005). The PRD now says the alias is a repository variable. Not done: pinning actions by commit SHA or a tag ruleset (consistent with the other workflows; only the maintainer can push tags).
+- FIX-004 tested locally: the check step passes a prod-signed APK and fails a dev-signed one.
+- Notes for next developer: FIX-001 to FIX-004 are proven on GitHub only by the v1.0.0 run in the launch cycle; check that run's step shells show -o pipefail and its log prints the pinned digest.

@@ -1,0 +1,497 @@
+[
+    {
+        "id": "TASK-001",
+        "category": "task",
+        "priority": 1,
+        "cycle": "signing",
+        "depends_on": null,
+        "description": "Land the stashed signing setup with its three agreed fixes, taking the release key from environment variables first, then local.properties (prod, else dev), and keeping the dev-key debug override.",
+        "steps": [
+            "Create branch release/signing from main; commit the release idea.md, prd.md and this kanban first as the planning commit",
+            "git stash pop the \"signing setup\" entry (android/app/build.gradle.kts only); never read android/local.properties or android/secrets/",
+            "Release signing config: environment variables (keystore path, store password, key alias, key password) when set; otherwise the complete prod key set from local.properties if its keystore path is present; otherwise the complete dev set; otherwise none",
+            "Wire the release build type to that config when it exists; keep the debug override to the dev keystore",
+            "Run spotlessApply; a build with no keys must still succeed: proven by android.yml on the draft PR, which has no secrets and no local.properties",
+            "Ask the maintainer to uninstall the debug app on the test devices (signature change), then install the new debug build on the Pixel",
+            "Build assembleRelease locally and compare the APK's certificate SHA-256 (apksigner verify --print-certs) with the expected key; install it on the Pixel",
+            "Commit the change with a scoped build(android): sign builds with the author's keys message"
+        ],
+        "actual_steps": [
+            "Popped the \"signing setup\" stash onto main (android/app/build.gradle.kts only); the maintainer creates release/signing with the planning commit.",
+            "Rewrote the signing block: one key(names, lookup) helper returns a complete Key or null and fails naming the missing settings (never their values); Key is a plain class so passwords can't reach a log via toString. Release key: READOUT_KEYSTORE_PATH/_PASSWORD, READOUT_KEY_ALIAS/_PASSWORD from the environment (CI), else the prod set in local.properties, else the dev set; debug keeps the dev-key override; buildTypes.release uses signingConfigs.findByName(\"release\"). spotlessApply run.",
+            "Added (not in plan): the first release certificate's subject held the author's city and country; since a published APK carries it and the key can't change after v1.0.0, the maintainer created a new prod keystore whose subject is only their name (2026-12-21). Subject fields are not recorded in any file.",
+            "Checks: assembleDebug and assembleRelease build; the release APK is signed (no longer app-release-unsigned.apk); debug signed with the dev key (maintainer confirmed its SHA-256 with keytool), release with the new prod key; a CI key with only READOUT_KEYSTORE_PATH set fails with the missing names. The no-key build is left to android.yml on the draft PR.",
+            "Devices: maintainer uninstalled the old debug app on the Pixel 7 Pro, Poco X3 and HONOR Pad (signature change); new debug build installed on the Pixel (dev-key signature). Release build checked on the readout-test emulator instead of the Pixel, so the Pixel isn't wiped again: it installs, launches and loads the voice list from the hosted server. Emulator shut down.",
+            "Maintainer confirmed the new prod key's SHA-256 with keytool (8324bce7…ceb6).",
+            "Planning commit 888c2d8 on release/signing; committed build(android): sign builds with the author's keys."
+        ],
+        "commit": "f61c036",
+        "verify": [
+            "host-test",
+            "device"
+        ],
+        "status": "done",
+        "created": "2026-12-21"
+    },
+    {
+        "id": "TASK-002",
+        "category": "task",
+        "priority": 2,
+        "cycle": "signing",
+        "depends_on": "TASK-001",
+        "description": "Derive versionName and versionCode from a Gradle property carrying the tag (v1.2.3 → 1.2.3 and 10203; a -rc.1 suffix kept in the name only), failing on a malformed version.",
+        "steps": [
+            "Read a readout.version Gradle property; without it keep 0.1.0 / 1",
+            "Parse X.Y.Z with an optional -suffix; versionCode = major*10000 + minor*100 + patch; minor or patch above 99, or any other shape, fails the build with a clear message",
+            "Check with aapt2 dump badging: 1.2.3, 1.0.0-rc.1 (code 10000), no property; and that a malformed value fails",
+            "Commit the change with a scoped build(android): take the version from the tag message"
+        ],
+        "actual_steps": [
+            "build.gradle.kts: releaseVersion from the readout.version Gradle property; versionCodeOf parses X.Y.Z with an optional -suffix (minor and patch at most 99) into X*10000 + Y*100 + Z, else fails configuration naming the rule; without the property 0.1.0 / 1. spotlessApply run.",
+            "Checked with aapt2 dump badging on debug builds: 1.2.3 gives 10203 / 1.2.3; 1.0.0-rc.1 gives 10000 / 1.0.0-rc.1; no property gives 1 / 0.1.0. Malformed 1.2, 1.100.0, v1.0.0 and 1.0.0+x each fail with the message.",
+            "Committed build(android): take the version from the tag."
+        ],
+        "commit": "458ee18",
+        "verify": [
+            "host-test"
+        ],
+        "status": "done",
+        "created": "2026-12-21"
+    },
+    {
+        "id": "TASK-003",
+        "category": "task",
+        "priority": 3,
+        "cycle": "signing",
+        "depends_on": "TASK-002",
+        "description": "Add release.yml: on a v* tag, run the Android checks, build the release APK signed from GitHub secrets, verify signature and version, and publish a GitHub Release with the APK and its SHA-256.",
+        "steps": [
+            "Trigger on push of tags v*; permissions contents: read by default; concurrency one run per tag",
+            "Check job: same setup as android.yml (JDK 25, setup-gradle), testDebugUnitTest lintDebug spotlessCheck",
+            "Build job: decode the base64 keystore secret into RUNNER_TEMP, pass the passwords and alias as environment variables from secrets, assembleRelease -Preadout.version from the tag; never upload the keystore",
+            "Verify: apksigner verify --print-certs (print the certificate SHA-256), aapt2 dump badging matches the tag's name and code; fail otherwise",
+            "Publish job (contents: write only here): rename to readout-<version>.apk, write the .sha256 file, gh release create with generated notes, the checksum in the notes, --prerelease when the tag has a suffix",
+            "Check the workflow with actionlint; pin action versions to the current major tags, checked against their releases",
+            "Commit the change with a scoped ci(release): build and publish signed APKs message"
+        ],
+        "actual_steps": [
+            "Added .github/workflows/release.yml on push of v* tags: contents: read by default, concurrency per tag (no cancel), bash with pipefail. Amended: the Android checks and the build share one job (build) to avoid setting up Gradle twice; publish is the only job with contents: write.",
+            "build: checkout@v7, setup-java@v6 (JDK 25), setup-gradle@v6 (same as android.yml; latest majors checked: v7.0.1, v6.3.0, v6.5.0); version = tag without its v; testDebugUnitTest lintDebug spotlessCheck; the keystore decoded from READOUT_KEYSTORE_BASE64 into runner.temp, passwords and alias passed as READOUT_* env vars from secrets; assembleRelease -Preadout.version; apksigner prints only the certificate SHA-256 line; aapt2 version name and code must match the tag; renamed readout-<version>.apk with its .sha256; upload-artifact@v7 (APK and checksum only).",
+            "publish: download-artifact@v8; gh release create with --verify-tag, generated notes plus the SHA-256 line, --prerelease when the version has a suffix.",
+            "actionlint passes. Ran the verify script locally against a local release build: 1.0.0-rc.1 passes and prints the prod digest; 1.0.1 fails with the error. Found and fixed: aapt2 | head -1 failed under pipefail (head closes the pipe early), so the badging output is captured first; 10# keeps a two-digit 08 decimal in bash arithmetic.",
+            "Committed ci(release): build and publish signed APKs; stays to-be-tested until the v1.0.0-rc.1 run (TASK-005).",
+            "Proven by the v1.0.0-rc.1 run (TASK-005): build, signature and version checks, and publish all passed on GitHub."
+        ],
+        "commit": "a9c2a39",
+        "verify": [
+            "host-test"
+        ],
+        "status": "done",
+        "created": "2026-12-21"
+    },
+    {
+        "id": "TASK-004",
+        "category": "task",
+        "priority": 4,
+        "cycle": "signing",
+        "depends_on": "TASK-003",
+        "description": "Guide the maintainer to add the release signing secrets to the GitHub repository (keystore as base64, store password, key alias, key password), without any value passing through chat.",
+        "steps": [
+            "Give the maintainer the exact gh secret set commands, reading values from the keystore file and a prompt, never from chat; explain why secrets (masked) and not variables",
+            "Maintainer runs them; confirm with gh secret list (names only)",
+            "Record the secret names in progress.md and the PRD-agreed backup note (the author keeps the keystore and passwords outside the repo)",
+            "No commit beyond the progress note; suggest a scoped docs(release): ... message if anything is written"
+        ],
+        "actual_steps": [
+            "Gave the maintainer gh secret set commands: the keystore piped from the file through base64, the passwords and alias entered at gh's hidden prompt, so no value passed through chat or shell history; explained secrets (masked, unreadable from fork PRs) over variables.",
+            "Maintainer added READOUT_KEYSTORE_BASE64, READOUT_KEYSTORE_PASSWORD, READOUT_KEY_ALIAS and READOUT_KEY_PASSWORD (prod set); gh secret list shows the four names. Backup of the prod keystore and passwords outside the repository is the maintainer's. No commit of its own: the records go with TASK-005."
+        ],
+        "commit": null,
+        "verify": [
+            "docs-only"
+        ],
+        "status": "done",
+        "created": "2026-12-21"
+    },
+    {
+        "id": "TASK-005",
+        "category": "task",
+        "priority": 5,
+        "cycle": "signing",
+        "depends_on": "TASK-004",
+        "description": "Prove the release path with tag v1.0.0-rc.1: the workflow passes, the APK installs on the Pixel and works against the hosted server (one real-API check with an agreed budget), and time to first audio is measured on the release build; then delete the rc release and tag.",
+        "steps": [
+            "Maintainer pushes the branch and the tag v1.0.0-rc.1 on the branch head; watch release.yml",
+            "Check the pre-release: APK name, .sha256 matches the file, notes, version 1.0.0-rc.1 / 10000, certificate fingerprint as expected",
+            "Agree the credit budget with the maintainer (about 300 credits: one fresh chunk)",
+            "Install the downloaded APK on the Pixel 7 Pro; with the maintainer's key, load a sample, generate, play one fresh chunk, then replay it",
+            "Measure time to first audio on the release build: fresh chunk, cached chunk, and a cached chunk after the service has scaled to zero; log them and the credits spent in progress.md (no account balance)",
+            "Delete the rc release and the tag (gh release delete --cleanup-tag), so only v1.0.0 will be published",
+            "Commit the records with a scoped docs(release): record the release trial message"
+        ],
+        "actual_steps": [
+            "Maintainer pushed release/signing and the tag v1.0.0-rc.1; release.yml run 50802715692 passed (build 3m4s, publish 12s). Pre-release has readout-1.0.0-rc.1.apk and its .sha256 and the checksum line plus generated notes; downloaded: checksum OK, prod certificate digest 8324bce7…ceb6 (also printed in the log), version 1.0.0-rc.1 / 10000.",
+            "Found: the key alias secret's value masked every \"readout\" in the public log; moved to a repository variable as FIX-001.",
+            "Budget agreed: 400 credits. Maintainer uninstalled the debug app and typed their key into the rc on the Pixel 7 Pro. Sample 1 generated on the hosted server (variant api): 3 new chunks. Played chunk 2 (266 characters): ElevenLabs charged 106 credits, the only spend.",
+            "Time to first audio on the release build: fresh 2,613 ms; cached 1,074 and 1,012 ms; cached after 21 minutes idle (server scaled to zero) 7,863 ms. Amended: the first cold attempt only resumed the paused chunk from the phone's buffer (no reading, no request), so the player was stopped and the chunk started again.",
+            "Maintainer deleted the rc release and tag (gh release list empty); committed docs(release): record the release trial."
+        ],
+        "commit": "d9e35c7",
+        "verify": [
+            "deployed",
+            "device",
+            "real-api"
+        ],
+        "status": "done",
+        "created": "2026-12-21"
+    },
+    {
+        "id": "FIX-001",
+        "category": "fix",
+        "priority": 5,
+        "cycle": "signing",
+        "depends_on": "TASK-004",
+        "description": "Read the key alias from a repository variable instead of a secret: as a secret its value (\"readout\") was masked everywhere in the public release log, including the repository name.",
+        "steps": [
+            "Maintainer sets the READOUT_KEY_ALIAS repository variable and deletes the secret",
+            "release.yml reads vars.READOUT_KEY_ALIAS; actionlint",
+            "Proven by the next release run (v1.0.0)",
+            "Commit the change with a scoped ci(release): read the key alias from a variable message"
+        ],
+        "actual_steps": [
+            "Found in the v1.0.0-rc.1 log (TASK-005): 46 lines showed *** for every \"readout\", e.g. Ehsanul-Hoque/*** and -P***.version. The alias isn't secret; the keystore and its passwords protect the key. Maintainer chose a variable (2026-12-21).",
+            "Maintainer deleted the secret and set the variable (gh variable list shows READOUT_KEY_ALIAS). release.yml reads ${{ vars.READOUT_KEY_ALIAS }} with a comment why; actionlint passes.",
+            "Committed ci(release): read the key alias from a variable; stays to-be-tested until the v1.0.0 run."
+        ],
+        "commit": "28e75b0",
+        "verify": [
+            "deployed"
+        ],
+        "found_in": "TASK-005",
+        "status": "to-be-tested",
+        "created": "2026-12-21"
+    },
+    {
+        "id": "FIX-002",
+        "category": "fix",
+        "priority": 5,
+        "cycle": "signing",
+        "depends_on": "FIX-001",
+        "description": "Run the release build job's steps with pipefail (REVIEW-001 #1): its own defaults.run replaced the workflow's shell: bash, so its steps ran as bash -e.",
+        "steps": [
+            "Add shell: bash to the build job's defaults.run with a comment why",
+            "actionlint",
+            "Proven by the v1.0.0 run's step shells",
+            "Commit the change with a scoped fix(release): run the build job with pipefail message"
+        ],
+        "actual_steps": [
+            "Verified in the rc log: 4 build steps ran as /usr/bin/bash -e {0}, only the publish step with -o pipefail. The reviewer's fix (shell: bash plus comment) kept; actionlint passes.",
+            "Committed fix(release): run the build job with pipefail; stays to-be-tested until the v1.0.0 run."
+        ],
+        "commit": "7ef07ae",
+        "verify": [
+            "deployed"
+        ],
+        "found_in": "REVIEW-001",
+        "status": "to-be-tested",
+        "created": "2026-12-21"
+    },
+    {
+        "id": "FIX-003",
+        "category": "fix",
+        "priority": 5,
+        "cycle": "signing",
+        "depends_on": "FIX-001",
+        "description": "Decode the keystore in its own step so the Gradle build never has the encoded keystore in its environment (REVIEW-001 #3).",
+        "steps": [
+            "Split a \"Write the keystore\" step before the build; only it gets KEYSTORE_BASE64",
+            "actionlint",
+            "Commit the change with a scoped fix(release): write the keystore in its own step message"
+        ],
+        "actual_steps": [
+            "release.yml: \"Write the keystore\" step with KEYSTORE_BASE64 and the path; the build step keeps only the path, passwords, alias and version. actionlint passes.",
+            "Committed fix(release): write the keystore in its own step; stays to-be-tested until the v1.0.0 run."
+        ],
+        "commit": "e423546",
+        "verify": [
+            "deployed"
+        ],
+        "found_in": "REVIEW-001",
+        "status": "to-be-tested",
+        "created": "2026-12-21"
+    },
+    {
+        "id": "FIX-004",
+        "category": "fix",
+        "priority": 5,
+        "cycle": "signing",
+        "depends_on": "FIX-001",
+        "description": "Fail the release unless the APK is signed with the production certificate (REVIEW-001 #4); the check proved only that it was signed.",
+        "steps": [
+            "Add the public prod certificate digest as RELEASE_CERT_SHA256 in the workflow env",
+            "Compare it with apksigner's output; fail with an error otherwise",
+            "Test locally with a prod-signed and a dev-signed APK",
+            "Commit the change with a scoped fix(release): publish only prod-signed APKs message"
+        ],
+        "actual_steps": [
+            "release.yml: RELEASE_CERT_SHA256 (8324bce7…ceb6) at workflow level; the check captures apksigner's output, prints the digest line and requires the prod digest. Local run of the check step: the prod-signed release APK passes; the dev-signed debug APK put in its place fails with \"The APK is not signed with the production key\". actionlint passes.",
+            "Committed fix(release): publish only prod-signed APKs; stays to-be-tested until the v1.0.0 run."
+        ],
+        "commit": "df52570",
+        "verify": [
+            "host-test",
+            "deployed"
+        ],
+        "found_in": "REVIEW-001",
+        "status": "to-be-tested",
+        "created": "2026-12-21"
+    },
+    {
+        "id": "FIX-005",
+        "category": "fix",
+        "priority": 5,
+        "cycle": "signing",
+        "depends_on": "FIX-001",
+        "description": "Rename the signing helper ApkSigningConfig.use to signWith (REVIEW-001 #6): use reads like Kotlin's Closeable.use.",
+        "steps": [
+            "Rename the extension and its two calls",
+            "spotlessCheck; debug and release still signed with the dev and prod keys",
+            "Commit the change with a scoped refactor(android): name the signing helper signWith message"
+        ],
+        "actual_steps": [
+            "Renamed in build.gradle.kts; spotlessCheck, assembleDebug and assembleRelease pass; debug digest 8cc05058…, release 8324bce7… as before.",
+            "Committed refactor(android): name the signing helper signWith."
+        ],
+        "commit": "a066e47",
+        "verify": [
+            "host-test"
+        ],
+        "found_in": "REVIEW-001",
+        "status": "done",
+        "created": "2026-12-21"
+    },
+    {
+        "id": "REVIEW-001",
+        "category": "review",
+        "priority": 6,
+        "cycle": "signing",
+        "depends_on": [
+            "TASK-005",
+            "FIX-001",
+            "FIX-002",
+            "FIX-003",
+            "FIX-004",
+            "FIX-005"
+        ],
+        "description": "Review cycle signing with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
+        "steps": [
+            "Run the checks for what the cycle touched (from android/: ./gradlew testDebugUnitTest lintDebug spotlessCheck assembleDebug; actionlint on changed workflows)",
+            "Maintainer pushes branch release/signing and opens a draft PR with a real description, so CI runs before the review",
+            "Dispatch the readout-code-reviewer subagent with the folder .claude/features/release/, base ref = the commit before this cycle's first commit, and tell it to write review-report-signing.md; it must check that no secret value can reach a log, an artifact or the repository, the least-privilege permissions, and the version rule; it must not read backend/.env, android/local.properties or android/secrets/, and must not call the real API",
+            "Verify every reviewer claim before reporting it; present open findings with a recommendation each and let the maintainer decide",
+            "Add one FIX item (found_in this review id) per accepted finding, each with its own commit; a BLOCKED verdict means the cycle is not done until they are",
+            "Bring review-report-signing.md to its final state: fix status per finding with SHAs, and a Resolution section",
+            "Run validate_kanban.py with --repo . to prove every commit SHA in this cycle exists",
+            "Close with the kanban commit; maintainer runs gh pr ready, then gh pr merge --merge --delete-branch, and checks every recorded SHA is reachable from main",
+            "No commit from this item beyond the review-close docs commit: suggest a scoped docs(release): ... message for the maintainer"
+        ],
+        "actual_steps": [
+            "Local checks passed (testDebugUnitTest lintDebug spotlessCheck assembleDebug, actionlint); maintainer pushed release/signing and opened draft PR 16; its android CI passed without secrets (the no-key build).",
+            "Dispatched readout-code-reviewer from base ea5ea17: PASS-WITH-FIXES, one P2 and five P3s; no secret can reach a log, artifact, APK or the repository. Verified #1 in the rc log (4 build steps ran as bash -e).",
+            "Maintainer took every recommendation (2026-12-21): FIX-002 (7ef07ae), FIX-003 (e423546), FIX-004 (df52570), FIX-005 (a066e47); the PRD alias line in the review-close commit; #5 won't fix.",
+            "review-report-signing.md brought to its final state (fix status, Resolution); PR 16 description updated; no commit beyond the review-close docs commit."
+        ],
+        "commit": null,
+        "verify": [
+            "review"
+        ],
+        "status": "done",
+        "created": "2026-12-21"
+    },
+    {
+        "id": "TASK-006",
+        "category": "task",
+        "priority": 7,
+        "cycle": "readme",
+        "depends_on": "REVIEW-001",
+        "description": "Add an MIT license file to the repository root with the author's public GitHub name as copyright holder.",
+        "steps": [
+            "Create branch release/readme from main",
+            "Add LICENSE (MIT, 2026, the copyright holder as on the public GitHub profile)",
+            "Commit the change with a scoped docs: add the MIT license message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "docs-only"
+        ],
+        "status": "todo",
+        "created": "2026-12-21"
+    },
+    {
+        "id": "TASK-007",
+        "category": "task",
+        "priority": 8,
+        "cycle": "readme",
+        "depends_on": "TASK-006",
+        "description": "Record the demo GIF on the Pixel (debug build, fake backend, SystemUI demo mode, only while Readout is in front) and store it at docs/media/readout-demo.gif after the maintainer approves it.",
+        "steps": [
+            "Start the fake backend outside backend/ (no .env), adb reverse, install the debug build",
+            "Turn on SystemUI demo mode (fixed clock, full battery and signal, no notification icons); check Readout is in front before recording",
+            "Record about 20 seconds with adb screenrecord: Home with a sample loaded, Generate, the Library with cached and not-fetched chunks, Play all with the mini player, a speed change",
+            "Convert with ffmpeg (palette, about 12 fps, about 360 px wide), at most 5 MB",
+            "Turn demo mode off, remove adb reverse, stop the backend; show the GIF to the maintainer for approval",
+            "Commit the change with a scoped docs: add the demo GIF message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "device"
+        ],
+        "status": "todo",
+        "created": "2026-12-21"
+    },
+    {
+        "id": "TASK-008",
+        "category": "task",
+        "priority": 9,
+        "cycle": "readme",
+        "depends_on": [
+            "TASK-006",
+            "TASK-007"
+        ],
+        "description": "Write the top-level README (\"Readout – Simple TTS App\"): demo GIF, what and why, try it, how it works with a Mermaid architecture diagram and the main decisions, measured time to first audio, privacy, run locally, further reading, license.",
+        "steps": [
+            "Write each section from the PRD's README decision, checking every claim against the code, the Android and backend READMEs and docs/deploy.md",
+            "Time to first audio: the numbers measured on the release build in TASK-005",
+            "Try it: link the Releases page, the install permission, restricted key with Text to Speech (required) and User (optional) and a credit limit, load a sample, generate, play",
+            "Privacy: the app's exact retention wording; no personal details",
+            "Check every link and that GitHub renders the Mermaid diagram (in the draft PR)",
+            "Commit the change with a scoped docs: add the top-level README message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "docs-only"
+        ],
+        "status": "todo",
+        "created": "2026-12-21"
+    },
+    {
+        "id": "TASK-009",
+        "category": "task",
+        "priority": 10,
+        "cycle": "readme",
+        "depends_on": "TASK-008",
+        "description": "Make the top-level README the About screen's first link, keeping the Android and backend README links.",
+        "steps": [
+            "Add a \"Readout README\" link first in About's More detail, opening the repository's README on main",
+            "Device check on the Pixel: the link opens the README in the browser; light and dark",
+            "Commit the change with a scoped feat(android): link the README from About message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "device"
+        ],
+        "status": "todo",
+        "created": "2026-12-21"
+    },
+    {
+        "id": "REVIEW-002",
+        "category": "review",
+        "priority": 11,
+        "cycle": "readme",
+        "depends_on": "TASK-009",
+        "description": "Review cycle readme with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
+        "steps": [
+            "Run the checks for what the cycle touched (from android/: ./gradlew testDebugUnitTest lintDebug spotlessCheck assembleDebug; actionlint on changed workflows)",
+            "Maintainer pushes branch release/readme and opens a draft PR with a real description, so CI runs before the review",
+            "Dispatch the readout-code-reviewer subagent with the folder .claude/features/release/, base ref = the commit before this cycle's first commit, and tell it to write review-report-readme.md; it must check every README claim and link against the code, the other READMEs and docs/deploy.md, the privacy and retention wording, and that the GIF and README carry no personal details; it must not read backend/.env, android/local.properties or android/secrets/, and must not call the real API",
+            "Verify every reviewer claim before reporting it; present open findings with a recommendation each and let the maintainer decide",
+            "Add one FIX item (found_in this review id) per accepted finding, each with its own commit; a BLOCKED verdict means the cycle is not done until they are",
+            "Bring review-report-readme.md to its final state: fix status per finding with SHAs, and a Resolution section",
+            "Run validate_kanban.py with --repo . to prove every commit SHA in this cycle exists",
+            "Close with the kanban commit; maintainer runs gh pr ready, then gh pr merge --merge --delete-branch, and checks every recorded SHA is reachable from main",
+            "No commit from this item beyond the review-close docs commit: suggest a scoped docs(release): ... message for the maintainer"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "review"
+        ],
+        "status": "todo",
+        "created": "2026-12-21"
+    },
+    {
+        "id": "TASK-010",
+        "category": "task",
+        "priority": 12,
+        "cycle": "launch",
+        "depends_on": "REVIEW-002",
+        "description": "Release v1.0.0: the maintainer tags main, release.yml publishes it, and the Release is checked (APK, checksum, notes, not a pre-release, version 1.0.0 / 10000, certificate).",
+        "steps": [
+            "Create branch release/launch from main for the records",
+            "Maintainer pushes the tag v1.0.0 on main; watch release.yml",
+            "Check the Release page: readout-1.0.0.apk, its .sha256 matching the file, generated notes, marked latest and not a pre-release; version and certificate fingerprint as in TASK-005",
+            "Record the result in progress.md",
+            "Commit the records with a scoped docs(release): record the v1.0.0 release message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "deployed"
+        ],
+        "status": "todo",
+        "created": "2026-12-21"
+    },
+    {
+        "id": "TASK-011",
+        "category": "task",
+        "priority": 13,
+        "cycle": "launch",
+        "depends_on": "TASK-010",
+        "description": "Install v1.0.0 from the Release page on a phone, as a reviewer would, and run the README's try-it steps against the hosted server without spending credits (cached sample chunks only).",
+        "steps": [
+            "Uninstall Readout on the Pixel; download the APK from the Release page in the phone's browser and install it, allowing the install",
+            "Follow the README's try-it steps: paste the maintainer's key (the maintainer types it), load the sample used in TASK-005, generate, play its cached chunk (no credits)",
+            "Check the About screen's README link and the README's links once more",
+            "Record the result in progress.md",
+            "Commit the records with a scoped docs(release): record the install check message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "device",
+            "deployed"
+        ],
+        "status": "todo",
+        "created": "2026-12-21"
+    },
+    {
+        "id": "REVIEW-003",
+        "category": "review",
+        "priority": 14,
+        "cycle": "launch",
+        "depends_on": "TASK-011",
+        "description": "Review cycle launch with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
+        "steps": [
+            "Run the checks for what the cycle touched (from android/: ./gradlew testDebugUnitTest lintDebug spotlessCheck assembleDebug; actionlint on changed workflows)",
+            "Maintainer pushes branch release/launch and opens a draft PR with a real description, so CI runs before the review",
+            "Dispatch the readout-code-reviewer subagent with the folder .claude/features/release/, base ref = the commit before this cycle's first commit, and tell it to write review-report-launch.md; it must check the published Release against the PRD and that the feature's records carry no personal details; it must not read backend/.env, android/local.properties or android/secrets/, and must not call the real API",
+            "Verify every reviewer claim before reporting it; present open findings with a recommendation each and let the maintainer decide",
+            "Add one FIX item (found_in this review id) per accepted finding, each with its own commit; a BLOCKED verdict means the cycle is not done until they are",
+            "Bring review-report-launch.md to its final state: fix status per finding with SHAs, and a Resolution section",
+            "Run validate_kanban.py with --repo . to prove every commit SHA in this cycle exists",
+            "Close with the kanban commit; maintainer runs gh pr ready, then gh pr merge --merge --delete-branch, and checks every recorded SHA is reachable from main",
+            "No commit from this item beyond the review-close docs commit: suggest a scoped docs(release): ... message for the maintainer"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "review"
+        ],
+        "status": "todo",
+        "created": "2026-12-21"
+    }
+]
