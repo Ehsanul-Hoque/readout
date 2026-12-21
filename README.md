@@ -1,0 +1,121 @@
+# Readout – Simple TTS App
+
+<img src="docs/media/readout-demo.gif" alt="Loading a sample document, generating it, and playing it: one chunk is already cached, the other two ask before spending credits" width="300" align="right">
+
+Paste an article, pick a voice, and listen to it like a podcast. Readout is an Android app and a
+small Python backend that turn text into narration with ElevenLabs, chunk by chunk: the first
+paragraph starts playing while it is still being generated, the rest follow in the background,
+and anything someone has already generated replays for free.
+
+It is a portfolio project, built to show audio streaming on Android, a readable Python service in
+front of a paid API, and the build, test and release work around both.
+
+## Try it
+
+1. Download `readout-<version>.apk` from the [latest release](https://github.com/Ehsanul-Hoque/readout/releases/latest)
+   on an Android 8.0+ phone. The release notes and the `.sha256` file give its checksum.
+2. Open it and allow your browser or file manager to install apps. Readout isn't on the Play
+   Store, so Android or Play Protect may ask you to confirm.
+3. In ElevenLabs, create an API key with restricted permissions:
+   - **Text to Speech: Access** (required);
+   - **Administration → User: Access** (optional: lets the app show your remaining credits).
+
+   Nothing else is needed. A credit limit on the key caps what the app can ever spend.
+4. Paste the key on Home and tap Save.
+5. Tap **Load sample 1 of 10**, then **Generate**: this is free and makes no audio yet.
+6. In the Library, tap **Play all**. It asks first when chunks still need generating, with an
+   estimate (at most one credit per character; often less on your plan).
+
+The ten samples share paragraphs, so later samples show some chunks as already cached. Chunks
+that anyone has played before, with the same voice, play at once and cost nothing.
+
+## How it works
+
+```mermaid
+flowchart LR
+    app["Android app<br/>Kotlin, Compose, Media3"]
+    api["Backend on Cloud Run<br/>Python, FastAPI"]
+    eleven["ElevenLabs<br/>text to speech"]
+    r2[("Cloudflare R2<br/>chunk text and MP3s")]
+    ci["GitHub Actions"]
+    app -- "text, then chunks<br/>(your key in a header)" --> api
+    api -- "new chunks only,<br/>with your key" --> eleven
+    api <--> r2
+    ci -- "keyless deploy" --> api
+    ci -- "signed APK" --> release["GitHub Release"]
+```
+
+- **Your key, never the server's.** The key is stored on the phone, encrypted with Android
+  Keystore, and sent with each request in a header. The server uses it for that call and never
+  saves or logs it; it has no ElevenLabs key of its own. A public APK can't spend anyone's credits
+  but its user's.
+- **Paragraph chunks, streamed.** The backend prepares the text for speech and splits it into
+  paragraph-sized chunks (short paragraphs are merged, long ones split, to keep chunks between 200
+  and 800 spoken characters). A chunk is generated only when it is
+  first played, and its MP3 streams to the phone while ElevenLabs is still producing it.
+- **Credits only when you play.** Generate is free. Each chunk row shows what it would cost, Play
+  all asks before spending, and the app records what ElevenLabs actually charged, from a response
+  header.
+- **A shared cache.** A chunk's cache key is a hash of its spoken text, the voice, the model, the
+  voice settings and the text-preparation version; playback speed and the text around it are not
+  part of it. Whoever plays a chunk first pays for it, and everyone after replays it free.
+- **An A/B test of text preparation.** Each install is given one of two variants, half and half:
+  `rules` (Readout's own rules rewrite numbers, maths, links and email addresses, ElevenLabs'
+  normalisation off) or `api` (those are left to ElevenLabs' normalisation). The metric to compare
+  them on is chunk listen-through: the share of chunks heard to their end without seeking, with
+  replays as a warning sign. The app logs both events; there is no analytics backend.
+- **Small, keyless infrastructure.** One Cloud Run instance at most (generation de-duplication and
+  rate limits live in memory), scaling to zero when idle; R2 for storage. GitHub Actions deploys
+  the backend with Workload Identity Federation, so no service-account key exists anywhere, and
+  builds the signed APK from a version tag with the signing key kept in repository secrets.
+
+## Measured
+
+Time from tapping Play to the first sound, on the release build (v1.0.0-rc.1, Pixel 7 Pro, hosted
+server, real ElevenLabs):
+
+| | Time to first audio |
+|---|---|
+| Fresh chunk (generated while you wait) | 2.6 s |
+| Cached chunk | 1.0 s |
+| Cached chunk, server cold after 21 minutes idle | 7.9 s |
+
+The cold case is Cloud Run starting a container; opening the app usually wakes the server before
+the first Play. More numbers, from two phones, are in the [Android README](android/README.md#measured-on-real-phones).
+
+## Privacy
+
+- **Your key** stays encrypted on your phone and is sent only to the Readout server, which never
+  saves or logs it.
+- **Don't paste personal or sensitive information.** Text and generated audio stay on the server
+  until 90 days after anyone last generates the same text or first plays its audio, and replay for
+  anyone who submits it.
+
+## Run it locally
+
+Both halves run without spending credits: the backend has a fake ElevenLabs client that answers
+every chunk with a one-second tone.
+
+```sh
+# Backend (needs uv): the fake client is the default
+cd backend && cp .env.example .env && uv sync && uv run uvicorn app.main:app --reload
+
+# App (needs the Android SDK and a phone or emulator): the debug build talks to localhost:8000
+adb reverse tcp:8000 tcp:8000
+cd android && ./gradlew installDebug
+```
+
+Then paste any well-formed key, such as `sk_local_test_key_000000`. The
+[backend README](backend/README.md#run-it-locally) and the [Android README](android/README.md#run-it)
+have the details, including how to keep a real key out of local runs.
+
+## Further reading
+
+- [Android app](android/README.md): what each screen does, how playback and credits are built,
+  tests, known limitations.
+- [Backend](backend/README.md): the API, caching, rate limits, configuration, tests.
+- [Deploying the backend](docs/deploy.md): Cloud Run, R2, secrets and keyless deploys, step by step.
+
+## License
+
+[MIT](LICENSE)

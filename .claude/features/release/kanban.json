@@ -350,13 +350,14 @@
             "Fake backend outside backend/ (fresh store), debug build on the Pixel 7 Pro with a fake key; SystemUI demo mode on (fixed clock, battery). Amended: on this Android version demo mode didn't hide notification icons, so the status bar is cropped out of the GIF instead.",
             "First takes rejected by the maintainer's review: fake time-to-first-audio numbers on Home, the 1.25× tap missed, long holds. Final take: app reinstalled (no readings), the paragraph sample 1 shares with sample 2 cached through the API with curl under both variants, every tap at a precomputed position.",
             "Recorded with adb screenrecord (720x1560): Load sample 1, Generate, Library with chunk 2 cached and 1 and 3 not fetched, consent sheet, Play all, speed menu to 1.25×. ffmpeg: two pauses cut, a 1.8 s still of the final 1.25× screen appended (the recording stopped before it), status bar cropped, 12 fps, 360 px, palette: 14.7 s, 2.6 MB.",
-            "Demo mode off and sysui_demo_allowed back to 0, adb reverse removed, recording deleted from the phone, backend stopped. Maintainer approved the GIF (2026-12-21); stored at docs/media/readout-demo.gif."
+            "Demo mode off and sysui_demo_allowed back to 0, adb reverse removed, recording deleted from the phone, backend stopped. Maintainer approved the GIF (2026-12-21); stored at docs/media/readout-demo.gif.",
+            "Committed docs: add the demo GIF."
         ],
-        "commit": null,
+        "commit": "592b05a",
         "verify": [
             "device"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-21"
     },
     {
@@ -377,12 +378,16 @@
             "Check every link and that GitHub renders the Mermaid diagram (in the draft PR)",
             "Commit the change with a scoped docs: add the top-level README message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Wrote README.md (\"Readout – Simple TTS App\"): the GIF beside the intro, what and why, Try it (latest release link, install permission, restricted key with Text to Speech required and User optional plus a credit limit, Load sample, Generate, Play all), How it works (a Mermaid flowchart and six decision bullets), Measured, Privacy (the app's exact wording), Run it locally (fake client; links to the backend and Android Run sections), Further reading, License.",
+            "Claims checked against the code and READMEs: cache-key fields; chunk limits 200–800 with merging and splitting; credit header; variants; listen-through is a chunk heard to its end without a seek (Measurements.kt), not the design's 90%, so the README says what the code does; one Cloud Run instance; minSdk 26 (Android 8.0). Amended: the numbers are labelled v1.0.0-rc.1, the build they were measured on.",
+            "Links: every relative link and heading anchor exists; the latest-release link resolves once v1.0.0 is published (launch cycle). Mermaid rendering is checked in the draft PR."
+        ],
         "commit": null,
         "verify": [
             "docs-only"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-21"
     },
     {

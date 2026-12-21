@@ -46,3 +46,9 @@
 - How: adb screenrecord, then ffmpeg (cut pauses, append a still of the final screen, crop the status bar, 12 fps palette GIF). The shared paragraph was cached beforehand with curl under both variants, so the app recorded no time-to-first-audio reading that would show fake numbers on Home.
 - Pitfalls: SystemUI demo mode on this Android version kept notification icons, so crop the status bar; reading the screen with uiautomator between taps adds ~2 s pauses, so precompute tap positions; tapping menu items by text failed, by position worked.
 - Files modified: docs/media/readout-demo.gif.
+
+## [2026-12-21 22:20] TASK-008: top-level README
+- What changed: README.md with the demo GIF, try-it steps, a Mermaid architecture diagram and the main decisions, the measured time to first audio (release build v1.0.0-rc.1: 2.6 s fresh, 1.0 s cached, 7.9 s with a cold server), privacy, local runs and links.
+- Found while checking: the design doc defines listen-through at ≥90%, but the app logs a chunk heard to its end without a seek; the README follows the code.
+- Files modified: README.md.
+- Notes for next developer: the latest-release link 404s until v1.0.0 exists. GitHub renders the Mermaid block; check it in the draft PR.
