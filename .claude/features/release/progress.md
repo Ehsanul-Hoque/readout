@@ -12,3 +12,10 @@
 - Checked with aapt2: 1.2.3 → 10203, 1.0.0-rc.1 → 10000 (name keeps the suffix), none → 1 / 0.1.0; 1.2, 1.100.0, v1.0.0 and 1.0.0+x fail.
 - Files modified: android/app/build.gradle.kts.
 - Notes for next developer: release.yml must strip the tag's leading "v" (v1.0.0 → 1.0.0). An rc and its final release share a versionCode, which Android accepts as an update.
+
+## [2026-12-21 17:10] TASK-003: release.yml
+- What changed: a tag-triggered workflow. Job build (read-only): Android checks, keystore decoded from a secret into the runner's temporary folder, release build with the tag's version, signature and version check, APK and .sha256 uploaded as an artifact. Job publish (the only one allowed to write): creates the GitHub Release with both files, generated notes plus the checksum, and pre-release for suffixed tags.
+- Secrets it expects (TASK-004 adds them): READOUT_KEYSTORE_BASE64, READOUT_KEYSTORE_PASSWORD, READOUT_KEY_ALIAS, READOUT_KEY_PASSWORD.
+- Local proof: actionlint; the check step run against a local 1.0.0-rc.1 release build passes, a wrong version fails. A first version of the check failed on a correct APK: `aapt2 … | head -1` ends aapt2 early, which pipefail treats as failure.
+- Files modified: .github/workflows/release.yml.
+- Notes for next developer: only the v1.0.0-rc.1 run (TASK-005) proves the runner has build-tools with apksigner/aapt2 and that the secrets decode.

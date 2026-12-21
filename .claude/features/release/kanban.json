@@ -48,13 +48,14 @@
         ],
         "actual_steps": [
             "build.gradle.kts: releaseVersion from the readout.version Gradle property; versionCodeOf parses X.Y.Z with an optional -suffix (minor and patch at most 99) into X*10000 + Y*100 + Z, else fails configuration naming the rule; without the property 0.1.0 / 1. spotlessApply run.",
-            "Checked with aapt2 dump badging on debug builds: 1.2.3 gives 10203 / 1.2.3; 1.0.0-rc.1 gives 10000 / 1.0.0-rc.1; no property gives 1 / 0.1.0. Malformed 1.2, 1.100.0, v1.0.0 and 1.0.0+x each fail with the message."
+            "Checked with aapt2 dump badging on debug builds: 1.2.3 gives 10203 / 1.2.3; 1.0.0-rc.1 gives 10000 / 1.0.0-rc.1; no property gives 1 / 0.1.0. Malformed 1.2, 1.100.0, v1.0.0 and 1.0.0+x each fail with the message.",
+            "Committed build(android): take the version from the tag."
         ],
-        "commit": null,
+        "commit": "458ee18",
         "verify": [
             "host-test"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-21"
     },
     {
@@ -73,12 +74,17 @@
             "Check the workflow with actionlint; pin action versions to the current major tags, checked against their releases",
             "Commit the change with a scoped ci(release): build and publish signed APKs message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Added .github/workflows/release.yml on push of v* tags: contents: read by default, concurrency per tag (no cancel), bash with pipefail. Amended: the Android checks and the build share one job (build) to avoid setting up Gradle twice; publish is the only job with contents: write.",
+            "build: checkout@v7, setup-java@v6 (JDK 25), setup-gradle@v6 (same as android.yml; latest majors checked: v7.0.1, v6.3.0, v6.5.0); version = tag without its v; testDebugUnitTest lintDebug spotlessCheck; the keystore decoded from READOUT_KEYSTORE_BASE64 into runner.temp, passwords and alias passed as READOUT_* env vars from secrets; assembleRelease -Preadout.version; apksigner prints only the certificate SHA-256 line; aapt2 version name and code must match the tag; renamed readout-<version>.apk with its .sha256; upload-artifact@v7 (APK and checksum only).",
+            "publish: download-artifact@v8; gh release create with --verify-tag, generated notes plus the SHA-256 line, --prerelease when the version has a suffix.",
+            "actionlint passes. Ran the verify script locally against a local release build: 1.0.0-rc.1 passes and prints the prod digest; 1.0.1 fails with the error. Found and fixed: aapt2 | head -1 failed under pipefail (head closes the pipe early), so the badging output is captured first; 10# keeps a two-digit 08 decimal in bash arithmetic."
+        ],
         "commit": null,
         "verify": [
             "host-test"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-21"
     },
     {

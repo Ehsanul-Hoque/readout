@@ -1,0 +1,109 @@
+name: release
+
+# Push a version tag (v1.0.0, or v1.0.0-rc.1 for a pre-release) to publish a signed APK on a GitHub Release.
+# The signing key lives only in GitHub secrets, which Actions masks in the public logs.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash # with -o pipefail, so a failing check inside a pipe fails the step
+
+jobs:
+  build:
+    name: check, build and verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: android
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Version from the tag
+        id: version
+        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Unit tests, lint and formatting
+        run: ./gradlew testDebugUnitTest lintDebug spotlessCheck
+
+      # The keystore is written to the runner's temporary folder, which is discarded with the runner, and is
+      # never uploaded. Gradle reads the path and passwords from READOUT_* (see app/build.gradle.kts).
+      - name: Build the signed release APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.READOUT_KEYSTORE_BASE64 }}
+          READOUT_KEYSTORE_PATH: ${{ runner.temp }}/release.jks
+          READOUT_KEYSTORE_PASSWORD: ${{ secrets.READOUT_KEYSTORE_PASSWORD }}
+          READOUT_KEY_ALIAS: ${{ secrets.READOUT_KEY_ALIAS }}
+          READOUT_KEY_PASSWORD: ${{ secrets.READOUT_KEY_PASSWORD }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$READOUT_KEYSTORE_PATH"
+          ./gradlew assembleRelease -Preadout.version="$VERSION"
+
+      - name: Check the signature and version
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          apk=app/build/outputs/apk/release/app-release.apk
+          # Only the certificate's digest is printed; it is public, and readers can compare it across releases.
+          "$tools/apksigner" verify --print-certs "$apk" | grep 'certificate SHA-256 digest'
+          IFS='.-' read -r major minor patch _ <<< "$VERSION"
+          code=$((10#$major * 10000 + 10#$minor * 100 + 10#$patch)) # 10#: "08" is decimal, not octal
+          # Captured first: piping into head would end aapt2 early, which pipefail counts as a failure.
+          badging=$("$tools/aapt2" dump badging "$apk")
+          grep -q "versionCode='$code' versionName='$VERSION'" <<< "$badging" \
+            || { echo "::error::The APK's version is not $VERSION ($code)"; exit 1; }
+          mkdir -p ../dist
+          cp "$apk" "../dist/readout-$VERSION.apk"
+          (cd ../dist && sha256sum "readout-$VERSION.apk" > "readout-$VERSION.apk.sha256")
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: apk
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    name: publish the release
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # the only job that may create a release
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: apk
+          path: dist
+
+      - name: Create the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          apk="dist/readout-$VERSION.apk"
+          notes="SHA-256 of readout-$VERSION.apk: \`$(cut -d' ' -f1 "$apk.sha256")\`"
+          prerelease=false
+          [[ "$VERSION" == *-* ]] && prerelease=true
+          gh release create "$GITHUB_REF_NAME" "$apk" "$apk.sha256" \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes --notes "$notes" \
+            --prerelease="$prerelease"
