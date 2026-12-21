@@ -1,6 +1,6 @@
 # Readout – Simple TTS App
 
-<img src="docs/media/readout-demo.gif" alt="Loading a sample document, generating it, and playing it: one chunk is already cached, the other two ask before spending credits" width="300" align="right">
+<img src="docs/media/readout-demo.gif" alt="Loading a sample document, generating it, and playing it: one chunk is already cached, and Play all asks before spending credits on the other two; then the speed changes to 1.25x" width="300" align="right">
 
 Paste an article, pick a voice, and listen to it like a podcast. Readout is an Android app and a
 small Python backend that turn text into narration with ElevenLabs, chunk by chunk: the first
@@ -27,7 +27,8 @@ front of a paid API, and the build, test and release work around both.
    estimate (at most one credit per character; often less on your plan).
 
 The ten samples share paragraphs, so later samples show some chunks as already cached. Chunks
-that anyone has played before, with the same voice, play at once and cost nothing.
+that anyone has played before, with the same voice and text-preparation variant, play at once
+and cost nothing.
 
 ## How it works
 
@@ -50,9 +51,9 @@ flowchart LR
   saves or logs it; it has no ElevenLabs key of its own. A public APK can't spend anyone's credits
   but its user's.
 - **Paragraph chunks, streamed.** The backend prepares the text for speech and splits it into
-  paragraph-sized chunks (short paragraphs are merged, long ones split, to keep chunks between 200
-  and 800 spoken characters). A chunk is generated only when it is
-  first played, and its MP3 streams to the phone while ElevenLabs is still producing it.
+  paragraph-sized chunks (short paragraphs are merged, long ones split at sentences, aiming for
+  200 to 800 spoken characters per chunk). A chunk is generated only when it is first played, and
+  its MP3 streams to the phone while ElevenLabs is still producing it.
 - **Credits only when you play.** Generate is free. Each chunk row shows what it would cost, Play
   all asks before spending, and the app records what ElevenLabs actually charged, from a response
   header.
