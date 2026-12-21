@@ -320,12 +320,14 @@
             "Add LICENSE (MIT, 2026, the copyright holder as on the public GitHub profile)",
             "Commit the change with a scoped docs: add the MIT license message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Branch release/readme created by the maintainer with this commit. Added LICENSE: the standard MIT text, Copyright (c) 2026 Ehsanul Hoque (maintainer's choice of name, 2026-12-21)."
+        ],
         "commit": null,
         "verify": [
             "docs-only"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-21"
     },
     {

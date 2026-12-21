@@ -36,3 +36,7 @@
 - Verdict PASS-WITH-FIXES (no P0/P1). Fixed: the build job ran without pipefail (a job's defaults.run replaces the workflow's; FIX-002), the encoded keystore was in Gradle's environment (FIX-003), the check didn't pin the production certificate (FIX-004: RELEASE_CERT_SHA256), and the signing helper's name (FIX-005). The PRD now says the alias is a repository variable. Not done: pinning actions by commit SHA or a tag ruleset (consistent with the other workflows; only the maintainer can push tags).
 - FIX-004 tested locally: the check step passes a prod-signed APK and fails a dev-signed one.
 - Notes for next developer: FIX-001 to FIX-004 are proven on GitHub only by the v1.0.0 run in the launch cycle; check that run's step shells show -o pipefail and its log prints the pinned digest.
+
+## [2026-12-21 21:30] TASK-006: MIT license
+- What changed: LICENSE in the repository root, standard MIT text, copyright 2026 Ehsanul Hoque. GitHub will show it in the repository sidebar once merged.
+- Files modified: LICENSE.
