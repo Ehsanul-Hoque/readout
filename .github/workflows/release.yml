@@ -24,6 +24,7 @@ jobs:
     timeout-minutes: 30
     defaults:
       run:
+        shell: bash # repeated: a job's defaults.run replaces the workflow's, which would drop pipefail here
         working-directory: android
     outputs:
       version: ${{ steps.version.outputs.version }}
