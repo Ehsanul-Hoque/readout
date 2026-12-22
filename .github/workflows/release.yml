@@ -1,6 +1,7 @@
 name: release
 
-# Push a version tag (v1.0.0, or v1.0.0-rc.1 for a pre-release) to publish a signed APK on a GitHub Release.
+# Push a version tag (v1.0.0, or v1.0.0-rc.1 for a pre-release) to publish a signed APK on a GitHub Release,
+# with its checksum and R8's mapping file.
 # The signing key lives only in GitHub secrets, which Actions masks in the public logs.
 on:
   push:
@@ -67,7 +68,7 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: ./gradlew assembleRelease -Preadout.version="$VERSION"
 
-      - name: Check the signature and version
+      - name: Check and package the release
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
@@ -95,7 +96,7 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: apk
+          name: release-files
           path: dist/
           if-no-files-found: error
 
@@ -109,7 +110,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: apk
+          name: release-files
           path: dist
 
       - name: Create the GitHub Release
