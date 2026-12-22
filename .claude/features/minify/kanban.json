@@ -368,13 +368,14 @@
         ],
         "actual_steps": [
             "Branch minify/launch created for the records. Maintainer tagged v1.0.1 on main (70c99a9) after its android run passed (4m54s) and pushed the tag.",
-            "release.yml run 51025543099 passed; the step is named \"Check and package the release\". Release v1.0.1: latest, not a draft or pre-release; assets readout-1.0.1.apk (3,316,368 bytes), its .sha256, readout-1.0.1-mapping.txt.gz (4,206,037 bytes). Downloaded: checksum OK; certificate 8324bce7…ceb6; version 1.0.1 / 10001; the mapping gunzips to R8's file (compiler R8 9.3.28)."
+            "release.yml run 51025543099 passed; the step is named \"Check and package the release\". Release v1.0.1: latest, not a draft or pre-release; assets readout-1.0.1.apk (3,316,368 bytes), its .sha256, readout-1.0.1-mapping.txt.gz (4,206,037 bytes). Downloaded: checksum OK; certificate 8324bce7…ceb6; version 1.0.1 / 10001; the mapping gunzips to R8's file (compiler R8 9.3.28).",
+            "Committed docs(minify): record the v1.0.1 release."
         ],
-        "commit": null,
+        "commit": "eee0637",
         "verify": [
             "deployed"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-22"
     },
     {
@@ -390,13 +391,17 @@
             "Record the result in progress.md",
             "Commit the records with a scoped docs(minify): record the update check message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Pixel 7 Pro: the local 1.0.1 build uninstalled; the published readout-1.0.0.apk installed with adb (1.0.0 / 10000); the maintainer typed their key; sample 1 generated (variant api, chunk 2 cached).",
+            "Maintainer downloaded readout-1.0.1.apk from the Releases page in the phone's browser and installed it as an update: package installer, version 1.0.1 / 10001, prod signature; firstInstallTime 16:13:51 (the v1.0.0 install) and lastUpdateTime 16:17:18, so an update, not a fresh install.",
+            "After the update: the key decrypted and the credit check showed; the Library still had sample 1 (api); its cached chunk 2 played (first audio 1,797 ms); no crash. No credits spent."
+        ],
         "commit": null,
         "verify": [
             "device",
             "deployed"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-22"
     },
     {
