@@ -1,6 +1,7 @@
 name: release
 
-# Push a version tag (v1.0.0, or v1.0.0-rc.1 for a pre-release) to publish a signed APK on a GitHub Release.
+# Push a version tag (v1.0.0, or v1.0.0-rc.1 for a pre-release) to publish a signed APK on a GitHub Release,
+# with its checksum and R8's mapping file.
 # The signing key lives only in GitHub secrets, which Actions masks in the public logs.
 on:
   push:
@@ -67,7 +68,7 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: ./gradlew assembleRelease -Preadout.version="$VERSION"
 
-      - name: Check the signature and version
+      - name: Check and package the release
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
@@ -87,10 +88,15 @@ jobs:
           mkdir -p ../dist
           cp "$apk" "../dist/readout-$VERSION.apk"
           (cd ../dist && sha256sum "readout-$VERSION.apk" > "readout-$VERSION.apk.sha256")
+          # R8's mapping file turns an obfuscated stack trace back into real names (zcat it into retrace).
+          # Gzipped: 57 MB of text becomes about 4 MB. A release never ships without it.
+          mapping=app/build/outputs/mapping/release/mapping.txt
+          [[ -s "$mapping" ]] || { echo "::error::R8 wrote no mapping file"; exit 1; }
+          gzip -9 -c "$mapping" > "../dist/readout-$VERSION-mapping.txt.gz"
 
       - uses: actions/upload-artifact@v7
         with:
-          name: apk
+          name: release-files
           path: dist/
           if-no-files-found: error
 
@@ -104,7 +110,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: apk
+          name: release-files
           path: dist
 
       - name: Create the GitHub Release
@@ -116,6 +122,6 @@ jobs:
           notes="SHA-256 of readout-$VERSION.apk: \`$(cut -d' ' -f1 "$apk.sha256")\`"
           prerelease=false
           [[ "$VERSION" == *-* ]] && prerelease=true
-          gh release create "$GITHUB_REF_NAME" "$apk" "$apk.sha256" \
+          gh release create "$GITHUB_REF_NAME" "$apk" "$apk.sha256" "dist/readout-$VERSION-mapping.txt.gz" \
             --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes --notes "$notes" \
             --prerelease="$prerelease"

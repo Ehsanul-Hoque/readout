@@ -86,6 +86,10 @@ server, real ElevenLabs):
 The cold case is Cloud Run starting a container; opening the app usually wakes the server before
 the first Play. More numbers, from two phones, are in the [Android README](android/README.md#measured-on-real-phones).
 
+**Size.** Release builds are shrunk with R8 (code and resources): from v1.0.1 the APK is 3.3 MB instead
+of 14.1 MB, and the app takes 8.0 MB on the phone instead of 50.2 MB. Each release also carries R8's
+mapping file, so a crash from a published APK can be traced back to the source.
+
 ## Privacy
 
 - **Your key** stays encrypted on your phone and is sent only to the Readout server, which never

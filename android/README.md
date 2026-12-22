@@ -94,6 +94,24 @@ The estimate counts one credit per character on purpose, as an upper bound; plan
 app's records matched the account's balance exactly (950 credits in all). On the Poco, playback ran
 to the end with the screen off under MIUI's default battery settings.
 
+### Size
+
+Release builds run R8 (code shrinking, optimisation and obfuscation) and drop unused resources. Measured
+on the Pixel 7 Pro, app size from Settings:
+
+| | v1.0.0 (no R8) | v1.0.1 (R8) |
+|---|---|---|
+| APK | 14.1 MB | 3.3 MB |
+| Code (DEX, uncompressed) | 35.3 MB | 4.5 MB |
+| Installed app size | 50.2 MB | 8.0 MB |
+
+The libraries' own keep rules were enough, and `app/proguard-rules.pro` holds no rules. Every screen
+and playback path was checked on the shrunk build but one: an expired chunk's silent re-post, which
+can't be staged against the hosted server and uses the same network and database code as Generate.
+A cached chunk started in 0.9 and 1.2 s on v1.0.0 and in 1.1–1.7 s over five plays with R8; that time
+is mostly the network, and so few readings show no clear difference. Each GitHub Release from v1.0.1
+on carries `readout-<version>-mapping.txt.gz` to retrace stack traces.
+
 ## How it is built
 
 ```
@@ -130,7 +148,7 @@ app/src/main/java/dev/ehsanfahad/readout/
 
 ```sh
 cd android
-./gradlew testDebugUnitTest lintDebug spotlessCheck assembleDebug   # what CI runs on every pull request
+./gradlew testDebugUnitTest lintDebug spotlessCheck assembleDebug assembleRelease   # what CI runs on every pull request
 ```
 
 53 JVM tests cover the logic that can go wrong without anyone noticing: credits and consent

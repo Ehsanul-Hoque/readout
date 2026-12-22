@@ -13,7 +13,6 @@ import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.POST
-import retrofit2.http.Query
 import java.io.IOException
 
 /** The Readout backend's API (see backend/README.md). */
@@ -23,11 +22,6 @@ interface ReadoutApi {
 
     @GET("v1/me")
     suspend fun me(): AccountDto
-
-    @GET("v1/config")
-    suspend fun config(
-        @Query("install_id") installId: String,
-    ): ConfigDto
 
     @POST("v1/documents")
     suspend fun createDocument(
@@ -50,11 +44,6 @@ data class AccountDto(
     val valid: Boolean,
     @SerialName("remaining_credits") val remainingCredits: Int? = null,
     @SerialName("resets_at") val resetsAt: String? = null,
-)
-
-@Serializable
-data class ConfigDto(
-    @SerialName("text_prep_variant") val textPrepVariant: String,
 )
 
 @Serializable
