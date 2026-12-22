@@ -39,3 +39,6 @@
 
 ## [2026-12-22 16:00] REVIEW-001: shrink cycle review
 - Verdict PASS-WITH-FIXES. Fixed: mapping file "from v1.0.1 on" (FIX-001), honest cached-timing comparison (FIX-002, and TASK-007's record), the one unchecked path named (FIX-003), release.yml step/artifact names (FIX-004, proven by the v1.0.1 run), the dead config() call removed (FIX-005).
+
+## [2026-12-22 16:40] TASK-008: v1.0.1 released
+- Tag v1.0.1 on main (70c99a9) → release.yml run 51025543099 passed. Release v1.0.1 (latest): readout-1.0.1.apk (3.32 MB), .sha256, readout-1.0.1-mapping.txt.gz (4.2 MB). Checksum OK, production certificate, version 1.0.1 / 10001; the mapping file unpacks to R8's output. Proves TASK-004 and FIX-004 on GitHub.

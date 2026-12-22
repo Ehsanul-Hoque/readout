@@ -99,13 +99,14 @@
             "Measured R8's mapping.txt: 56.8 MB raw, 4.2 MB gzip -9, 2.9 MB xz -9. Amended with the maintainer's decision (2026-12-22): publish it gzipped as readout-<version>-mapping.txt.gz; PRD Update Log entry added.",
             "release.yml: the check step fails with \"R8 wrote no mapping file\" if mapping.txt is missing or empty, gzips it into dist/ (so it is also in the workflow artifact), and the publish step attaches it next to the APK and .sha256. actionlint passes.",
             "Ran the check step locally against the 1.0.1 build: dist/ holds readout-1.0.1.apk (3.32 MB), its .sha256 and readout-1.0.1-mapping.txt.gz (4.20 MB), which gunzips byte for byte to R8's file; with the mapping file moved away the step fails with the error.",
-            "Committed ci(release): publish the R8 mapping file; stays to-be-tested until the v1.0.1 run."
+            "Committed ci(release): publish the R8 mapping file; stays to-be-tested until the v1.0.1 run.",
+            "Proven by the v1.0.1 run 51025543099 (TASK-008)."
         ],
         "commit": "9082498",
         "verify": [
             "host-test"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-22"
     },
     {
@@ -277,7 +278,8 @@
         ],
         "actual_steps": [
             "release.yml: header mentions the checksum and mapping file; step \"Check and package the release\"; artifact \"release-files\" in both upload and download. actionlint passes.",
-            "Committed (9d7a9a1)."
+            "Committed (9d7a9a1).",
+            "Proven by the v1.0.1 run 51025543099 (TASK-008)."
         ],
         "commit": "9d7a9a1",
         "verify": [
@@ -285,7 +287,7 @@
             "deployed"
         ],
         "found_in": "REVIEW-001",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-22"
     },
     {
@@ -364,12 +366,15 @@
             "Record it in progress.md",
             "Commit the records with a scoped docs(minify): record the v1.0.1 release message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Branch minify/launch created for the records. Maintainer tagged v1.0.1 on main (70c99a9) after its android run passed (4m54s) and pushed the tag.",
+            "release.yml run 51025543099 passed; the step is named \"Check and package the release\". Release v1.0.1: latest, not a draft or pre-release; assets readout-1.0.1.apk (3,316,368 bytes), its .sha256, readout-1.0.1-mapping.txt.gz (4,206,037 bytes). Downloaded: checksum OK; certificate 8324bce7…ceb6; version 1.0.1 / 10001; the mapping gunzips to R8's file (compiler R8 9.3.28)."
+        ],
         "commit": null,
         "verify": [
             "deployed"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-22"
     },
     {
