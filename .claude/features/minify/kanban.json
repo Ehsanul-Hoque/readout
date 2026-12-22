@@ -45,9 +45,10 @@
         "actual_steps": [
             "Release build type: isMinifyEnabled and isShrinkResources true, proguardFiles(proguard-android-optimize.txt, proguard-rules.pro), with a comment; added app/proguard-rules.pro (no rules: it says rules go in only for failures seen, each explained). spotlessCheck passed.",
             "assembleRelease -Preadout.version=1.0.1 passed with no R8 warnings or missing-class errors (only two old Media3 deprecation warnings), so no rule was needed at build time. Runtime is checked in TASK-005.",
-            "Result: APK 14.08 → 3.32 MB; DEX 35.3 → 4.47 MB (one classes.dex); resources 1.6 → 1.15 MB. Signed with the prod key (8324bce7…), version 1.0.1 / 10001. mapping.txt produced (56.8 MB): TASK-004 decides whether to compress it."
+            "Result: APK 14.08 → 3.32 MB; DEX 35.3 → 4.47 MB (one classes.dex); resources 1.6 → 1.15 MB. Signed with the prod key (8324bce7…), version 1.0.1 / 10001. mapping.txt produced (56.8 MB): TASK-004 decides whether to compress it.",
+            "Committed build(android): shrink release builds with R8; stays to-be-tested until TASK-005's runtime check."
         ],
-        "commit": null,
+        "commit": "d2f1bd0",
         "verify": [
             "host-test"
         ],
@@ -67,12 +68,15 @@
             "Proven by the draft PR's android run",
             "Commit the change with a scoped ci(android): build the release variant message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "android.yml: \"Build release APK (R8)\" step (./gradlew assembleRelease) after the debug build, with a comment: unsigned there, since pull requests have no secrets. actionlint passes; the job's 20-minute timeout leaves room (a local R8 build took about 3.5 minutes cold).",
+            "Proof is the draft PR's android run."
+        ],
         "commit": null,
         "verify": [
             "host-test"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-22"
     },
     {

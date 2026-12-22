@@ -11,3 +11,8 @@
 - Result (local release build, 1.0.1): APK 14.08 MB → 3.32 MB; DEX 35.3 MB → 4.47 MB; resources 1.6 MB → 1.15 MB. Signed with the prod key.
 - Files modified: android/app/build.gradle.kts, android/app/proguard-rules.pro (new).
 - Notes for next developer: R8 produced mapping.txt of 56.8 MB in app/build/outputs/mapping/release/; consider compressing it in release.yml (TASK-004). A build that passes R8 can still fail at runtime: TASK-005's device check is the real test.
+
+## [2026-12-22 09:50] TASK-003: release build in CI
+- What changed: android.yml builds the release variant after the debug one, so an R8 error fails a pull request rather than a release tag. Unsigned in CI (no secrets).
+- Files modified: .github/workflows/android.yml.
+- Notes for next developer: proven by the draft PR's android run; watch how much time it adds.

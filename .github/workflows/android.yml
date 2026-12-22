@@ -49,3 +49,8 @@ jobs:
 
       - name: Build debug APK
         run: ./gradlew assembleDebug
+
+      # R8 runs only on release builds, so build one too: a shrinking error fails the pull request instead of a
+      # release tag. Unsigned here (no secrets on pull requests); release.yml signs.
+      - name: Build release APK (R8)
+        run: ./gradlew assembleRelease
