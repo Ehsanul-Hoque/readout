@@ -46,13 +46,14 @@
             "Release build type: isMinifyEnabled and isShrinkResources true, proguardFiles(proguard-android-optimize.txt, proguard-rules.pro), with a comment; added app/proguard-rules.pro (no rules: it says rules go in only for failures seen, each explained). spotlessCheck passed.",
             "assembleRelease -Preadout.version=1.0.1 passed with no R8 warnings or missing-class errors (only two old Media3 deprecation warnings), so no rule was needed at build time. Runtime is checked in TASK-005.",
             "Result: APK 14.08 → 3.32 MB; DEX 35.3 → 4.47 MB (one classes.dex); resources 1.6 → 1.15 MB. Signed with the prod key (8324bce7…), version 1.0.1 / 10001. mapping.txt produced (56.8 MB): TASK-004 decides whether to compress it.",
-            "Committed build(android): shrink release builds with R8; stays to-be-tested until TASK-005's runtime check."
+            "Committed build(android): shrink release builds with R8; stays to-be-tested until TASK-005's runtime check.",
+            "Runtime proven by TASK-005: no crash on any path, no keep rules needed."
         ],
         "commit": "d2f1bd0",
         "verify": [
             "host-test"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-22"
     },
     {
@@ -96,9 +97,10 @@
         "actual_steps": [
             "Measured R8's mapping.txt: 56.8 MB raw, 4.2 MB gzip -9, 2.9 MB xz -9. Amended with the maintainer's decision (2026-12-22): publish it gzipped as readout-<version>-mapping.txt.gz; PRD Update Log entry added.",
             "release.yml: the check step fails with \"R8 wrote no mapping file\" if mapping.txt is missing or empty, gzips it into dist/ (so it is also in the workflow artifact), and the publish step attaches it next to the APK and .sha256. actionlint passes.",
-            "Ran the check step locally against the 1.0.1 build: dist/ holds readout-1.0.1.apk (3.32 MB), its .sha256 and readout-1.0.1-mapping.txt.gz (4.20 MB), which gunzips byte for byte to R8's file; with the mapping file moved away the step fails with the error."
+            "Ran the check step locally against the 1.0.1 build: dist/ holds readout-1.0.1.apk (3.32 MB), its .sha256 and readout-1.0.1-mapping.txt.gz (4.20 MB), which gunzips byte for byte to R8's file; with the mapping file moved away the step fails with the error.",
+            "Committed ci(release): publish the R8 mapping file; stays to-be-tested until the v1.0.1 run."
         ],
-        "commit": null,
+        "commit": "9082498",
         "verify": [
             "host-test"
         ],
@@ -121,13 +123,20 @@
             "Log the checks and credits in progress.md",
             "Commit any rules with a scoped fix(android): keep <what> for R8 message (one per rule), and the records with docs(minify)"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Budget agreed: 400 credits. Local shrunk release build (1.0.1 / 10001, prod key) installed over v1.0.0 on the Pixel 7 Pro: data kept; the stored key decrypted and the credit check parsed; voices loaded.",
+            "Pixel, release build vs the hosted server: Library intact (Room); a cached chunk played (first audio 1,605 ms); media session PLAYING with the Speed custom action and a foreground MediaStyle notification; speed 1.25× from the mini player reached the session's action; spoken text opens inline; a voice sample plays; the consent sheet (\"2 chunks not cached · ~603 credits\"); a fresh chunk charged 122 credits and was recorded (2,391 ms); Load sample 2 + Generate (its shared paragraph cached), delete; resume after a force-stop continued chunk 2 from 5.9 s; About links open Chrome.",
+            "Credits: 122 (fresh chunk 1) + 120 (chunk 3, fetched ahead by the player during the first Play all, after the consent sheet was accepted) = 242 of 400. Not an R8 effect: the player prefetches the next item.",
+            "Bluetooth headphones (maintainer pressed the buttons): pause and play arrived as media keys from the Bluetooth service; switching them off broadcast AUDIO_BECOMING_NOISY and Readout paused. Screen off (dozing): playback ran from 8.7 s to the chunk's end.",
+            "Emulator, same release build: a made-up key showed \"ElevenLabs rejected this key.\"; with networking off, \"Can't reach the Readout server.\" and Retry under the Voice field, and Retry loaded the voices once it was back. No crash in any check (logcat crash buffer empty), so no keep rule was needed and proguard-rules.pro stays empty.",
+            "Dropped: the expired chunk's silent re-post. The release build talks only to the hosted server over HTTPS, where a 404 can't be staged; the re-post uses the same Retrofit and Room paths that Generate and the Library exercised above."
+        ],
         "commit": null,
         "verify": [
             "device",
             "real-api"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-22"
     },
     {

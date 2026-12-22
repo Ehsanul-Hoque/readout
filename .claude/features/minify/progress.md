@@ -21,3 +21,10 @@
 - What changed: release.yml publishes readout-<version>-mapping.txt.gz (R8's 56.8 MB mapping gzipped to 4.2 MB) with every release, and fails if R8 wrote none. To retrace a crash: zcat readout-<version>-mapping.txt.gz > mapping.txt, then retrace with it.
 - Files modified: .github/workflows/release.yml, .claude/features/minify/prd.md (Update Log).
 - Notes for next developer: proven on GitHub by the v1.0.1 run.
+
+## [2026-12-22 14:50] TASK-005: the shrunk build on devices
+- Release build 1.0.1 (R8) installed over v1.0.0 on the Pixel 7 Pro, data and key kept. Checked against the hosted server: key check, voices, Library, cached play (1,605 ms), media session and notification with the speed action, speed 1.25×, spoken text, voice sample, consent sheet, a fresh chunk (122 credits, 2,391 ms), Load sample + Generate + delete, resume after force-stop, About links, Bluetooth pause/play and disconnect (becoming noisy → pause), screen-off playback.
+- Emulator: wrong-key error text, server unreachable with Retry by the Voice field.
+- Not checked: the expired-chunk re-post (no way to stage a 404 on the hosted server from a release build); same network and database code as Generate.
+- Result: no crash anywhere, so no keep rules: the libraries' consumer rules cover the app.
+- Credits: 242 of the agreed 400 (122 + 120; the second chunk was fetched ahead by the player after the Play all consent).
