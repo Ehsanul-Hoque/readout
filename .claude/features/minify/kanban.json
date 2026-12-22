@@ -394,14 +394,15 @@
         "actual_steps": [
             "Pixel 7 Pro: the local 1.0.1 build uninstalled; the published readout-1.0.0.apk installed with adb (1.0.0 / 10000); the maintainer typed their key; sample 1 generated (variant api, chunk 2 cached).",
             "Maintainer downloaded readout-1.0.1.apk from the Releases page in the phone's browser and installed it as an update: package installer, version 1.0.1 / 10001, prod signature; firstInstallTime 16:13:51 (the v1.0.0 install) and lastUpdateTime 16:17:18, so an update, not a fresh install.",
-            "After the update: the key decrypted and the credit check showed; the Library still had sample 1 (api); its cached chunk 2 played (first audio 1,797 ms); no crash. No credits spent."
+            "After the update: the key decrypted and the credit check showed; the Library still had sample 1 (api); its cached chunk 2 played (first audio 1,797 ms); no crash. No credits spent.",
+            "Committed docs(minify): record the update check; draft PR 21 opened."
         ],
-        "commit": null,
+        "commit": "b5ef9e7",
         "verify": [
             "device",
             "deployed"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-22"
     },
     {
@@ -422,12 +423,16 @@
             "Close with the kanban commit; maintainer runs gh pr ready, then gh pr merge --merge --delete-branch, and checks every recorded SHA is reachable from main",
             "No commit from this item beyond the review-close docs commit: suggest a scoped docs(minify): ... message for the maintainer"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Maintainer pushed minify/launch and opened draft PR 21 (records only, no CI).",
+            "Dispatched readout-code-reviewer from base 70c99a9: PASS, two P3 notes; the v1.0.1 Release and its assets re-verified (published DEX 4.47 MB), records and README numbers consistent, all 12 user stories met, no personal details.",
+            "Maintainer took both recommendations (2026-12-22): progress.md's TASK-008 entry retimed to 16:05; qa.md left for /feature minify. review-report-launch.md in its final state; no commit beyond the review-close docs commit."
+        ],
         "commit": null,
         "verify": [
             "review"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-22"
     }
 ]

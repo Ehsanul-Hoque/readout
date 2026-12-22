@@ -40,8 +40,11 @@
 ## [2026-12-22 16:00] REVIEW-001: shrink cycle review
 - Verdict PASS-WITH-FIXES. Fixed: mapping file "from v1.0.1 on" (FIX-001), honest cached-timing comparison (FIX-002, and TASK-007's record), the one unchecked path named (FIX-003), release.yml step/artifact names (FIX-004, proven by the v1.0.1 run), the dead config() call removed (FIX-005).
 
-## [2026-12-22 16:40] TASK-008: v1.0.1 released
+## [2026-12-22 16:05] TASK-008: v1.0.1 released
 - Tag v1.0.1 on main (70c99a9) → release.yml run 51025543099 passed. Release v1.0.1 (latest): readout-1.0.1.apk (3.32 MB), .sha256, readout-1.0.1-mapping.txt.gz (4.2 MB). Checksum OK, production certificate, version 1.0.1 / 10001; the mapping file unpacks to R8's output. Proves TASK-004 and FIX-004 on GitHub.
 
 ## [2026-12-22 16:20] TASK-009: updating v1.0.0 to v1.0.1
 - The published v1.0.0 on the Pixel 7 Pro, with the author's key and a sample document, was updated to v1.0.1 from the Releases page in the browser (Android kept the first-install time, so a real update). The key, the Library and cached playback all survived; no crash; no credits spent.
+
+## [2026-12-22 16:40] REVIEW-002: closing review
+- Verdict PASS, two P3 notes (a progress timestamp, now fixed; qa.md, written next by /feature minify). The minify feature is complete: v1.0.1 ships R8-shrunk (3.3 MB APK, 8.0 MB installed) with its mapping file.
