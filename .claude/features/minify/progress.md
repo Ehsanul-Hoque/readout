@@ -32,3 +32,7 @@
 ## [2026-12-22 15:00] TASK-006: quick checks on the Poco and the HONOR Pad
 - Shrunk release build on the Poco X3 (Android 12, MIUI) and the HONOR Pad X9 (landscape): installs, voices load, Generate works, a cached chunk plays (1,657 / 1,433 ms) and keeps playing with the screen off; no crash; no credits.
 - Both had the debug build, which was uninstalled first (different signing key); a fake key was enough for these checks.
+
+## [2026-12-22 15:20] TASK-007: sizes after R8
+- Pixel 7 Pro: installed app size 50.21 MB → 7.97 MB (−84%); APK 14.08 → 3.32 MB (−76%); DEX 35.3 → 4.47 MB (−87%). Cached first audio 1.1–1.7 s, the same range as before (network-bound).
+- Files modified: README.md (Size under Measured), android/README.md (Size table; the CI command line).

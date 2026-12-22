@@ -156,13 +156,14 @@
         "actual_steps": [
             "Amended: both devices had the debug build (dev key), not v1.0.0, so it was uninstalled (test data and a fake key only) before installing the shrunk release build; a fake key was saved so Generate works (the server only checks the format; cached chunks need no key).",
             "Poco X3 (Android 12, MIUI, install prompt accepted by the maintainer): voices loaded; sample 1 generated (variant api, chunk 2 cached); cached chunk 2 played (first audio 1,657 ms) and kept playing with the screen off (11.8 s when paused after about 13 s). No crash.",
-            "HONOR Pad X9 (landscape): voices loaded; sample 1 generated (variant rules, all three chunks cached); chunk 2 played (1,433 ms) and was still playing at 9.3 s after 10 s with the screen off. No crash. No credits spent."
+            "HONOR Pad X9 (landscape): voices loaded; sample 1 generated (variant rules, all three chunks cached); chunk 2 played (1,433 ms) and was still playing at 9.3 s after 10 s with the screen off. No crash. No credits spent.",
+            "Committed docs(minify): record the quick device checks."
         ],
-        "commit": null,
+        "commit": "a4439fd",
         "verify": [
             "device"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-22"
     },
     {
@@ -178,13 +179,17 @@
             "Check the release README text for anything that says R8 is off",
             "Commit the change with a scoped docs: record the R8 size savings message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Pixel 7 Pro, shrunk 1.0.1 (Settings, read by the maintainer): app size 7.97 MB (v1.0.0: 50.21 MB), user data 401 kB, cache 823 kB. APK 3.32 MB (14.08), DEX 4.47 MB (35.3).",
+            "Time to first audio, cached chunk, four readings on the shrunk build: 1,676, 1,746, 1,279, 1,132 ms, within v1.0.0's range (919–1,605 ms); network dominates, so no change attributed to R8.",
+            "README.md: a Size paragraph under Measured (3.3 MB APK vs 14.1, 8.0 MB installed vs 50.2, the mapping file). android/README.md: a Size subsection with the before-and-after table, no keep rules, the mapping asset. Added (not in plan): the Tests section's \"what CI runs\" command now includes assembleRelease. No README text said R8 was off."
+        ],
         "commit": null,
         "verify": [
             "device",
             "docs-only"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-22"
     },
     {
