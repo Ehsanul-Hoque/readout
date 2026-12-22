@@ -107,8 +107,8 @@ on the Pixel 7 Pro, app size from Settings:
 
 The libraries' own keep rules were enough: every screen and playback path was checked on the shrunk
 build, and `app/proguard-rules.pro` holds no rules. Time to first audio didn't change (cached chunks
-1.1–1.7 s either way, mostly network). Each GitHub Release carries `readout-<version>-mapping.txt.gz` to
-retrace stack traces.
+1.1–1.7 s either way, mostly network). Each GitHub Release from v1.0.1 on carries
+`readout-<version>-mapping.txt.gz` to retrace stack traces.
 
 ## How it is built
 
