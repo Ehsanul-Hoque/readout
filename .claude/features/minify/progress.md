@@ -28,3 +28,7 @@
 - Not checked: the expired-chunk re-post (no way to stage a 404 on the hosted server from a release build); same network and database code as Generate.
 - Result: no crash anywhere, so no keep rules: the libraries' consumer rules cover the app.
 - Credits: 242 of the agreed 400 (122 + 120; the second chunk was fetched ahead by the player after the Play all consent).
+
+## [2026-12-22 15:00] TASK-006: quick checks on the Poco and the HONOR Pad
+- Shrunk release build on the Poco X3 (Android 12, MIUI) and the HONOR Pad X9 (landscape): installs, voices load, Generate works, a cached chunk plays (1,657 / 1,433 ms) and keeps playing with the screen off; no crash; no credits.
+- Both had the debug build, which was uninstalled first (different signing key); a fake key was enough for these checks.

@@ -129,14 +129,15 @@
             "Credits: 122 (fresh chunk 1) + 120 (chunk 3, fetched ahead by the player during the first Play all, after the consent sheet was accepted) = 242 of 400. Not an R8 effect: the player prefetches the next item.",
             "Bluetooth headphones (maintainer pressed the buttons): pause and play arrived as media keys from the Bluetooth service; switching them off broadcast AUDIO_BECOMING_NOISY and Readout paused. Screen off (dozing): playback ran from 8.7 s to the chunk's end.",
             "Emulator, same release build: a made-up key showed \"ElevenLabs rejected this key.\"; with networking off, \"Can't reach the Readout server.\" and Retry under the Voice field, and Retry loaded the voices once it was back. No crash in any check (logcat crash buffer empty), so no keep rule was needed and proguard-rules.pro stays empty.",
-            "Dropped: the expired chunk's silent re-post. The release build talks only to the hosted server over HTTPS, where a 404 can't be staged; the re-post uses the same Retrofit and Room paths that Generate and the Library exercised above."
+            "Dropped: the expired chunk's silent re-post. The release build talks only to the hosted server over HTTPS, where a 404 can't be staged; the re-post uses the same Retrofit and Room paths that Generate and the Library exercised above.",
+            "Committed docs(minify): record the device checks (no keep rules, so no code commit)."
         ],
-        "commit": null,
+        "commit": "e2b3901",
         "verify": [
             "device",
             "real-api"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-22"
     },
     {
@@ -152,12 +153,16 @@
             "Log the results in progress.md",
             "Commit the records with a scoped docs(minify): record the quick device checks message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Amended: both devices had the debug build (dev key), not v1.0.0, so it was uninstalled (test data and a fake key only) before installing the shrunk release build; a fake key was saved so Generate works (the server only checks the format; cached chunks need no key).",
+            "Poco X3 (Android 12, MIUI, install prompt accepted by the maintainer): voices loaded; sample 1 generated (variant api, chunk 2 cached); cached chunk 2 played (first audio 1,657 ms) and kept playing with the screen off (11.8 s when paused after about 13 s). No crash.",
+            "HONOR Pad X9 (landscape): voices loaded; sample 1 generated (variant rules, all three chunks cached); chunk 2 played (1,433 ms) and was still playing at 9.3 s after 10 s with the screen off. No crash. No credits spent."
+        ],
         "commit": null,
         "verify": [
             "device"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-22"
     },
     {
