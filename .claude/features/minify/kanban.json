@@ -72,13 +72,14 @@
         "actual_steps": [
             "android.yml: \"Build release APK (R8)\" step (./gradlew assembleRelease) after the debug build, with a comment: unsigned there, since pull requests have no secrets. actionlint passes; the job's 20-minute timeout leaves room (a local R8 build took about 3.5 minutes cold).",
             "Proof is the draft PR's android run.",
-            "Committed ci(android): build the release variant; stays to-be-tested until the draft PR's android run."
+            "Committed ci(android): build the release variant; stays to-be-tested until the draft PR's android run.",
+            "Proven by PR 20's android run: \"Build release APK (R8)\" succeeded unsigned without secrets; the whole job took 2m25s (about 30–60 s more than before)."
         ],
         "commit": "ed3413f",
         "verify": [
             "host-test"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-22"
     },
     {
@@ -182,14 +183,132 @@
         "actual_steps": [
             "Pixel 7 Pro, shrunk 1.0.1 (Settings, read by the maintainer): app size 7.97 MB (v1.0.0: 50.21 MB), user data 401 kB, cache 823 kB. APK 3.32 MB (14.08), DEX 4.47 MB (35.3).",
             "Time to first audio, cached chunk, four readings on the shrunk build: 1,676, 1,746, 1,279, 1,132 ms, within v1.0.0's range (919–1,605 ms); network dominates, so no change attributed to R8.",
-            "README.md: a Size paragraph under Measured (3.3 MB APK vs 14.1, 8.0 MB installed vs 50.2, the mapping file). android/README.md: a Size subsection with the before-and-after table, no keep rules, the mapping asset. Added (not in plan): the Tests section's \"what CI runs\" command now includes assembleRelease. No README text said R8 was off."
+            "README.md: a Size paragraph under Measured (3.3 MB APK vs 14.1, 8.0 MB installed vs 50.2, the mapping file). android/README.md: a Size subsection with the before-and-after table, no keep rules, the mapping asset. Added (not in plan): the Tests section's \"what CI runs\" command now includes assembleRelease. No README text said R8 was off.",
+            "Committed docs: record the R8 size savings.",
+            "Correction (REVIEW-001 #1, 2026-12-22): the 1,605 ms reading listed above as part of v1.0.0's range came from the shrunk build in TASK-005. v1.0.0's cached readings were 919 and 1,183 ms; the shrunk build's 1,132–1,746 ms over five plays."
         ],
-        "commit": null,
+        "commit": "1688f7e",
         "verify": [
             "device",
             "docs-only"
         ],
+        "status": "done",
+        "created": "2026-12-22"
+    },
+    {
+        "id": "FIX-001",
+        "category": "fix",
+        "priority": 7,
+        "cycle": "shrink",
+        "depends_on": "TASK-007",
+        "description": "Say the mapping file ships with releases from v1.0.1 on (REVIEW-001 auto-fix): v1.0.0 has none.",
+        "steps": [
+            "Reviewer's edit kept",
+            "Commit the change"
+        ],
+        "actual_steps": [
+            "Reviewer's edit kept: android/README.md says each GitHub Release from v1.0.1 on carries the mapping file, rewrapped.",
+            "Committed (f3bd7a2)."
+        ],
+        "commit": "f3bd7a2",
+        "verify": [
+            "docs-only"
+        ],
+        "found_in": "REVIEW-001",
+        "status": "done",
+        "created": "2026-12-22"
+    },
+    {
+        "id": "FIX-002",
+        "category": "fix",
+        "priority": 7,
+        "cycle": "shrink",
+        "depends_on": "FIX-001",
+        "description": "State the cached time-to-first-audio readings for both builds honestly (REVIEW-001 #1).",
+        "steps": [
+            "android/README.md",
+            "Commit the change"
+        ],
+        "actual_steps": [
+            "android/README.md: v1.0.0 0.9 and 1.2 s, R8 1.1–1.7 s over five plays, mostly network, too few readings to show a difference. TASK-007's record corrected (its 1,605 ms reading came from the shrunk build).",
+            "Committed (2b7c22e)."
+        ],
+        "commit": "2b7c22e",
+        "verify": [
+            "docs-only"
+        ],
+        "found_in": "REVIEW-001",
+        "status": "done",
+        "created": "2026-12-22"
+    },
+    {
+        "id": "FIX-003",
+        "category": "fix",
+        "priority": 7,
+        "cycle": "shrink",
+        "depends_on": "FIX-002",
+        "description": "Name the one path not checked on the shrunk build (REVIEW-001 #3).",
+        "steps": [
+            "android/README.md",
+            "Commit the change"
+        ],
+        "actual_steps": [
+            "android/README.md: every screen and playback path checked but the expired chunk's silent re-post, which can't be staged against the hosted server and uses the same code as Generate.",
+            "Committed (059b61f)."
+        ],
+        "commit": "059b61f",
+        "verify": [
+            "docs-only"
+        ],
+        "found_in": "REVIEW-001",
+        "status": "done",
+        "created": "2026-12-22"
+    },
+    {
+        "id": "FIX-004",
+        "category": "fix",
+        "priority": 7,
+        "cycle": "shrink",
+        "depends_on": "FIX-003",
+        "description": "Rename release.yml's packaging step, its artifact and header comment to cover the mapping file (REVIEW-001 #4).",
+        "steps": [
+            "release.yml",
+            "Commit the change"
+        ],
+        "actual_steps": [
+            "release.yml: header mentions the checksum and mapping file; step \"Check and package the release\"; artifact \"release-files\" in both upload and download. actionlint passes.",
+            "Committed (9d7a9a1)."
+        ],
+        "commit": "9d7a9a1",
+        "verify": [
+            "host-test",
+            "deployed"
+        ],
+        "found_in": "REVIEW-001",
         "status": "to-be-tested",
+        "created": "2026-12-22"
+    },
+    {
+        "id": "FIX-005",
+        "category": "fix",
+        "priority": 7,
+        "cycle": "shrink",
+        "depends_on": "FIX-004",
+        "description": "Remove the unused ReadoutApi.config() and ConfigDto (REVIEW-001 #5), dead since the foundation cycle.",
+        "steps": [
+            "Api.kt",
+            "Commit the change"
+        ],
+        "actual_steps": [
+            "Api.kt: the /v1/config call and its DTO removed (nothing called them; R8 was already stripping them). spotlessCheck, testDebugUnitTest and assembleRelease pass; APK unchanged at 3.32 MB.",
+            "Committed (08876b5)."
+        ],
+        "commit": "08876b5",
+        "verify": [
+            "host-test"
+        ],
+        "found_in": "REVIEW-001",
+        "status": "done",
         "created": "2026-12-22"
     },
     {
@@ -200,7 +319,12 @@
         "depends_on": [
             "TASK-003",
             "TASK-004",
-            "TASK-007"
+            "TASK-007",
+            "FIX-001",
+            "FIX-002",
+            "FIX-003",
+            "FIX-004",
+            "FIX-005"
         ],
         "description": "Review cycle shrink with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
         "steps": [
@@ -214,12 +338,16 @@
             "Close with the kanban commit; maintainer runs gh pr ready, then gh pr merge --merge --delete-branch, and checks every recorded SHA is reachable from main",
             "No commit from this item beyond the review-close docs commit: suggest a scoped docs(minify): ... message for the maintainer"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Local checks passed; maintainer pushed minify/shrink and opened draft PR 20; its android run passed including the unsigned release build (2m25s).",
+            "Dispatched readout-code-reviewer from base 821bec2: PASS-WITH-FIXES, one P2 and four P3s plus one auto-fix; R8 setup, reflection paths (serialization, Room enum, Media3 command), resource shrinking and the mapping step verified sound.",
+            "Maintainer took every recommendation (2026-12-22): FIX-001 (f3bd7a2), FIX-002 (2b7c22e), FIX-003 (059b61f), FIX-004 (9d7a9a1), FIX-005 (08876b5); README's \"from v1.0.1\" left as it is. review-report-shrink.md in its final state; no commit beyond the review-close docs commit."
+        ],
         "commit": null,
         "verify": [
             "review"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-22"
     },
     {

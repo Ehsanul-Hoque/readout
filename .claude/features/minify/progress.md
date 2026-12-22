@@ -36,3 +36,6 @@
 ## [2026-12-22 15:20] TASK-007: sizes after R8
 - Pixel 7 Pro: installed app size 50.21 MB → 7.97 MB (−84%); APK 14.08 → 3.32 MB (−76%); DEX 35.3 → 4.47 MB (−87%). Cached first audio 1.1–1.7 s, the same range as before (network-bound).
 - Files modified: README.md (Size under Measured), android/README.md (Size table; the CI command line).
+
+## [2026-12-22 16:00] REVIEW-001: shrink cycle review
+- Verdict PASS-WITH-FIXES. Fixed: mapping file "from v1.0.1 on" (FIX-001), honest cached-timing comparison (FIX-002, and TASK-007's record), the one unchecked path named (FIX-003), release.yml step/artifact names (FIX-004, proven by the v1.0.1 run), the dead config() call removed (FIX-005).
