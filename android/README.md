@@ -106,9 +106,10 @@ on the Pixel 7 Pro, app size from Settings:
 | Installed app size | 50.2 MB | 8.0 MB |
 
 The libraries' own keep rules were enough: every screen and playback path was checked on the shrunk
-build, and `app/proguard-rules.pro` holds no rules. Time to first audio didn't change (cached chunks
-1.1–1.7 s either way, mostly network). Each GitHub Release from v1.0.1 on carries
-`readout-<version>-mapping.txt.gz` to retrace stack traces.
+build, and `app/proguard-rules.pro` holds no rules. A cached chunk started in 0.9 and 1.2 s on v1.0.0
+and in 1.1–1.7 s over five plays with R8; that time is mostly the network, and so few readings show no
+clear difference. Each GitHub Release from v1.0.1 on carries `readout-<version>-mapping.txt.gz` to
+retrace stack traces.
 
 ## How it is built
 
