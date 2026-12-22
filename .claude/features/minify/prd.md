@@ -49,7 +49,7 @@ The release build shrinks, optimises and obfuscates its code with R8 and drops u
 
 ### Release workflow
 
-- `release.yml` also publishes R8's `mapping.txt` as a release asset named `readout-<version>-mapping.txt`, next to the APK and its `.sha256` (author's decision: public is fine for an open-source app, and a release asset doesn't expire like a workflow artifact). The workflow fails if the mapping file is missing, so a release can never ship without it.
+- `release.yml` also publishes R8's `mapping.txt` as a release asset named `readout-<version>-mapping.txt`, next to the APK and its `.sha256` (amended 2026-12-22: gzipped as `readout-<version>-mapping.txt.gz`, see the Update Log) (author's decision: public is fine for an open-source app, and a release asset doesn't expire like a workflow artifact). The workflow fails if the mapping file is missing, so a release can never ship without it.
 - Everything else stays: the signature check against the pinned production certificate, the version check, pre-release for suffixed tags.
 
 ### Measurements
@@ -88,3 +88,10 @@ The release build shrinks, optimises and obfuscates its code with R8 and drops u
 - The release feature's PRD lists R8 under Out of Scope "(decided above)"; this feature supersedes that decision, so nothing in the release records changes.
 - The measured "before" numbers already known: APK 14.1 MB, DEX 35.3 MB uncompressed, about 50 MB installed (Pixel 7 Pro, v1.0.0). Re-measure them in the same session as the "after" numbers.
 - An R8 failure that only shows at runtime is the main risk; the device checks are ordered so the reflection-heavy paths (network parsing, the database, the media session) come first.
+
+## Update Log
+
+### [2026-12-22] Publish the mapping file gzipped
+- **Why:** R8's mapping file for this app is 56.8 MB, 17 times the APK; gzip brings it to 4.2 MB, and `zcat` feeds it straight into retrace. The author chose gzip over raw text and xz (TASK-004).
+- **What changed:** the Release workflow decision now names the asset `readout-<version>-mapping.txt.gz`.
+- **Superseded items:** none.

@@ -16,3 +16,8 @@
 - What changed: android.yml builds the release variant after the debug one, so an R8 error fails a pull request rather than a release tag. Unsigned in CI (no secrets).
 - Files modified: .github/workflows/android.yml.
 - Notes for next developer: proven by the draft PR's android run; watch how much time it adds.
+
+## [2026-12-22 10:10] TASK-004: mapping file on each release
+- What changed: release.yml publishes readout-<version>-mapping.txt.gz (R8's 56.8 MB mapping gzipped to 4.2 MB) with every release, and fails if R8 wrote none. To retrace a crash: zcat readout-<version>-mapping.txt.gz > mapping.txt, then retrace with it.
+- Files modified: .github/workflows/release.yml, .claude/features/minify/prd.md (Update Log).
+- Notes for next developer: proven on GitHub by the v1.0.1 run.

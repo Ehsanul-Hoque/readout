@@ -70,9 +70,10 @@
         ],
         "actual_steps": [
             "android.yml: \"Build release APK (R8)\" step (./gradlew assembleRelease) after the debug build, with a comment: unsigned there, since pull requests have no secrets. actionlint passes; the job's 20-minute timeout leaves room (a local R8 build took about 3.5 minutes cold).",
-            "Proof is the draft PR's android run."
+            "Proof is the draft PR's android run.",
+            "Committed ci(android): build the release variant; stays to-be-tested until the draft PR's android run."
         ],
-        "commit": null,
+        "commit": "ed3413f",
         "verify": [
             "host-test"
         ],
@@ -92,12 +93,16 @@
             "actionlint; run the copy step locally against a local release build",
             "Commit the change with a scoped ci(release): publish the R8 mapping file message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Measured R8's mapping.txt: 56.8 MB raw, 4.2 MB gzip -9, 2.9 MB xz -9. Amended with the maintainer's decision (2026-12-22): publish it gzipped as readout-<version>-mapping.txt.gz; PRD Update Log entry added.",
+            "release.yml: the check step fails with \"R8 wrote no mapping file\" if mapping.txt is missing or empty, gzips it into dist/ (so it is also in the workflow artifact), and the publish step attaches it next to the APK and .sha256. actionlint passes.",
+            "Ran the check step locally against the 1.0.1 build: dist/ holds readout-1.0.1.apk (3.32 MB), its .sha256 and readout-1.0.1-mapping.txt.gz (4.20 MB), which gunzips byte for byte to R8's file; with the mapping file moved away the step fails with the error."
+        ],
         "commit": null,
         "verify": [
             "host-test"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-22"
     },
     {
