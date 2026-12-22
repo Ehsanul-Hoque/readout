@@ -5,3 +5,9 @@
 - Installed on the Pixel 7 Pro (Settings → Apps → Readout → Storage): app size 50.21 MB (the APK plus the runtime's uncompressed, verified copy of the DEX and compiled code), user data 205 kB, cache 1.59 MB.
 - Time to first audio against the hosted server: cached 1,183 ms today (919 ms yesterday); fresh 2,611 ms from the release feature's install check.
 - Notes for next developer: measure the shrunk build the same way, on the same phone: Settings' "App size" (dumpsys diskstats had no entry for a fresh install, and the oat folder needs root).
+
+## [2026-12-22 09:30] TASK-002: R8 on for release builds
+- What changed: release builds shrink, optimise and obfuscate with R8 and drop unused resources; app/proguard-rules.pro exists with no rules yet (the libraries' own rules were enough to build).
+- Result (local release build, 1.0.1): APK 14.08 MB → 3.32 MB; DEX 35.3 MB → 4.47 MB; resources 1.6 MB → 1.15 MB. Signed with the prod key.
+- Files modified: android/app/build.gradle.kts, android/app/proguard-rules.pro (new).
+- Notes for next developer: R8 produced mapping.txt of 56.8 MB in app/build/outputs/mapping/release/; consider compressing it in release.yml (TASK-004). A build that passes R8 can still fail at runtime: TASK-005's device check is the real test.

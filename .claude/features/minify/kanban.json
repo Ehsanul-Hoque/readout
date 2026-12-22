@@ -18,13 +18,14 @@
             "Branch minify/shrink: the maintainer creates it with the planning commit.",
             "v1.0.0 APK (downloaded release asset): 14.1 MB file (14,083,068 bytes); 35.3 MB of DEX uncompressed, about 1.6 MB of resources, 0.1 MB of native libraries.",
             "Pixel 7 Pro with v1.0.0: Settings → Apps → Readout → Storage (read by the maintainer): app size 50.21 MB, user data 205 kB, cache 1.59 MB. Amended: dumpsys diskstats had no entry for this install and the oat folder needs root, so the Settings figure is the measure.",
-            "Time to first audio, cached chunk, hosted server: 1,183 ms (no credits); fresh stays 2,611 ms from release TASK-011 (no new credits spent)."
+            "Time to first audio, cached chunk, hosted server: 1,183 ms (no credits); fresh stays 2,611 ms from release TASK-011 (no new credits spent).",
+            "Planning commit 23da06f; committed docs(minify): record the v1.0.0 baseline."
         ],
-        "commit": null,
+        "commit": "665492a",
         "verify": [
             "device"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-22"
     },
     {
@@ -41,12 +42,16 @@
             "Check the APK: mapping.txt produced, DEX size and file size, signed with the prod key locally",
             "Commit the change with a scoped build(android): shrink release builds with R8 message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Release build type: isMinifyEnabled and isShrinkResources true, proguardFiles(proguard-android-optimize.txt, proguard-rules.pro), with a comment; added app/proguard-rules.pro (no rules: it says rules go in only for failures seen, each explained). spotlessCheck passed.",
+            "assembleRelease -Preadout.version=1.0.1 passed with no R8 warnings or missing-class errors (only two old Media3 deprecation warnings), so no rule was needed at build time. Runtime is checked in TASK-005.",
+            "Result: APK 14.08 → 3.32 MB; DEX 35.3 → 4.47 MB (one classes.dex); resources 1.6 → 1.15 MB. Signed with the prod key (8324bce7…), version 1.0.1 / 10001. mapping.txt produced (56.8 MB): TASK-004 decides whether to compress it."
+        ],
         "commit": null,
         "verify": [
             "host-test"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-22"
     },
     {

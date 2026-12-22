@@ -106,7 +106,11 @@ android {
         release {
             val releaseBaseUrl = providers.gradleProperty("readout.releaseBaseUrl").get()
             buildConfigField("String", "BASE_URL", "\"$releaseBaseUrl\"")
-            isMinifyEnabled = false
+            // R8: shrink, optimise and obfuscate the code, and drop unused resources. The libraries ship their own
+            // keep rules; proguard-rules.pro holds only what a release build proved missing.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("release")
         }
     }
