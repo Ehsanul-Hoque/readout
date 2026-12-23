@@ -1,5 +1,7 @@
 # Readout – Simple TTS App
 
+**Streamed ElevenLabs narration for Android: chunked, cached, and careful with your credits.**
+
 <p align="center">
   <img src="docs/media/readout-demo.gif" alt="Loading a sample document, generating it, and playing it: one chunk is already cached, and Play all asks before spending credits on the other two; then the speed changes to 1.25x" width="260">
 </p>
@@ -115,6 +117,33 @@ cd android && ./gradlew installDebug
 Then paste any well-formed key, such as `sk_local_test_key_000000`. The
 [backend README](backend/README.md#run-it-locally) and the [Android README](android/README.md#run-it)
 have the details, including how to keep a real key out of local runs.
+
+## How it was built
+
+Readout was built by its author with [Claude Code](https://claude.com/claude-code) as a pair
+programmer. The author set the scope and made the decisions; Claude wrote most of the code,
+test-first and one small work item at a time, and the author reviewed and committed every change.
+The cloud setup (Google Cloud, Cloudflare, GitHub secrets) was done by hand and written up in
+[`docs/deploy.md`](docs/deploy.md).
+
+The process is kept in [`.claude/features/`](.claude/features/), one folder per feature: the idea,
+a PRD with an update log, a kanban of work items recording what was actually done and its commit,
+a progress log with the measurements, the review report a reviewer agent wrote at the end of each
+cycle, and mutation specs (each test was broken on purpose to prove it catches the bug it is for).
+
+## What I'd do next
+
+- **Cache audio on the phone** (Media3's `SimpleCache`), so a replay starts without the network.
+- **Collect the A/B events.** The variants and the listen-through metric are designed, but the
+  events only reach the phone's log. A small `POST /v1/events` endpoint counting listen-through per
+  variant would close the loop; it needs durable storage, abuse limits and a privacy note.
+- **Faster cache hits from the server:** stream the read from R2 instead of loading the whole
+  chunk first, or redirect hits to presigned R2 URLs (which would move the credit headers the app
+  reads).
+- **Try a Flash model as the next experiment:** lower latency and about half the credits per
+  character, at some cost in quality; the model is already part of the cache key.
+- **More than one server instance:** generation de-duplication and rate limits live in one
+  process's memory, so scaling out needs shared state, such as Redis.
 
 ## Further reading
 
