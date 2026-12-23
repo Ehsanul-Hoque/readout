@@ -48,3 +48,6 @@
 
 ## [2026-12-22 16:40] REVIEW-002: closing review
 - Verdict PASS, two P3 notes (a progress timestamp, now fixed; qa.md, written next by /feature minify). The minify feature is complete: v1.0.1 ships R8-shrunk (3.3 MB APK, 8.0 MB installed) with its mapping file.
+
+## [2026-12-22 18:00] Note: the expired-chunk path on v1.0.1
+- After the merge the author emptied the R2 cache (specs and audio). On the Pixel with v1.0.1, playing a chunk the Library still showed as cached got a 404, the app re-posted the document, and it stopped with "Expired on the server. Play again to generate it (~266 credits)." That is the one path TASK-005 couldn't stage, now confirmed on the R8 build. No credits spent.

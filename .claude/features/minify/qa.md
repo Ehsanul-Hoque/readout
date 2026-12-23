@@ -48,7 +48,7 @@ Release builds are shrunk with R8 (code shrinking, optimisation, obfuscation) an
 - **Retracing a crash:** take an obfuscated stack trace from a release build, `zcat readout-<version>-mapping.txt.gz > mapping.txt`, then `retrace mapping.txt trace.txt`. *Expected:* real class and method names. Each release needs its own mapping file.
 - **Missing mapping file:** if R8 wrote none, `release.yml` fails with "R8 wrote no mapping file" and publishes nothing.
 - **A new library or reflection:** a release build that passes R8 can still fail at runtime. After adding a library or any reflection, check the affected screens on a release build, and add the narrowest keep rule, with a comment, only for a failure actually seen.
-- **Not covered in the device checks:** an expired chunk's silent re-post (a 404 can't be staged on the hosted server from a release build). It uses the same network and database code as Generate.
+- **Expired chunks:** not staged in the device checks (a 404 can't be produced on the hosted server on demand), but confirmed afterwards on v1.0.1: after the R2 cache was emptied, playing a chunk the Library still showed as cached re-posted the document and stopped with "Expired on the server. Play again to generate it (~266 credits)."
 - **Downgrade:** installing an older or lower-coded build over v1.0.1 fails; uninstall first (losing the key and Library).
 
 ## Regression checks
