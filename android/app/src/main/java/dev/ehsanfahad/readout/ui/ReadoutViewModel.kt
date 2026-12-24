@@ -179,7 +179,10 @@ class ReadoutViewModel(
     fun deleteDocument(id: Long) {
         // Stop first, so the player doesn't go on fetching chunks of a document that no longer exists.
         if (nowPlaying.value?.chunk?.documentId == id) player.stop()
-        viewModelScope.launch { container.repository.delete(id) }
+        viewModelScope.launch(Dispatchers.IO) {
+            // Its audio leaves the phone too, except chunks another document still has.
+            container.localAudio.remove(container.repository.delete(id))
+        }
     }
 
     /** What is in the player and whether it plays: for the Library, its mini player and Home's sample button. */

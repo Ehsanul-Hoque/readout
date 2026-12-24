@@ -136,16 +136,17 @@
             "Found in TASK-005's emulator check: a played fresh chunk stayed 'Cached in server' and cache/audio held no spans. ExoPlayer's progressive loader opens every request with FLAG_DONT_CACHE_IF_LENGTH_UNKNOWN (and FLAG_ALLOW_CACHE_FRAGMENTATION), so CacheDataSource skipped fresh chunks, which stream with no Content-Length. TASK-003's tests opened plain DataSpecs and missed it.",
             "ChunkSourceTest reads now use the player's flags (playerSpec); three cache tests went RED. ChunkOrSample.open clears FLAG_DONT_CACHE_IF_LENGTH_UNKNOWN for chunk URLs (a chunk always ends; the flag guards endless live streams). 15 tests GREEN.",
             "Mutation spec mutations/FIX-001.json: 3 of 3 killed; TASK-003's spec re-anchored (anchors printed and read) and still 8 of 8.",
-            "Emulator, fake backend: a fresh chunk and a server hit both turn 'Cached locally' after one play; a replay makes no request."
+            "Emulator, fake backend: a fresh chunk and a server hit both turn 'Cached locally' after one play; a replay makes no request.",
+            "Committed fix(android): cache fresh chunks the player streams (70031cc)."
         ],
-        "commit": null,
+        "commit": "70031cc",
         "verify": [
             "host-test",
             "mutation-checked",
             "device"
         ],
         "found_in": "TASK-005",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-24"
     },
     {
@@ -169,13 +170,14 @@
             "ReadoutViewModel exposes localChunks (LocalAudio.complete) and removeFromPhone(hash) (on Dispatchers.IO). LibraryScreen collects it; each ChunkRow shows statusLine(hash in localChunks).",
             "ChunkRow uses combinedClickable: tap still toggles the spoken text; long-press on a local row that isn't the chunk in the player opens a DropdownMenu with 'Remove from phone' and 'Playing it again downloads it again.' (onLongClickLabel for TalkBack). Otherwise no long-click handler, so a long press acts as a tap, as before.",
             "Emulator check with the fake backend (debug build; the emulator's release build uninstalled first): sample 1 and 2 generated (they share a paragraph); a fresh and a shared chunk turned 'Cached locally' live, including the other sample's row of the shared paragraph; replay made 0 requests; Remove from phone turned both shared rows to 'Cached in server' with spent credits unchanged; no menu on the chunk in the player, on a 'Cached in server' row or on a 'Not fetched' row.",
-            "Added: the check found FIX-001 (fresh chunks weren't cached), fixed before this item's commit."
+            "Added: the check found FIX-001 (fresh chunks weren't cached), fixed before this item's commit.",
+            "Committed feat(android): remove a chunk's audio from the phone (6e81ca8)."
         ],
-        "commit": null,
+        "commit": "6e81ca8",
         "verify": [
             "device"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-24"
     },
     {
@@ -192,13 +194,19 @@
             "Mutation spec mutations/TASK-006.json, every mutation killed",
             "Commit the change with a scoped feat(android): free a deleted document's cached audio message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "LibraryDao: hashes(documentId), hashesInUse(hashes) and a @Transaction deleteFreeing(id) that reads the document's distinct hashes, deletes it (chunks cascade) and returns those no remaining chunk uses. Repository.delete returns that list.",
+            "ReadoutViewModel.deleteDocument now runs on Dispatchers.IO and passes the freed hashes to LocalAudio.remove; the stop-first rule for the playing document is unchanged.",
+            "RepositoryTest: two documents sharing a hash; deleting the first frees only its own hashes, deleting the second (now the only holder) frees the shared one too. RED against a stub returning nothing, then GREEN; 12 tests pass.",
+            "Mutation spec mutations/TASK-006.json: 4 of 4 killed. Amended: two planned mutants were dropped as equivalent (a no-op rewrite, and widening the hash query to other documents, whose hashes are always still in use); a 'document not deleted' mutant added. spotlessCheck, testDebugUnitTest, lintDebug, assembleDebug pass.",
+            "The view-model wiring is checked on a device in the device run (TASK-010)."
+        ],
         "commit": null,
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-24"
     },
     {

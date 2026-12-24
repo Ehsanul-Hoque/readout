@@ -288,6 +288,20 @@ class RepositoryTest {
         }
 
     @Test
+    fun deletingADocumentFreesOnlyTheAudioNoOtherDocumentUses() =
+        runTest {
+            val repository = repository()
+            server.enqueue(manifest("aaaa" to false, "shared" to false, "bbbb" to false))
+            val first = repository.createDocument("First", "voice-1")
+            server.enqueue(manifest("shared" to true, "cccc" to false))
+            val second = repository.createDocument("Second", "voice-1")
+
+            assertEquals(listOf("aaaa", "bbbb"), repository.delete(first).sorted())
+            // Now the last document holding it, the shared chunk goes too.
+            assertEquals(listOf("cccc", "shared"), repository.delete(second).sorted())
+        }
+
+    @Test
     fun deletingADocumentRemovesItFromTheLibrary() =
         runTest {
             val repository = repository()

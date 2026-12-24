@@ -146,6 +146,20 @@ interface LibraryDao {
 
     @Query("DELETE FROM documents WHERE id = :id")
     suspend fun delete(id: Long)
+
+    @Query("SELECT hash FROM chunks WHERE documentId = :documentId")
+    suspend fun hashes(documentId: Long): List<String>
+
+    @Query("SELECT DISTINCT hash FROM chunks WHERE hash IN (:hashes)")
+    suspend fun hashesInUse(hashes: List<String>): List<String>
+
+    /** Deletes a document (its chunks cascade) and returns its hashes that no remaining chunk uses. */
+    @Transaction
+    suspend fun deleteFreeing(id: Long): List<String> {
+        val hashes = hashes(id).distinct()
+        delete(id)
+        return hashes - hashesInUse(hashes).toSet()
+    }
 }
 
 // No schema export or migrations: v1 is the first and only version of the database.

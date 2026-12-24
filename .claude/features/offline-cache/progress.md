@@ -42,3 +42,9 @@
 - Emulator check (fake backend, debug build): fresh and shared chunks turned "Cached locally" live, including the other sample's row with the same paragraph; a replay sent no request; Remove from phone turned both shared rows to "Cached in server" and left the spent credits alone; no menu on the playing chunk or on rows not on the phone; tap still shows the spoken text.
 - Files modified: ui/ReadoutViewModel.kt, ui/LibraryScreen.kt.
 - Notes for next developer: rows without the menu treat a long press as a tap (Compose's default), as before. The emulator now has the debug build with a fake key and two samples.
+
+## [2026-12-24 23:00] TASK-006: deleting a document frees its audio on the phone
+- What changed: `LibraryDao.deleteFreeing(id)` deletes a document in one transaction and returns its hashes that no remaining chunk uses (the samples share paragraphs, so a hash can belong to several documents). `Repository.delete` returns that list, and the view model removes those hashes from `LocalAudio`, off the main thread.
+- Tests: one `RepositoryTest` case with two documents sharing a hash, deleted in turn. Mutations 4 of 4 killed; two planned mutants were equivalent (no change in behaviour) and were replaced.
+- Files modified: data/Db.kt, data/Repository.kt, ui/ReadoutViewModel.kt, test data/RepositoryTest.kt, mutations/TASK-006.json.
+- Notes for next developer: the delete-then-remove wiring in the view model is untested on the JVM; TASK-010 checks it on a device (delete a sample sharing a paragraph with another, and the other's row stays "Cached locally").
