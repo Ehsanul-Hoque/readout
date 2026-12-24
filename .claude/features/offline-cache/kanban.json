@@ -47,14 +47,15 @@
             "LocalAudio: SimpleCache in the given folder with a LeastRecentlyUsedCacheEvictor and a DatabaseProvider; keyFactory keys a chunk by its hash (last path segment without .mp3); complete = hashes with a known content length and every byte cached, as a StateFlow read at creation and by refresh(); remove(hash) and remove(hashes) delete the resources and refresh.",
             "LocalAudioTest (Robolectric, real SimpleCache in a TemporaryFolder, reads through CacheDataSource as the player will): read to the end is complete; part-way is not; audio streamed without a length is complete only once read to its end (added: fresh chunks arrive with no Content-Length, and without this test the length check was unguarded); removal of one and of several; the set rebuilt from disk on a new instance. RED on assertions against the stub, then GREEN, 6 tests.",
             "AppContainer creates the single instance: cacheDir/audio, 200 MB, StandaloneDatabaseProvider. Not used by the player yet (TASK-003).",
-            "Mutation spec mutations/TASK-002.json: 8 of 8 killed. spotlessCheck, testDebugUnitTest, lintDebug, assembleDebug pass."
+            "Mutation spec mutations/TASK-002.json: 8 of 8 killed. spotlessCheck, testDebugUnitTest, lintDebug, assembleDebug pass.",
+            "Committed feat(android): keep chunk audio in a local cache (869fe53)."
         ],
-        "commit": null,
+        "commit": "869fe53",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-24"
     },
     {
@@ -71,14 +72,19 @@
             "Mutation spec mutations/TASK-003.json, every mutation killed",
             "Commit the change with a scoped feat(android): play cached chunks from the phone message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "ChunkSource takes the LocalAudio; dataSourceFactory() returns a small ChunkOrSample data source: chunk URLs (/v1/chunks/) go through a CacheDataSource over the OkHttp source (keyed by hash), anything else (voice samples) straight to OkHttp. Recording, key and error handling unchanged, since a request that reaches the server still passes the same interceptors.",
+            "When a chunk's read closes, LocalAudio.refresh() runs; when its open or read threw, the hash's cached bytes are removed instead. Amended: any IOException counts, including a load the player cancels by interrupting, so a chunk skipped mid-download is downloaded whole next time (a cancel through the loader's flag throws nothing and keeps the partial bytes).",
+            "Tests added to ChunkSourceTest (real SimpleCache in a temporary folder, chunked fresh responses like the server's): one request for three plays with credits FRESH 253 unchanged; a part-way read finished with one 'bytes=1000-' request, credits unchanged; a download cut mid-body leaves no bytes (next request has no Range); a voice sample is fetched each time and not kept. Added: a failed load followed by a good one on the same data source is still kept (the player reuses one source per item; a mutation survived without it). 15 tests pass.",
+            "Mutation spec mutations/TASK-003.json: 8 of 8 killed. spotlessCheck, testDebugUnitTest, lintDebug, assembleDebug pass. Device proof deferred to the cycle's device run (TASK-010)."
+        ],
         "commit": null,
         "verify": [
             "host-test",
             "mutation-checked",
             "device"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-24"
     },
     {

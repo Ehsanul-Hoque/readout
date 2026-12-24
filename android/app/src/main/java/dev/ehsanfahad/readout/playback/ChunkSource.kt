@@ -1,10 +1,14 @@
 package dev.ehsanfahad.readout.playback
 
+import android.net.Uri
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.HttpDataSource
+import androidx.media3.datasource.TransferListener
+import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaSource
@@ -29,7 +33,8 @@ import java.io.IOException
  * How the player downloads audio, chunks and voice samples alike: Media3's OkHttp data source over a client
  * that sends the key to the Readout server only, and reads each chunk response. A chunk's success records
  * `X-Readout-Cache` and `X-Readout-Credits` in the Library; its failure becomes the message in [error], with
- * the same wording as the rest of the app.
+ * the same wording as the rest of the app. Chunks are read through the phone's cache ([LocalAudio]) first;
+ * a chunk found there makes no request, so nothing is recorded again.
  */
 @OptIn(UnstableApi::class) // Media3 marks its data-source and load-policy hooks as unstable API
 class ChunkSource(
@@ -37,6 +42,8 @@ class ChunkSource(
     key: () -> String?,
     private val repository: Repository,
     private val scope: CoroutineScope,
+    /** Chunk audio kept on the phone: read before the server, and filled by what the server sends. */
+    private val local: LocalAudio,
     /** Told each served chunk's `X-Readout-Cache` value (for time to first audio). */
     private val onServed: (String?) -> Unit = {},
 ) {
@@ -57,8 +64,17 @@ class ChunkSource(
             .addInterceptor(::record)
             .build()
 
-    /** Opens audio URLs (chunks and voice samples) through [client]: what the player reads with and the tests drive. */
-    fun dataSourceFactory(): DataSource.Factory = OkHttpDataSource.Factory(client)
+    /** Opens audio URLs, chunks through the phone's cache and voice samples straight: what the player reads with. */
+    fun dataSourceFactory(): DataSource.Factory {
+        val server = OkHttpDataSource.Factory(client)
+        val cached =
+            CacheDataSource
+                .Factory()
+                .setCache(local.cache)
+                .setCacheKeyFactory(LocalAudio.keyFactory)
+                .setUpstreamDataSourceFactory(server)
+        return DataSource.Factory { ChunkOrSample(cached.createDataSource(), server.createDataSource(), local) }
+    }
 
     fun mediaSourceFactory(): MediaSource.Factory =
         DefaultMediaSourceFactory(dataSourceFactory()).setLoadErrorHandlingPolicy(NoHttpRetry)
@@ -110,4 +126,64 @@ class ChunkSource(
             return super.getRetryDelayMsFor(info)
         }
     }
+}
+
+/**
+ * Reads a chunk through the phone's cache and anything else (a voice sample) straight from the network.
+ * When a chunk's read ends, the set of chunks on the phone is read again; when it fails, the bytes it left
+ * are dropped, since audio generated again may differ and must not be joined onto them.
+ */
+@OptIn(UnstableApi::class)
+private class ChunkOrSample(
+    private val chunk: DataSource,
+    private val sample: DataSource,
+    private val local: LocalAudio,
+) : DataSource {
+    private var current: DataSource? = null
+    private var hash: String? = null
+    private var failed = false
+
+    override fun addTransferListener(listener: TransferListener) {
+        chunk.addTransferListener(listener)
+        sample.addTransferListener(listener)
+    }
+
+    override fun open(dataSpec: DataSpec): Long {
+        val isChunk =
+            dataSpec.uri.path
+                .orEmpty()
+                .startsWith("/v1/chunks/")
+        hash = if (isChunk) LocalAudio.keyFactory.buildCacheKey(dataSpec) else null
+        failed = false
+        current = if (isChunk) chunk else sample
+        return failOnError { current!!.open(dataSpec) }
+    }
+
+    override fun read(
+        buffer: ByteArray,
+        offset: Int,
+        length: Int,
+    ): Int = failOnError { current!!.read(buffer, offset, length) }
+
+    override fun getUri(): Uri? = current?.uri
+
+    override fun getResponseHeaders(): Map<String, List<String>> = current?.responseHeaders ?: emptyMap()
+
+    override fun close() {
+        try {
+            current?.close()
+        } finally {
+            current = null
+            hash?.let { if (failed) local.remove(it) else local.refresh() }
+            hash = null
+        }
+    }
+
+    private inline fun <T> failOnError(block: () -> T): T =
+        try {
+            block()
+        } catch (e: IOException) {
+            failed = true
+            throw e
+        }
 }

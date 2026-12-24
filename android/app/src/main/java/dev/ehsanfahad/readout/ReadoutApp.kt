@@ -43,7 +43,14 @@ class AppContainer(
 
     /** Chunk downloads for the player; shared so the screens can show its errors. */
     val chunks =
-        ChunkSource(BuildConfig.BASE_URL, { settings.apiKey.value }, repository, scope, onServed = firstAudio::served)
+        ChunkSource(
+            BuildConfig.BASE_URL,
+            { settings.apiKey.value },
+            repository,
+            scope,
+            localAudio,
+            onServed = firstAudio::served,
+        )
 }
 
 /** 200 MB: about 650 paragraph chunks at 128 kbps. */

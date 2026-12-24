@@ -3,6 +3,7 @@ package dev.ehsanfahad.readout.playback
 import android.net.Uri
 import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.source.LoadEventInfo
@@ -22,12 +23,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
+import mockwebserver3.SocketEffect
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
@@ -39,7 +43,9 @@ import kotlin.concurrent.thread
 @androidx.annotation.OptIn(UnstableApi::class)
 @RunWith(RobolectricTestRunner::class)
 class ChunkSourceTest {
+    @get:Rule val folder = TemporaryFolder()
     private val server = MockWebServer()
+    private lateinit var local: LocalAudio
     private lateinit var db: ReadoutDb
     private var key: String? = "sk_test_key_0123456789"
     private lateinit var chunks: ChunkSource
@@ -55,7 +61,16 @@ class ChunkSourceTest {
                 .setQueryExecutor { it.run() }
                 .setTransactionExecutor { it.run() }
                 .build()
-        chunks = ChunkSource(server.url("/").toString(), { key }, repository(), CoroutineScope(Dispatchers.Unconfined))
+        local =
+            LocalAudio(folder.root, 10L * 1024 * 1024, StandaloneDatabaseProvider(RuntimeEnvironment.getApplication()))
+        chunks =
+            ChunkSource(
+                server.url("/").toString(),
+                { key },
+                repository(),
+                CoroutineScope(Dispatchers.Unconfined),
+                local,
+            )
     }
 
     private fun repository() = Repository(createApi(server.url("/").toString()) { key }, db.library(), { "install-1" })
@@ -63,6 +78,7 @@ class ChunkSourceTest {
     @After
     fun tearDown() {
         db.close()
+        local.release()
         server.close()
     }
 
@@ -94,6 +110,52 @@ class ChunkSourceTest {
         }
     }
 
+    /**
+     * Reads a URL's audio as the player does, stopping after [upTo] bytes (all by default); what was read.
+     * A failed read throws, as it does for the player.
+     */
+    private fun read(
+        url: String,
+        upTo: Int = Int.MAX_VALUE,
+    ): ByteArray {
+        val source = chunks.dataSourceFactory().createDataSource()
+        val out = java.io.ByteArrayOutputStream()
+        try {
+            source.open(DataSpec(Uri.parse(url)))
+            val buffer = ByteArray(512)
+            while (out.size() < upTo) {
+                val n = source.read(buffer, 0, minOf(buffer.size, upTo - out.size()))
+                if (n < 0) break
+                out.write(buffer, 0, n)
+            }
+        } finally {
+            source.close()
+        }
+        return out.toByteArray()
+    }
+
+    private fun chunkUrl(hash: String) = server.url("/v1/chunks/$hash.mp3").toString()
+
+    private fun stored(id: Long) =
+        runBlocking {
+            db
+                .library()
+                .document(id)!!
+                .sortedChunks
+                .map { it.status to it.credits }
+        }
+
+    /** A fresh chunk as the server streams it while ElevenLabs generates: chunked, no Content-Length. */
+    private fun answerFresh(credits: Int) =
+        server.enqueue(
+            MockResponse
+                .Builder()
+                .addHeader("X-Readout-Cache", "miss")
+                .addHeader("X-Readout-Credits", "$credits")
+                .chunkedBody(okio.Buffer().write(AUDIO), 700)
+                .build(),
+        )
+
     private fun answer(
         status: Int,
         vararg headers: Pair<String, String>,
@@ -108,6 +170,103 @@ class ChunkSourceTest {
             }.body("mp3")
             .build(),
     )
+
+    @Test
+    fun aChunkPlayedOnceReplaysFromThePhoneWithoutCountingItsCreditsAgain() {
+        val id = library("aaaa")
+        answerFresh(credits = 253)
+
+        repeat(3) { assertEquals(AUDIO.toList(), read(chunkUrl("aaaa")).toList()) }
+
+        assertEquals(1, server.requestCount)
+        assertEquals(listOf(ChunkStatus.FRESH to 253), stored(id))
+        assertEquals(setOf("aaaa"), local.complete.value)
+    }
+
+    @Test
+    fun aChunkStoppedPartWayFinishesWithARangeRequestAndKeepsItsCredits() {
+        val id = library("aaaa")
+        answerFresh(credits = 253)
+        read(chunkUrl("aaaa"), upTo = 1000)
+        assertEquals(emptySet<String>(), local.complete.value)
+        // The server stored the generation, so the rest is a hit, sent as a range.
+        server.enqueue(
+            MockResponse
+                .Builder()
+                .code(206)
+                .addHeader("X-Readout-Cache", "hit")
+                .addHeader("X-Readout-Credits", "0")
+                .addHeader("Content-Range", "bytes 1000-${AUDIO.size - 1}/${AUDIO.size}")
+                .body(okio.Buffer().write(AUDIO, 1000, AUDIO.size - 1000))
+                .build(),
+        )
+
+        assertEquals(AUDIO.toList(), read(chunkUrl("aaaa")).toList())
+
+        server.takeRequest(5, TimeUnit.SECONDS)
+        assertEquals("bytes=1000-", server.takeRequest(5, TimeUnit.SECONDS)!!.headers["Range"])
+        assertEquals(listOf(ChunkStatus.FRESH to 253), stored(id))
+        assertEquals(setOf("aaaa"), local.complete.value)
+    }
+
+    @Test
+    fun aChunkWhoseDownloadFailsLeavesNothingOnThePhone() {
+        library("aaaa")
+        server.enqueue(
+            MockResponse
+                .Builder()
+                .addHeader("X-Readout-Cache", "miss")
+                .addHeader("X-Readout-Credits", "253")
+                .chunkedBody(okio.Buffer().write(AUDIO), 700)
+                .onResponseBody(SocketEffect.ShutdownConnection)
+                .build(),
+        )
+        try {
+            read(chunkUrl("aaaa"))
+        } catch (_: IOException) {
+        }
+        answerFresh(credits = 253)
+
+        // Audio generated again may differ: it must not be joined onto the failed attempt's bytes.
+        assertEquals(AUDIO.toList(), read(chunkUrl("aaaa")).toList())
+        server.takeRequest(5, TimeUnit.SECONDS)
+        assertNull(server.takeRequest(5, TimeUnit.SECONDS)!!.headers["Range"])
+    }
+
+    @Test
+    fun aFailedLoadDoesNotSpoilTheNextOneOnTheSameSource() {
+        // The player reuses one data source for a media item's loads: a retry after an error must still be kept.
+        library("aaaa")
+        answer(402)
+        answerFresh(credits = 253)
+        val source = chunks.dataSourceFactory().createDataSource()
+        val spec = DataSpec(Uri.parse(chunkUrl("aaaa")))
+        try {
+            source.open(spec)
+        } catch (_: HttpDataSource.InvalidResponseCodeException) {
+        } finally {
+            source.close()
+        }
+
+        source.open(spec)
+        val buffer = ByteArray(512)
+        while (source.read(buffer, 0, buffer.size) >= 0) Unit
+        source.close()
+
+        assertEquals(setOf("aaaa"), local.complete.value)
+    }
+
+    @Test
+    fun aVoiceSampleIsNotKeptOnThePhone() {
+        answer(200)
+        answer(200)
+
+        read(server.url("/voices/preview.mp3").toString())
+        read(server.url("/voices/preview.mp3").toString())
+
+        assertEquals(2, server.requestCount)
+        assertEquals(emptySet<String>(), local.complete.value)
+    }
 
     @Test
     fun aMissAndAHitAreRecordedForTheChunkInTheUrlWithTheKeySent() {
@@ -150,7 +309,13 @@ class ChunkSourceTest {
         // A voice sample: whatever its headers say, it is not a chunk the Library or the audio clock knows.
         val served = mutableListOf<String?>()
         chunks =
-            ChunkSource(server.url("/").toString(), { key }, repository(), CoroutineScope(Dispatchers.Unconfined)) {
+            ChunkSource(
+                server.url("/").toString(),
+                { key },
+                repository(),
+                CoroutineScope(Dispatchers.Unconfined),
+                local,
+            ) {
                 served +=
                     it
             }
@@ -290,5 +455,9 @@ class ChunkSourceTest {
         // A retried 502 would ask ElevenLabs to generate (and charge for) the chunk again.
         assertEquals(C.TIME_UNSET, retryDelay(badGateway))
         assertNotEquals(C.TIME_UNSET, retryDelay(IOException("connection reset")))
+    }
+
+    private companion object {
+        val AUDIO = ByteArray(4096) { (it % 251).toByte() }
     }
 }
