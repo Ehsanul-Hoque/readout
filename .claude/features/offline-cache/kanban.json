@@ -1,0 +1,358 @@
+[
+  {
+    "id": "TASK-001",
+    "category": "task",
+    "priority": 1,
+    "cycle": "cache",
+    "depends_on": null,
+    "description": "Create the cycle branch with the planning commit and record the replay baseline: time to first audio for chunks the server has cached, on the Pixel with v1.0.1.",
+    "steps": [
+      "Create branch offline-cache/cache from main; commit the offline-cache idea.md, prd.md and this kanban first as the planning commit",
+      "On the Pixel (published v1.0.1, maintainer's key): replay at least five chunks the server already has (free; a sample already generated), reading the TTFA log lines",
+      "Record the readings in progress.md next to the earlier v1.0.0/v1.0.1 cached numbers (no account balance)",
+      "Commit the records with a scoped docs(offline-cache): record the replay baseline message"
+    ],
+    "actual_steps": [],
+    "commit": null,
+    "verify": [
+      "device",
+      "docs-only"
+    ],
+    "status": "todo",
+    "created": "2026-12-24"
+  },
+  {
+    "id": "TASK-002",
+    "category": "task",
+    "priority": 2,
+    "cycle": "cache",
+    "depends_on": "TASK-001",
+    "description": "Add the local audio module: one SimpleCache in cacheDir (200 MB LRU, standalone database), chunks keyed by hash, a StateFlow of hashes complete on the phone, and removal of one hash or a list.",
+    "steps": [
+      "Stub the module (cache folder and size as constructor parameters so tests and a debug check can use a small one) and its interface: complete hashes as a StateFlow<Set<String>>, remove(hash), remove(hashes), the cache-key factory (last path segment without .mp3)",
+      "Robolectric tests with a real SimpleCache in a temporary folder: content written to the end with a known length is complete; content partly written is not; removal makes a hash not complete; the set is rebuilt from disk when the module is created again over the same folder",
+      "RED on assertions, then GREEN; create the single instance in the app container",
+      "Mutation spec mutations/TASK-002.json, every mutation killed",
+      "Commit the change with a scoped feat(android): keep chunk audio in a local cache message"
+    ],
+    "actual_steps": [],
+    "commit": null,
+    "verify": [
+      "host-test",
+      "mutation-checked"
+    ],
+    "status": "todo",
+    "created": "2026-12-24"
+  },
+  {
+    "id": "TASK-003",
+    "category": "task",
+    "priority": 3,
+    "cycle": "cache",
+    "depends_on": "TASK-002",
+    "description": "Route the player's chunk downloads through the cache: a CacheDataSource over the existing OkHttp source for chunk URLs only, dropping a chunk's cached bytes when its load fails.",
+    "steps": [
+      "Wrap ChunkSource's OkHttp factory in the module's CacheDataSource factory for chunk URLs; voice samples bypass the cache",
+      "Tests with MockWebServer: a chunk read to the end, then read twice more, makes one request and the Library's recorded status and credits are unchanged after the sequence; a chunk read part-way and later finished sends one Range request for the remaining bytes, and a fresh chunk's credits stay as first recorded; a load failing part-way leaves no cached bytes and the next read goes to the server; a voice-sample URL is never cached",
+      "RED on assertions, then GREEN; refresh the complete set when a chunk's read finishes",
+      "Mutation spec mutations/TASK-003.json, every mutation killed",
+      "Commit the change with a scoped feat(android): play cached chunks from the phone message"
+    ],
+    "actual_steps": [],
+    "commit": null,
+    "verify": [
+      "host-test",
+      "mutation-checked",
+      "device"
+    ],
+    "status": "todo",
+    "created": "2026-12-24"
+  },
+  {
+    "id": "TASK-004",
+    "category": "task",
+    "priority": 4,
+    "cycle": "cache",
+    "depends_on": "TASK-001",
+    "description": "Change the chunk status line to say where the audio is: 'Cached locally · N cr · N ch', 'Cached in server · N cr · N ch', 'Not fetched · ~N cr'.",
+    "steps": [
+      "The status-line function takes the chunk and whether its audio is on the phone",
+      "CreditsTest cases for each status with local and not local, replacing the old fresh/cache wording",
+      "RED on assertions, then GREEN",
+      "Mutation spec mutations/TASK-004.json, every mutation killed",
+      "Commit the change with a scoped feat(android): label chunks by where their audio is message"
+    ],
+    "actual_steps": [],
+    "commit": null,
+    "verify": [
+      "host-test",
+      "mutation-checked"
+    ],
+    "status": "todo",
+    "created": "2026-12-24"
+  },
+  {
+    "id": "TASK-005",
+    "category": "task",
+    "priority": 5,
+    "cycle": "cache",
+    "depends_on": [
+      "TASK-003",
+      "TASK-004"
+    ],
+    "description": "Show the live labels in the Library and add 'Remove from phone' on long-press of a locally cached row, not offered for the chunk loaded in the player.",
+    "steps": [
+      "The view model exposes the complete set; each chunk row gets its label from it, so rows update as chunks finish downloading or are removed",
+      "Long-press on a local row opens a menu with 'Remove from phone' and a note that replaying downloads it again; tap still toggles the spoken text; no menu on rows that aren't local or for the chunk loaded in the player",
+      "Removing calls the module; every row with the same hash turns to 'Cached in server'",
+      "Check on the emulator or a phone with the fake backend: labels, live update, the menu, shared sample paragraphs",
+      "Commit the change with a scoped feat(android): remove a chunk's audio from the phone message"
+    ],
+    "actual_steps": [],
+    "commit": null,
+    "verify": [
+      "device"
+    ],
+    "status": "todo",
+    "created": "2026-12-24"
+  },
+  {
+    "id": "TASK-006",
+    "category": "task",
+    "priority": 6,
+    "cycle": "cache",
+    "depends_on": "TASK-002",
+    "description": "Deleting a document removes its chunks' audio from the phone, except hashes another document still uses.",
+    "steps": [
+      "DAO query for the hashes still used by any chunk; the repository's delete returns or removes the hashes no longer used",
+      "Tests: deleting one of two documents that share a hash keeps that hash in the cache and removes the others; deleting the last user of a hash removes it",
+      "RED on assertions, then GREEN",
+      "Mutation spec mutations/TASK-006.json, every mutation killed",
+      "Commit the change with a scoped feat(android): free a deleted document's cached audio message"
+    ],
+    "actual_steps": [],
+    "commit": null,
+    "verify": [
+      "host-test",
+      "mutation-checked"
+    ],
+    "status": "todo",
+    "created": "2026-12-24"
+  },
+  {
+    "id": "TASK-007",
+    "category": "task",
+    "priority": 7,
+    "cycle": "cache",
+    "depends_on": "TASK-002",
+    "description": "Keep the complete set true when audio disappears outside the app: refresh on eviction and when the app returns to the foreground, dropping hashes whose files are gone.",
+    "steps": [
+      "Refresh the set from the cache's eviction/removal callbacks",
+      "A refresh method that checks each complete hash's span files exist and removes the hash from the cache when one is missing; call it when the app comes to the foreground",
+      "Tests: deleting the cache folder's files under a live module and refreshing empties the set; eviction past a small limit drops the oldest hash from the set",
+      "RED on assertions, then GREEN",
+      "Mutation spec mutations/TASK-007.json, every mutation killed",
+      "Commit the change with a scoped feat(android): follow eviction and cleared caches message"
+    ],
+    "actual_steps": [],
+    "commit": null,
+    "verify": [
+      "host-test",
+      "mutation-checked",
+      "device"
+    ],
+    "status": "todo",
+    "created": "2026-12-24"
+  },
+  {
+    "id": "TASK-008",
+    "category": "task",
+    "priority": 8,
+    "cycle": "cache",
+    "depends_on": "TASK-003",
+    "description": "Tag time to first audio 'phone' when the first chunk came from the phone, store the latest phone reading, and show fresh, server and phone readings on Home.",
+    "steps": [
+      "FirstAudio: a reading with no served response is tagged phone; hit becomes server, miss stays fresh",
+      "Settings store the latest phone reading; Home's line reads 'fresh N ms · server N ms · phone N ms · variant X'; the log line names the tag",
+      "FirstAudioTest cases for the phone tag and the unchanged fresh/server tags",
+      "RED on assertions, then GREEN",
+      "Mutation spec mutations/TASK-008.json, every mutation killed",
+      "Commit the change with a scoped feat(android): time replays from the phone message"
+    ],
+    "actual_steps": [],
+    "commit": null,
+    "verify": [
+      "host-test",
+      "mutation-checked",
+      "device"
+    ],
+    "status": "todo",
+    "created": "2026-12-24"
+  },
+  {
+    "id": "TASK-009",
+    "category": "task",
+    "priority": 9,
+    "cycle": "cache",
+    "depends_on": "TASK-005",
+    "description": "Update the About screen: the three labels, 'Remove from phone', the 200 MB limit and eviction, Android's 'Clear cache', and the privacy note that played audio stays in the app's private storage, unencrypted beyond the sandbox.",
+    "steps": [
+      "Rewrite the About screen's cache section and add the privacy sentence; wrap split strings evenly",
+      "Check the screen on a device at a large font size",
+      "Commit the change with a scoped docs(android): explain the phone cache in About message"
+    ],
+    "actual_steps": [],
+    "commit": null,
+    "verify": [
+      "device"
+    ],
+    "status": "todo",
+    "created": "2026-12-24"
+  },
+  {
+    "id": "TASK-010",
+    "category": "task",
+    "priority": 10,
+    "cycle": "cache",
+    "depends_on": [
+      "TASK-005",
+      "TASK-006",
+      "TASK-007",
+      "TASK-008",
+      "TASK-009"
+    ],
+    "description": "Device run of the cache cycle on the Pixel, with quick checks on the Poco and the HONOR, against the fake backend and the hosted server's cached chunks.",
+    "steps": [
+      "Agree a credit budget with the maintainer if any fresh chunk is needed",
+      "Pixel: replay from the phone (labels and the phone TTFA tag), airplane-mode replay, Remove from phone and replay, delete a sample that shares paragraphs, Android's Clear cache while running and after a restart, eviction with a small limit in a scratch debug build, background playback, notification and Bluetooth controls, resume after a force-stop, the expired path for a chunk not on the phone",
+      "Poco and HONOR: install, play, replay offline, labels",
+      "Record the results in progress.md and mark the device-checked items",
+      "Commit the records with a scoped docs(offline-cache): record the device run message"
+    ],
+    "actual_steps": [],
+    "commit": null,
+    "verify": [
+      "device"
+    ],
+    "status": "todo",
+    "created": "2026-12-24"
+  },
+  {
+    "id": "REVIEW-001",
+    "category": "review",
+    "priority": 11,
+    "cycle": "cache",
+    "depends_on": [
+      "TASK-010"
+    ],
+    "description": "Review cycle cache with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
+    "steps": [
+      "Run the checks for what the cycle touched (from android/: ./gradlew testDebugUnitTest lintDebug spotlessCheck assembleDebug assembleRelease)",
+      "Maintainer pushes branch offline-cache/cache and opens a draft PR with a real description, so CI runs before the review",
+      "Dispatch the readout-code-reviewer subagent with the folder .claude/features/offline-cache/, base ref = the commit before this cycle's first commit, and tell it to write review-report-cache.md; it must check credits are never recorded twice or lost with the cache, the single SimpleCache instance, the labels' source of truth, delete with shared hashes, partial and failed loads, and the privacy copy; it must not read backend/.env, android/local.properties or android/secrets/, and must not call the real API",
+      "Verify every reviewer claim before reporting it; present open findings with a recommendation each and let the maintainer decide",
+      "Add one FIX item (found_in this review id) per accepted finding, each with its own commit; a BLOCKED verdict means the cycle is not done until they are",
+      "Bring review-report-cache.md to its final state: fix status per finding with SHAs, and a Resolution section",
+      "Run validate_kanban.py with --repo . to prove every commit SHA in this cycle exists",
+      "Close with the kanban commit; maintainer runs gh pr ready, then gh pr merge --merge --delete-branch, and checks every recorded SHA is reachable from main",
+      "No commit from this item beyond the review-close docs commit: suggest a scoped docs(offline-cache): ... message for the maintainer"
+    ],
+    "actual_steps": [],
+    "commit": null,
+    "verify": [
+      "review"
+    ],
+    "status": "todo",
+    "created": "2026-12-24"
+  },
+  {
+    "id": "TASK-011",
+    "category": "task",
+    "priority": 12,
+    "cycle": "launch",
+    "depends_on": "REVIEW-001",
+    "description": "Measure replay time to first audio from the phone on the Pixel and update the READMEs: the cache section, the privacy text, Measured, and remove 'Cache audio on the phone' from What I'd do next.",
+    "steps": [
+      "Create branch offline-cache/launch from main",
+      "Pixel, local release build: at least five replays from the phone, plus one airplane-mode replay; compare with TASK-001's baseline",
+      "android/README.md: how the cache works, its limit, remove and delete, Clear cache, the numbers; README.md: Measured, Privacy, What I'd do next; backend README untouched unless it mentions client caching",
+      "Commit the change with a scoped docs: record the phone cache and its replay times message"
+    ],
+    "actual_steps": [],
+    "commit": null,
+    "verify": [
+      "device",
+      "docs-only"
+    ],
+    "status": "todo",
+    "created": "2026-12-24"
+  },
+  {
+    "id": "TASK-012",
+    "category": "task",
+    "priority": 13,
+    "cycle": "launch",
+    "depends_on": "TASK-011",
+    "description": "Release v1.1.0: the maintainer tags main, release.yml publishes it, and the Release is checked (APK, checksum, mapping file, prod certificate, version 1.1.0 / 10100).",
+    "steps": [
+      "Maintainer tags v1.1.0 on main after its CI passes and pushes the tag; watch release.yml",
+      "Check the Release: readout-1.1.0.apk, .sha256 matching, readout-1.1.0-mapping.txt.gz present, latest and not a pre-release, certificate 8324bce7…ceb6, version 1.1.0 / 10100",
+      "Record it in progress.md",
+      "Commit the records with a scoped docs(offline-cache): record the v1.1.0 release message"
+    ],
+    "actual_steps": [],
+    "commit": null,
+    "verify": [
+      "deployed"
+    ],
+    "status": "todo",
+    "created": "2026-12-24"
+  },
+  {
+    "id": "TASK-013",
+    "category": "task",
+    "priority": 14,
+    "cycle": "launch",
+    "depends_on": "TASK-012",
+    "description": "Install v1.1.0 from the Releases page over v1.0.1 on the Pixel and confirm the key and Library are kept, labels show, and a replay plays offline.",
+    "steps": [
+      "Maintainer downloads readout-1.1.0.apk from the Releases page and installs it over v1.0.1",
+      "Check version 1.1.0, the key saved, the Library intact with 'Cached in server' rows, play a chunk, then replay it in airplane mode as 'Cached locally'",
+      "Record the result in progress.md",
+      "Commit the records with a scoped docs(offline-cache): record the update check message"
+    ],
+    "actual_steps": [],
+    "commit": null,
+    "verify": [
+      "device"
+    ],
+    "status": "todo",
+    "created": "2026-12-24"
+  },
+  {
+    "id": "REVIEW-002",
+    "category": "review",
+    "priority": 15,
+    "cycle": "launch",
+    "depends_on": "TASK-013",
+    "description": "Review cycle launch with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
+    "steps": [
+      "Run the checks for what the cycle touched (from android/: ./gradlew testDebugUnitTest lintDebug spotlessCheck assembleDebug assembleRelease)",
+      "Maintainer pushes branch offline-cache/launch and opens a draft PR with a real description, so CI runs before the review",
+      "Dispatch the readout-code-reviewer subagent with the folder .claude/features/offline-cache/, base ref = the commit before this cycle's first commit, and tell it to write review-report-launch.md; it must check the published Release against the PRD, the READMEs' numbers and privacy text, and that the feature's records carry no personal details; it must not read backend/.env, android/local.properties or android/secrets/, and must not call the real API",
+      "Verify every reviewer claim before reporting it; present open findings with a recommendation each and let the maintainer decide",
+      "Add one FIX item (found_in this review id) per accepted finding, each with its own commit; a BLOCKED verdict means the cycle is not done until they are",
+      "Bring review-report-launch.md to its final state: fix status per finding with SHAs, and a Resolution section",
+      "Run validate_kanban.py with --repo . to prove every commit SHA in this cycle exists",
+      "Close with the kanban commit; maintainer runs gh pr ready, then gh pr merge --merge --delete-branch, and checks every recorded SHA is reachable from main",
+      "No commit from this item beyond the review-close docs commit: suggest a scoped docs(offline-cache): ... message for the maintainer"
+    ],
+    "actual_steps": [],
+    "commit": null,
+    "verify": [
+      "review"
+    ],
+    "status": "todo",
+    "created": "2026-12-24"
+  }
+]
