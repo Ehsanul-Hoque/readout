@@ -495,15 +495,16 @@ private fun KeyPermissions() {
     }
 }
 
-/** How fast audio started on the last plays: a freshly generated first chunk, and a cached one. */
+/** How fast audio started on the last plays: a first chunk generated fresh, from the server's cache, from the phone. */
 @Composable
 private fun FirstAudioLine(times: FirstAudioTimes) {
-    if (times.freshMs == null && times.cachedMs == null) return
+    if (times.freshMs == null && times.serverMs == null && times.phoneMs == null) return
     val format = NumberFormat.getIntegerInstance()
-    val fresh = times.freshMs?.let { "${format.format(it)} ms" } ?: "–"
-    val cached = times.cachedMs?.let { "${format.format(it)} ms" } ?: "–"
+
+    fun ms(value: Long?) = value?.let { "${format.format(it)} ms" } ?: "–"
     Text(
-        "Time to first audio: fresh $fresh · cached $cached" + (times.variant?.let { " · variant $it" } ?: ""),
+        "Time to first audio: fresh ${ms(times.freshMs)} · server ${ms(times.serverMs)} · phone ${ms(times.phoneMs)}" +
+            (times.variant?.let { " · variant $it" } ?: ""),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )

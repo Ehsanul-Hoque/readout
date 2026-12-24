@@ -56,3 +56,11 @@
 - Tests: two `LocalAudioTest` cases (8 in all). Mutations 4 of 4 killed; TASK-002's spec re-anchored, still 8 of 8.
 - Files modified: playback/LocalAudio.kt, ui/ReadoutViewModel.kt, ui/LibraryScreen.kt, test playback/LocalAudioTest.kt, mutations/TASK-007.json, mutations/TASK-002.json.
 - Notes for next developer: TASK-010 checks Clear cache from Android's settings with the app in the background and after a force-stop, and eviction with a small limit in a scratch build (change `LOCAL_AUDIO_BYTES` locally, don't commit).
+
+## [2026-12-24 23:59] TASK-008: time replays from the phone
+- What changed: time to first audio now says where the first chunk came from: fresh, server or phone. `FirstAudio` notes each chunk response by hash since the tap, and when audio starts it looks up the chunk that started: no response means it was read from the phone. Home shows "fresh · server · phone" readings; the TTFA log says "first chunk phone".
+- Why per hash: tagging by the first response after the tap (as before) would have called a phone replay "server" whenever the player fetched the next chunk before the first one started. Same fix makes the old fetched-ahead case exact rather than order-dependent.
+- Settings: the phone reading is a new key; the server reading keeps the old `first_audio_cached_ms` key so an updated app keeps its last value.
+- Tests: `FirstAudioTest` rewritten (7). Mutations 5 of 5 killed; one guard removed as redundant.
+- Files modified: playback/FirstAudio.kt, playback/Measurements.kt, playback/ChunkSource.kt, playback/PlaybackService.kt, data/Settings.kt, ui/HomeScreen.kt, ui/ReadoutViewModel.kt, tests FirstAudioTest.kt and ChunkSourceTest.kt, mutations/TASK-008.json.
+- Notes for next developer: the Home line and the log are checked on a device in TASK-010.

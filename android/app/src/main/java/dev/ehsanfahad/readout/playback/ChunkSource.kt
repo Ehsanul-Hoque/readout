@@ -44,8 +44,8 @@ class ChunkSource(
     private val scope: CoroutineScope,
     /** Chunk audio kept on the phone: read before the server, and filled by what the server sends. */
     private val local: LocalAudio,
-    /** Told each served chunk's `X-Readout-Cache` value (for time to first audio). */
-    private val onServed: (String?) -> Unit = {},
+    /** Told each served chunk's hash and `X-Readout-Cache` value (for time to first audio). */
+    private val onServed: (hash: String, cache: String?) -> Unit = { _, _ -> },
 ) {
     /** Why the last chunk failed to load, or null once one loads. */
     private val _error = MutableStateFlow<String?>(null)
@@ -100,7 +100,7 @@ class ChunkSource(
             _error.value = null
             val cache = response.header("X-Readout-Cache")
             val credits = response.header("X-Readout-Credits")
-            onServed(cache)
+            onServed(hash, cache)
             scope.launch { repository.recordChunkResult(hash, cache, credits) }
         } else {
             _error.value =

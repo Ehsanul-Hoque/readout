@@ -64,7 +64,7 @@ class ReadoutViewModel(
         container.settings.firstAudioTimes.stateIn(
             viewModelScope,
             SharingStarted.Eagerly,
-            FirstAudioTimes(null, null, null),
+            FirstAudioTimes(null, null, null, null),
         )
 
     /** Home's message for a failed Generate, or null. */

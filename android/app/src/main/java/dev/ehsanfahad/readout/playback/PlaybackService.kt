@@ -167,7 +167,7 @@ class PlaybackService : MediaSessionService() {
             }
         }
         player.logMeasurements(container.firstAudio) { reading, variant ->
-            container.scope.launch { container.settings.saveFirstAudio(reading.ms, reading.hit, variant) }
+            container.scope.launch { container.settings.saveFirstAudio(reading.ms, reading.from, variant) }
         }
 
         // Tapping the notification opens the app.

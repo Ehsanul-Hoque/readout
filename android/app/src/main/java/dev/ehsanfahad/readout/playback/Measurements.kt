@@ -29,9 +29,16 @@ fun ExoPlayer.logMeasurements(
             ) {
                 // A voice sample is never the wait being timed: drop a clock still running from a chunk tap.
                 if (ChunkRef.of(currentMediaItem?.mediaId) == null) return firstAudio.cancel()
-                val reading = firstAudio.audioStarted() ?: return
+                // The chunk's hash is the last part of its URL, as in the responses FirstAudio was told about.
+                val hash =
+                    currentMediaItem
+                        ?.localConfiguration
+                        ?.uri
+                        ?.lastPathSegment
+                        ?.removeSuffix(".mp3") ?: return
+                val reading = firstAudio.audioStarted(hash) ?: return
                 val variant = currentMediaItem.variant
-                Log.i("TTFA", "${reading.ms} ms, first chunk ${if (reading.hit) "hit" else "miss"}, variant $variant")
+                Log.i("TTFA", "${reading.ms} ms, first chunk ${reading.from.label}, variant $variant")
                 save(reading, variant)
             }
         },

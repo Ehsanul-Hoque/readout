@@ -9,51 +9,71 @@ class FirstAudioTest {
     private val firstAudio = FirstAudio { clock }
 
     @Test
-    fun aReadingRunsFromTheTapToTheFirstAudioTaggedByTheFirstChunk() {
+    fun aReadingRunsFromTheTapToTheFirstAudioTaggedByTheChunkThatStarted() {
         clock = 1_000
         firstAudio.tapped()
-        firstAudio.served("miss")
-        firstAudio.served("hit") // the next chunk, fetched ahead: not what the listener waited for
+        firstAudio.served("one", "miss")
+        firstAudio.served("two", "hit") // the next chunk, fetched ahead: not what the listener waited for
         clock = 2_240
 
-        assertEquals(FirstAudioReading(1_240, hit = false), firstAudio.audioStarted())
+        assertEquals(FirstAudioReading(1_240, FirstChunk.FRESH), firstAudio.audioStarted("one"))
     }
 
     @Test
-    fun aCacheHitIsTaggedAsOne() {
+    fun aCacheHitOnTheServerIsTaggedAsOne() {
         firstAudio.tapped()
-        firstAudio.served("hit")
+        firstAudio.served("one", "hit")
         clock = 310
 
-        assertEquals(FirstAudioReading(310, hit = true), firstAudio.audioStarted())
+        assertEquals(FirstAudioReading(310, FirstChunk.SERVER), firstAudio.audioStarted("one"))
+    }
+
+    @Test
+    fun aChunkTheServerNeverAnsweredForCameFromThePhone() {
+        firstAudio.tapped()
+        // Read from the phone; the player already fetched the next chunk before audio started.
+        firstAudio.served("two", "hit")
+        clock = 40
+
+        assertEquals(FirstAudioReading(40, FirstChunk.PHONE), firstAudio.audioStarted("one"))
+    }
+
+    @Test
+    fun aResponseWithoutACacheHeaderIsNoPhoneHit() {
+        firstAudio.tapped()
+        firstAudio.served("one", null)
+
+        assertEquals(FirstChunk.FRESH, firstAudio.audioStarted("one")?.from)
     }
 
     @Test
     fun eachTapGivesOneReading() {
         firstAudio.tapped()
-        firstAudio.served("hit")
-        firstAudio.audioStarted()
+        firstAudio.served("one", "hit")
+        firstAudio.audioStarted("one")
 
         // Resuming after a pause starts audio again without a tap that loaded anything.
-        assertNull(firstAudio.audioStarted())
+        assertNull(firstAudio.audioStarted("one"))
     }
 
     @Test
     fun noTapOrACancelledTapGivesNoReading() {
-        assertNull(firstAudio.audioStarted())
+        assertNull(firstAudio.audioStarted("one"))
 
         firstAudio.tapped()
-        firstAudio.served("miss")
+        firstAudio.served("one", "miss")
         firstAudio.cancel()
-        assertNull(firstAudio.audioStarted())
+        assertNull(firstAudio.audioStarted("one"))
     }
 
     @Test
     fun aResponseBeforeTheTapDoesNotTagIt() {
-        firstAudio.served("hit") // the end of the previous play
+        // The first play downloaded the chunk; the replay reads it from the phone.
         firstAudio.tapped()
-        firstAudio.served("miss")
+        firstAudio.served("one", "miss")
+        firstAudio.audioStarted("one")
+        firstAudio.tapped()
 
-        assertEquals(false, firstAudio.audioStarted()?.hit)
+        assertEquals(FirstChunk.PHONE, firstAudio.audioStarted("one")?.from)
     }
 }

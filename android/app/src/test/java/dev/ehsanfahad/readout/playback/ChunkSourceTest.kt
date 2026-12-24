@@ -323,9 +323,8 @@ class ChunkSourceTest {
                 repository(),
                 CoroutineScope(Dispatchers.Unconfined),
                 local,
-            ) {
-                served +=
-                    it
+            ) { _, cache ->
+                served += cache
             }
         val id = library("preview")
         answer(200, "X-Readout-Cache" to "miss", "X-Readout-Credits" to "253")

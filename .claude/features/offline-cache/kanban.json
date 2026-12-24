@@ -230,15 +230,16 @@
             "LocalAudio.refresh() first drops (removeResource) every key with a cached span whose file is gone, then recomputes the set, so the cache index matches the disk after Android's Clear cache while the app runs. Playback itself never needed this: SimpleCache removes stale spans when a read finds a file missing.",
             "ReadoutViewModel.checkLocalAudio() runs refresh on Dispatchers.IO; LibraryScreen calls it from a LifecycleResumeEffect, so each time the Library shows (including returning from Android's settings) the labels are re-read.",
             "LocalAudioTest: audio played longest ago leaves first at a 2-chunk limit (passed against the stub, as expected: the evictor existed; a 'no size limit' mutant now proves it); files deleted behind the cache's back leave neither the set nor the cache's keys (RED, then GREEN). 8 tests.",
-            "Mutation spec mutations/TASK-007.json: 4 of 4 killed; TASK-002's spec re-anchored (anchors read) and still 8 of 8. spotlessCheck, testDebugUnitTest, lintDebug, assembleDebug pass. Device proof (Clear cache while running and after a restart, eviction at a small limit) in TASK-010."
+            "Mutation spec mutations/TASK-007.json: 4 of 4 killed; TASK-002's spec re-anchored (anchors read) and still 8 of 8. spotlessCheck, testDebugUnitTest, lintDebug, assembleDebug pass. Device proof (Clear cache while running and after a restart, eviction at a small limit) in TASK-010.",
+            "Committed feat(android): follow eviction and cleared caches (5f2cb59); device proof in TASK-010."
         ],
-        "commit": null,
+        "commit": "5f2cb59",
         "verify": [
             "host-test",
             "mutation-checked",
             "device"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-24"
     },
     {
@@ -256,14 +257,20 @@
             "Mutation spec mutations/TASK-008.json, every mutation killed",
             "Commit the change with a scoped feat(android): time replays from the phone message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "FirstAudioReading carries from: FirstChunk (FRESH, SERVER, PHONE, each with its label) instead of hit.",
+            "Amended: tagging by the first response after the tap would call a phone replay 'server' when the player fetches the next chunk before audio starts. FirstAudio now records X-Readout-Cache per chunk hash since the tap (served(hash, cache), fed by ChunkSource's onServed), and audioStarted(hash) tags by the chunk that started: no response for it = PHONE, 'hit' = SERVER, anything else = FRESH. Measurements takes the hash from the current media item's URL.",
+            "Settings store the phone reading under first_audio_phone_ms; the server reading keeps its old key first_audio_cached_ms so an update keeps it. FirstAudioTimes has freshMs, serverMs, phoneMs; Home reads 'Time to first audio: fresh N ms · server N ms · phone N ms · variant X'. The TTFA log names the tag ('first chunk phone').",
+            "FirstAudioTest rewritten for the new API, 7 tests: phone (with the next chunk already fetched), server, fresh, a response without the header, a replay after a downloaded first play, one reading per tap, cancel. The fetched-ahead case passed against the stub (noted; 'tag ignores which chunk started' mutant proves it). An unneeded 'only while a tap is open' guard was removed after its mutant proved it redundant.",
+            "Mutation spec mutations/TASK-008.json: 5 of 5 killed. spotlessCheck, testDebugUnitTest, lintDebug, assembleDebug pass. Home line and log checked on a device in TASK-010."
+        ],
         "commit": null,
         "verify": [
             "host-test",
             "mutation-checked",
             "device"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-24"
     },
     {
