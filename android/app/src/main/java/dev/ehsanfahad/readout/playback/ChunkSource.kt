@@ -156,7 +156,10 @@ private class ChunkOrSample(
         hash = if (isChunk) LocalAudio.keyFactory.buildCacheKey(dataSpec) else null
         failed = false
         current = if (isChunk) chunk else sample
-        return failOnError { current!!.open(dataSpec) }
+        // The player asks the cache to skip audio of unknown length (a live stream could be endless). A fresh
+        // chunk streams without a length while it is generated, yet always ends: keep it.
+        val spec = if (isChunk) dataSpec.withoutFlag(DataSpec.FLAG_DONT_CACHE_IF_LENGTH_UNKNOWN) else dataSpec
+        return failOnError { current!!.open(spec) }
     }
 
     override fun read(
@@ -178,6 +181,8 @@ private class ChunkOrSample(
             hash = null
         }
     }
+
+    private fun DataSpec.withoutFlag(flag: Int) = buildUpon().setFlags(flags and flag.inv()).build()
 
     private inline fun <T> failOnError(block: () -> T): T =
         try {

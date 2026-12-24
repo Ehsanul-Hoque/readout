@@ -1,0 +1,28 @@
+{
+  "tests": [
+    "*ChunkSourceTest"
+  ],
+  "mutations": [
+    {
+      "name": "player flags kept for chunks",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
+      "line": 161,
+      "old": "if (isChunk) dataSpec.withoutFlag(DataSpec.FLAG_DONT_CACHE_IF_LENGTH_UNKNOWN) else dataSpec",
+      "new": "dataSpec"
+    },
+    {
+      "name": "flag removal does nothing",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
+      "line": 185,
+      "old": "flags and flag.inv()",
+      "new": "flags"
+    },
+    {
+      "name": "every flag cleared",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
+      "line": 185,
+      "old": "flags and flag.inv()",
+      "new": "flags and flag"
+    }
+  ]
+}

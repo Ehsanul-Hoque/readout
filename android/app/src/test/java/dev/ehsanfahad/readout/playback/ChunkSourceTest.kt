@@ -121,7 +121,7 @@ class ChunkSourceTest {
         val source = chunks.dataSourceFactory().createDataSource()
         val out = java.io.ByteArrayOutputStream()
         try {
-            source.open(DataSpec(Uri.parse(url)))
+            source.open(playerSpec(url))
             val buffer = ByteArray(512)
             while (out.size() < upTo) {
                 val n = source.read(buffer, 0, minOf(buffer.size, upTo - out.size()))
@@ -133,6 +133,14 @@ class ChunkSourceTest {
         }
         return out.toByteArray()
     }
+
+    /** A request as the player's progressive loader makes it, with its cache flags. */
+    private fun playerSpec(url: String) =
+        DataSpec
+            .Builder()
+            .setUri(url)
+            .setFlags(DataSpec.FLAG_DONT_CACHE_IF_LENGTH_UNKNOWN or DataSpec.FLAG_ALLOW_CACHE_FRAGMENTATION)
+            .build()
 
     private fun chunkUrl(hash: String) = server.url("/v1/chunks/$hash.mp3").toString()
 
@@ -240,7 +248,7 @@ class ChunkSourceTest {
         answer(402)
         answerFresh(credits = 253)
         val source = chunks.dataSourceFactory().createDataSource()
-        val spec = DataSpec(Uri.parse(chunkUrl("aaaa")))
+        val spec = playerSpec(chunkUrl("aaaa"))
         try {
             source.open(spec)
         } catch (_: HttpDataSource.InvalidResponseCodeException) {
