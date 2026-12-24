@@ -1,0 +1,62 @@
+package dev.ehsanfahad.readout.playback
+
+import androidx.annotation.OptIn
+import androidx.media3.common.C
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.database.DatabaseProvider
+import androidx.media3.datasource.cache.CacheKeyFactory
+import androidx.media3.datasource.cache.ContentMetadata
+import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
+import androidx.media3.datasource.cache.SimpleCache
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import java.io.File
+
+/**
+ * Chunk audio kept on the phone: one [SimpleCache] for the app (it locks its folder, so create one per
+ * process), keyed by chunk hash, dropping the audio played longest ago past [maxBytes]. [complete] is the
+ * set of hashes whose whole audio is on disk: what the Library shows as "Cached locally".
+ */
+@OptIn(UnstableApi::class) // Media3 marks its cache API as unstable
+class LocalAudio(
+    folder: File,
+    maxBytes: Long,
+    database: DatabaseProvider,
+) {
+    val cache = SimpleCache(folder, LeastRecentlyUsedCacheEvictor(maxBytes), database)
+
+    private val _complete = MutableStateFlow(completeHashes())
+    val complete: StateFlow<Set<String>> = _complete.asStateFlow()
+
+    /** Reads which hashes are complete from the cache again. */
+    fun refresh() {
+        _complete.value = completeHashes()
+    }
+
+    // Complete: the length is known (the download reached its end, or the server sent it) and every byte is here.
+    private fun completeHashes(): Set<String> =
+        cache.keys.filterTo(mutableSetOf()) { key ->
+            val length = ContentMetadata.getContentLength(cache.getContentMetadata(key))
+            length != C.LENGTH_UNSET.toLong() && cache.isCached(key, 0, length)
+        }
+
+    fun remove(hash: String) = remove(listOf(hash))
+
+    fun remove(hashes: Collection<String>) {
+        hashes.forEach(cache::removeResource)
+        refresh()
+    }
+
+    fun release() = cache.release()
+
+    companion object {
+        /** A chunk's cache key is its hash, so it doesn't depend on the server's address. */
+        val keyFactory =
+            CacheKeyFactory { spec ->
+                spec.uri.lastPathSegment
+                    .orEmpty()
+                    .removeSuffix(".mp3")
+            }
+    }
+}
