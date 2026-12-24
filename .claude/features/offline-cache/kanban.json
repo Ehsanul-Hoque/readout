@@ -262,15 +262,16 @@
             "Amended: tagging by the first response after the tap would call a phone replay 'server' when the player fetches the next chunk before audio starts. FirstAudio now records X-Readout-Cache per chunk hash since the tap (served(hash, cache), fed by ChunkSource's onServed), and audioStarted(hash) tags by the chunk that started: no response for it = PHONE, 'hit' = SERVER, anything else = FRESH. Measurements takes the hash from the current media item's URL.",
             "Settings store the phone reading under first_audio_phone_ms; the server reading keeps its old key first_audio_cached_ms so an update keeps it. FirstAudioTimes has freshMs, serverMs, phoneMs; Home reads 'Time to first audio: fresh N ms · server N ms · phone N ms · variant X'. The TTFA log names the tag ('first chunk phone').",
             "FirstAudioTest rewritten for the new API, 7 tests: phone (with the next chunk already fetched), server, fresh, a response without the header, a replay after a downloaded first play, one reading per tap, cancel. The fetched-ahead case passed against the stub (noted; 'tag ignores which chunk started' mutant proves it). An unneeded 'only while a tap is open' guard was removed after its mutant proved it redundant.",
-            "Mutation spec mutations/TASK-008.json: 5 of 5 killed. spotlessCheck, testDebugUnitTest, lintDebug, assembleDebug pass. Home line and log checked on a device in TASK-010."
+            "Mutation spec mutations/TASK-008.json: 5 of 5 killed. spotlessCheck, testDebugUnitTest, lintDebug, assembleDebug pass. Home line and log checked on a device in TASK-010.",
+            "Committed feat(android): time replays from the phone (ee3536c); device proof in TASK-010."
         ],
-        "commit": null,
+        "commit": "ee3536c",
         "verify": [
             "host-test",
             "mutation-checked",
             "device"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-24"
     },
     {
@@ -285,12 +286,16 @@
             "Check the screen on a device at a large font size",
             "Commit the change with a scoped docs(android): explain the phone cache in About message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "AboutScreen: Credits says a replay from this phone or the server is free; 'Cache' renamed 'Cache on the server' (text unchanged); new 'Cache on this phone' section: replays at once, offline and after the server forgets; the three labels; long-press Remove from phone; 200 MB, played longest ago first; delete keeps shared chunks; Android's Clear cache; private storage, not encrypted beyond that. Sample documents uses the new label names.",
+            "Strings re-wrapped evenly by a script (each line as close to 120 characters as the words allow). Added: '200\\u00A0MB' with a non-breaking space, after the large-font check showed 200 and MB on separate lines.",
+            "Emulator, debug build, font scale 1.5: About scrolls and both cache sections read correctly; font scale reset to 1.0 and the emulator shut down afterwards. lintDebug, spotlessCheck, assembleDebug pass."
+        ],
         "commit": null,
         "verify": [
             "device"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-24"
     },
     {

@@ -66,25 +66,36 @@ fun AboutScreen(
             )
             Section(
                 "Credits",
-                "Generate is free: it prepares the text without making audio. A chunk spends your credits the " +
-                    "first time it plays: at most one per character, often less on your plan. Replaying a chunk " +
-                    "that is already on the server is free. Play all asks first when it would spend credits, and " +
-                    "each document shows what it has cost.",
+                "Generate is free: it prepares the text without making audio. A chunk spends your credits the first " +
+                    "time it plays: at most one per character, often less on your plan. Replaying a chunk that is " +
+                    "already on this phone or on the server is free. Play all asks first when it would spend " +
+                    "credits, and each document shows what it has cost.",
             )
             Section(
-                "Cache",
-                "The server keeps your text and its generated audio until 90 days after anyone last " +
-                    "generates the same text or first plays its audio, and replays the audio for anyone who " +
-                    "sends it, so audio someone already paid for plays at once and free. A chunk is the same " +
-                    "when its spoken text, voice, model, voice settings and text-preparation version match. " +
-                    "Playback speed and the text around a chunk are not part of it.",
+                "Cache on the server",
+                "The server keeps your text and its generated audio until 90 days after anyone last generates the " +
+                    "same text or first plays its audio, and replays the audio for anyone who sends it, so audio " +
+                    "someone already paid for plays at once and free. A chunk is the same when its spoken text, " +
+                    "voice, model, voice settings and text-preparation version match. Playback speed and the text " +
+                    "around a chunk are not part of it.",
+            )
+            Section(
+                "Cache on this phone",
+                "Once a chunk's audio has downloaded, it stays on this phone, so it replays at once, even offline or " +
+                    "after the server has forgotten it. Each chunk says where its audio is: Cached locally (on this " +
+                    "phone), Cached in server (only the server has it) or Not fetched (it costs credits the first " +
+                    "time it plays). Long-press a Cached locally chunk and choose Remove from phone to free its " +
+                    "space; playing it again downloads it again. Readout keeps up to 200\u00A0MB, dropping the audio " +
+                    "played longest ago first. Deleting a document removes its audio, except chunks another document " +
+                    "shares, and Android's Clear cache for Readout removes all of it. The audio stays in Readout's " +
+                    "private storage, which other apps can't read; it isn't encrypted beyond that.",
             )
             Section(
                 "Sample documents",
-                "Home's Load sample button fills in one of ten samples, numbered in the Library once generated. " +
-                    "The samples share some paragraphs, and each paragraph is a chunk, so a sample can show some " +
-                    "chunks as cached and free, and others as not fetched yet, costing credits when first played. " +
-                    "Chunks someone else already played with the same voice and variant show as cached; choose " +
+                "Home's Load sample button fills in one of ten samples, numbered in the Library once generated. The " +
+                    "samples share some paragraphs, and each paragraph is a chunk, so a sample can show some chunks " +
+                    "as cached and free, and others as Not fetched yet, costing credits when first played. Chunks " +
+                    "someone else already played with the same voice and variant show as Cached in server; choose " +
                     "another voice to hear fresh ones.",
             )
             Section(

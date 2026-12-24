@@ -64,3 +64,9 @@
 - Tests: `FirstAudioTest` rewritten (7). Mutations 5 of 5 killed; one guard removed as redundant.
 - Files modified: playback/FirstAudio.kt, playback/Measurements.kt, playback/ChunkSource.kt, playback/PlaybackService.kt, data/Settings.kt, ui/HomeScreen.kt, ui/ReadoutViewModel.kt, tests FirstAudioTest.kt and ChunkSourceTest.kt, mutations/TASK-008.json.
 - Notes for next developer: the Home line and the log are checked on a device in TASK-010.
+
+## [2026-12-25 10:35] TASK-009: About explains the phone cache
+- What changed: the About screen's "Cache" section is now "Cache on the server", followed by a new "Cache on this phone" section: replays at once, even offline or after the server forgets; the three chunk labels; long-press "Remove from phone"; the 200 MB limit and which audio goes first; deleting a document (shared chunks stay); Android's "Clear cache"; the audio stays in Readout's private storage, not encrypted beyond that. Credits and Sample documents use the new wording.
+- Checked on the emulator at font scale 1.5; "200 MB" now uses a non-breaking space so it doesn't split.
+- Files modified: ui/AboutScreen.kt.
+- Notes for next developer: the READMEs' privacy and cache text is updated in TASK-011 (launch cycle).
