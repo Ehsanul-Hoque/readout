@@ -13,6 +13,7 @@ import dev.ehsanfahad.readout.data.toApiError
 import dev.ehsanfahad.readout.playback.NowPlaying
 import dev.ehsanfahad.readout.playback.PlayerConnection
 import dev.ehsanfahad.readout.playback.Queue
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -165,6 +166,14 @@ class ReadoutViewModel(
                 _generating.value = false
             }
         }
+    }
+
+    /** Hashes of the chunks whose whole audio is on the phone: the Library's "Cached locally" rows. */
+    val localChunks: StateFlow<Set<String>> = container.localAudio.complete
+
+    /** Drops a chunk's audio from the phone only; the server copy and the recorded credits stay. */
+    fun removeFromPhone(hash: String) {
+        viewModelScope.launch(Dispatchers.IO) { container.localAudio.remove(hash) }
     }
 
     fun deleteDocument(id: Long) {

@@ -3,7 +3,7 @@ package dev.ehsanfahad.readout.ui
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -83,6 +83,7 @@ fun LibraryScreen(
     val loading by model.loading.collectAsStateWithLifecycle()
     val playbackError by model.playbackError.collectAsStateWithLifecycle()
     val speed by model.speed.collectAsStateWithLifecycle()
+    val localChunks by model.localChunks.collectAsStateWithLifecycle()
     var deleting by rememberSaveable { mutableStateOf<Long?>(null) }
 
     // The document whose Play all is waiting for the user to accept its cost.
@@ -131,10 +132,12 @@ fun LibraryScreen(
                             current = nowPlaying?.chunk,
                             playing = playing,
                             loading = loading,
+                            localChunks = localChunks,
                             onPlayAll = { needsConsent ->
                                 if (needsConsent) confirming = id else model.playAll(doc)
                             },
                             onPlayChunk = { chunk -> model.playChunk(doc, chunk) },
+                            onRemoveFromPhone = { chunk -> model.removeFromPhone(chunk.hash) },
                             onDelete = { deleting = id },
                         )
                     }
@@ -179,8 +182,10 @@ private fun DocumentCard(
     current: ChunkRef?,
     playing: Boolean,
     loading: Boolean,
+    localChunks: Set<String>,
     onPlayAll: (needsConsent: Boolean) -> Unit,
     onPlayChunk: (Chunk) -> Unit,
+    onRemoveFromPhone: (Chunk) -> Unit,
     onDelete: () -> Unit,
 ) {
     var expanded by rememberSaveable(doc.document.id) { mutableStateOf(startExpanded) }
@@ -249,12 +254,16 @@ private fun DocumentCard(
                     doc.sortedChunks.forEach { chunk ->
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         val isCurrent = current == ChunkRef(chunk.documentId, chunk.index)
+                        val local = chunk.hash in localChunks
                         ChunkRow(
                             chunk,
                             isCurrent,
                             playing = isCurrent && playing,
                             loading = isCurrent && loading,
+                            local = local,
                             onToggle = { onPlayChunk(chunk) },
+                            // Not for the chunk in the player: its audio may still be being read.
+                            onRemoveFromPhone = if (local && !isCurrent) ({ onRemoveFromPhone(chunk) }) else null,
                         )
                     }
                 }
@@ -283,15 +292,22 @@ private fun ChunkRow(
     isCurrent: Boolean,
     playing: Boolean,
     loading: Boolean,
+    local: Boolean,
     onToggle: () -> Unit,
+    /** Null when the chunk's audio isn't on the phone, or it is the one in the player: then no menu. */
+    onRemoveFromPhone: (() -> Unit)?,
 ) {
     var showSpoken by rememberSaveable(chunk.documentId, chunk.index) { mutableStateOf(false) }
+    var menuOpen by remember { mutableStateOf(false) }
     Column(
         Modifier
             .fillMaxWidth()
-            .clickable(onClickLabel = if (showSpoken) "Hide spoken text" else "Show spoken text") {
-                showSpoken = !showSpoken
-            }.padding(vertical = 10.dp),
+            .combinedClickable(
+                onClickLabel = if (showSpoken) "Hide spoken text" else "Show spoken text",
+                onLongClickLabel = if (onRemoveFromPhone != null) "Remove from phone" else null,
+                onLongClick = onRemoveFromPhone?.let { { menuOpen = true } },
+            ) { showSpoken = !showSpoken }
+            .padding(vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -317,10 +333,31 @@ private fun ChunkRow(
             Column(Modifier.weight(1f)) {
                 Text(chunk.sourceText.lineSequence().first(), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
-                    chunk.statusLine(local = false),
+                    chunk.statusLine(local),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                DropdownMenu(
+                    expanded = menuOpen && onRemoveFromPhone != null,
+                    onDismissRequest = { menuOpen = false },
+                ) {
+                    DropdownMenuItem(
+                        text = {
+                            Column {
+                                Text("Remove from phone")
+                                Text(
+                                    "Playing it again downloads it again.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        },
+                        onClick = {
+                            menuOpen = false
+                            onRemoveFromPhone?.invoke()
+                        },
+                    )
+                }
             }
             IconButton(onClick = onToggle) {
                 if (loading) {

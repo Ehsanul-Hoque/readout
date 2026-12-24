@@ -107,13 +107,44 @@
             "Chunk.statusLine became statusLine(local): 'Cached locally · N cr · N ch' when the phone holds the audio (whatever the recorded status), 'Not fetched · ~N cr' for a chunk never fetched, 'Cached in server · N cr · N ch' otherwise. The ' · N ch' suffix moved from LibraryScreen into the function, so the whole line is tested.",
             "Amended: the old wording had no tests; two CreditsTest cases added (the four fresh/cached × local combinations, and not fetched). RED on assertions against an empty stub, then GREEN.",
             "LibraryScreen passes local = false until TASK-005 feeds it the cache's set; its unused ChunkStatus import removed.",
-            "Mutation spec mutations/TASK-004.json: 6 of 6 killed. spotlessCheck, testDebugUnitTest, lintDebug, assembleDebug pass."
+            "Mutation spec mutations/TASK-004.json: 6 of 6 killed. spotlessCheck, testDebugUnitTest, lintDebug, assembleDebug pass.",
+            "Committed feat(android): label chunks by where their audio is (27c85ad)."
         ],
-        "commit": null,
+        "commit": "27c85ad",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
+        "status": "done",
+        "created": "2026-12-24"
+    },
+    {
+        "id": "FIX-001",
+        "category": "fix",
+        "priority": 5,
+        "cycle": "cache",
+        "depends_on": "TASK-003",
+        "description": "Cache fresh chunks the player streams: clear FLAG_DONT_CACHE_IF_LENGTH_UNKNOWN on chunk requests, which ExoPlayer's progressive loader sets and which made the cache skip every fresh (length-less) chunk.",
+        "steps": [
+            "Make ChunkSourceTest's reads use the player's DataSpec flags (FLAG_DONT_CACHE_IF_LENGTH_UNKNOWN | FLAG_ALLOW_CACHE_FRAGMENTATION); see the cache tests fail",
+            "Clear FLAG_DONT_CACHE_IF_LENGTH_UNKNOWN for chunk URLs in ChunkOrSample.open; chunks always end",
+            "Mutation spec mutations/FIX-001.json",
+            "Check on the emulator with the fake backend that a fresh chunk shows Cached locally",
+            "Commit the change with a scoped fix(android): cache fresh chunks the player streams message"
+        ],
+        "actual_steps": [
+            "Found in TASK-005's emulator check: a played fresh chunk stayed 'Cached in server' and cache/audio held no spans. ExoPlayer's progressive loader opens every request with FLAG_DONT_CACHE_IF_LENGTH_UNKNOWN (and FLAG_ALLOW_CACHE_FRAGMENTATION), so CacheDataSource skipped fresh chunks, which stream with no Content-Length. TASK-003's tests opened plain DataSpecs and missed it.",
+            "ChunkSourceTest reads now use the player's flags (playerSpec); three cache tests went RED. ChunkOrSample.open clears FLAG_DONT_CACHE_IF_LENGTH_UNKNOWN for chunk URLs (a chunk always ends; the flag guards endless live streams). 15 tests GREEN.",
+            "Mutation spec mutations/FIX-001.json: 3 of 3 killed; TASK-003's spec re-anchored (anchors printed and read) and still 8 of 8.",
+            "Emulator, fake backend: a fresh chunk and a server hit both turn 'Cached locally' after one play; a replay makes no request."
+        ],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked",
+            "device"
+        ],
+        "found_in": "TASK-005",
         "status": "to-be-tested",
         "created": "2026-12-24"
     },
@@ -134,12 +165,17 @@
             "Check on the emulator or a phone with the fake backend: labels, live update, the menu, shared sample paragraphs",
             "Commit the change with a scoped feat(android): remove a chunk's audio from the phone message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "ReadoutViewModel exposes localChunks (LocalAudio.complete) and removeFromPhone(hash) (on Dispatchers.IO). LibraryScreen collects it; each ChunkRow shows statusLine(hash in localChunks).",
+            "ChunkRow uses combinedClickable: tap still toggles the spoken text; long-press on a local row that isn't the chunk in the player opens a DropdownMenu with 'Remove from phone' and 'Playing it again downloads it again.' (onLongClickLabel for TalkBack). Otherwise no long-click handler, so a long press acts as a tap, as before.",
+            "Emulator check with the fake backend (debug build; the emulator's release build uninstalled first): sample 1 and 2 generated (they share a paragraph); a fresh and a shared chunk turned 'Cached locally' live, including the other sample's row of the shared paragraph; replay made 0 requests; Remove from phone turned both shared rows to 'Cached in server' with spent credits unchanged; no menu on the chunk in the player, on a 'Cached in server' row or on a 'Not fetched' row.",
+            "Added: the check found FIX-001 (fresh chunks weren't cached), fixed before this item's commit."
+        ],
         "commit": null,
         "verify": [
             "device"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-24"
     },
     {
@@ -269,7 +305,8 @@
         "priority": 11,
         "cycle": "cache",
         "depends_on": [
-            "TASK-010"
+            "TASK-010",
+            "FIX-001"
         ],
         "description": "Review cycle cache with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
         "steps": [

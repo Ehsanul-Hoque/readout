@@ -30,3 +30,15 @@
 - Tests: two new `CreditsTest` cases (the old wording had none). Mutations 6 of 6 killed.
 - Files modified: data/Credits.kt, ui/LibraryScreen.kt, test data/CreditsTest.kt, mutations/TASK-004.json.
 - Notes for next developer: the Library still passes `local = false`; TASK-005 collects `LocalAudio.complete` in the view model and passes `chunk.hash in complete`.
+
+## [2026-12-24 22:30] FIX-001: fresh chunks weren't cached (found in TASK-005)
+- What happened: on the emulator a played fresh chunk stayed "Cached in server" and `cache/audio` held no audio. ExoPlayer's progressive loader opens every request with `FLAG_DONT_CACHE_IF_LENGTH_UNKNOWN`, and `CacheDataSource` honours it by not caching responses without a length. Fresh chunks stream with no Content-Length, so none were kept; only server hits (which carry a length) would have been. TASK-003's tests opened plain `DataSpec`s and so never saw the flag.
+- Fix: the tests now read with the player's flags (three went RED); `ChunkOrSample.open` clears that flag for chunk URLs, since a chunk always ends (the flag exists for endless live streams). Mutations 3 of 3 killed; TASK-003's spec re-anchored and still 8 of 8.
+- Files modified: playback/ChunkSource.kt, test playback/ChunkSourceTest.kt, mutations/FIX-001.json, mutations/TASK-003.json.
+- Lesson for later tests here: build `DataSpec`s the way the player does.
+
+## [2026-12-24 22:35] TASK-005: live labels and Remove from phone
+- What changed: the view model exposes `localChunks` (the cache's complete set) and `removeFromPhone(hash)`. Each chunk row's status line uses it, so rows update as soon as a download finishes or audio is removed. Long-pressing a "Cached locally" row (not the chunk in the player) opens a menu: "Remove from phone" / "Playing it again downloads it again."
+- Emulator check (fake backend, debug build): fresh and shared chunks turned "Cached locally" live, including the other sample's row with the same paragraph; a replay sent no request; Remove from phone turned both shared rows to "Cached in server" and left the spent credits alone; no menu on the playing chunk or on rows not on the phone; tap still shows the spoken text.
+- Files modified: ui/ReadoutViewModel.kt, ui/LibraryScreen.kt.
+- Notes for next developer: rows without the menu treat a long press as a tap (Compose's default), as before. The emulator now has the debug build with a fake key and two samples.
