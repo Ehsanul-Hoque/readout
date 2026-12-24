@@ -24,3 +24,9 @@
 - Tests: 5 added to `ChunkSourceTest` (15 in all): replay without a request and with credits unchanged; part-way then finished by a range request; a download cut mid-body leaves nothing; a voice sample isn't kept; a failed load then a good one on the same data source is kept. The mock server streams fresh chunks chunked with no Content-Length, as the backend does. Mutations 8 of 8 killed (the last needed the same-source test).
 - Files modified: playback/ChunkSource.kt, ReadoutApp.kt, test playback/ChunkSourceTest.kt, mutations/TASK-003.json.
 - Notes for next developer: device proof is in TASK-010. Until TASK-008, a replay from the phone logs TTFA as a miss (no response was served), so ignore its tag on a device. The Library labels don't show the cache yet (TASK-004/005).
+
+## [2026-12-24 21:40] TASK-004: chunk labels say where the audio is
+- What changed: `statusLine(local)` replaces the `statusLine` property. Rows read "Cached locally · 102 cr · 266 ch", "Cached in server · 0 cr · 465 ch" or "Not fetched · ~437 cr" ("fresh" dropped: the credits show whether the chunk was paid for). The length suffix moved into the function from the Library screen.
+- Tests: two new `CreditsTest` cases (the old wording had none). Mutations 6 of 6 killed.
+- Files modified: data/Credits.kt, ui/LibraryScreen.kt, test data/CreditsTest.kt, mutations/TASK-004.json.
+- Notes for next developer: the Library still passes `local = false`; TASK-005 collects `LocalAudio.complete` in the view model and passes `chunk.hash in complete`.

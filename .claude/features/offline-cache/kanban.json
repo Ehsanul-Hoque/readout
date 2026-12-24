@@ -76,15 +76,17 @@
             "ChunkSource takes the LocalAudio; dataSourceFactory() returns a small ChunkOrSample data source: chunk URLs (/v1/chunks/) go through a CacheDataSource over the OkHttp source (keyed by hash), anything else (voice samples) straight to OkHttp. Recording, key and error handling unchanged, since a request that reaches the server still passes the same interceptors.",
             "When a chunk's read closes, LocalAudio.refresh() runs; when its open or read threw, the hash's cached bytes are removed instead. Amended: any IOException counts, including a load the player cancels by interrupting, so a chunk skipped mid-download is downloaded whole next time (a cancel through the loader's flag throws nothing and keeps the partial bytes).",
             "Tests added to ChunkSourceTest (real SimpleCache in a temporary folder, chunked fresh responses like the server's): one request for three plays with credits FRESH 253 unchanged; a part-way read finished with one 'bytes=1000-' request, credits unchanged; a download cut mid-body leaves no bytes (next request has no Range); a voice sample is fetched each time and not kept. Added: a failed load followed by a good one on the same data source is still kept (the player reuses one source per item; a mutation survived without it). 15 tests pass.",
-            "Mutation spec mutations/TASK-003.json: 8 of 8 killed. spotlessCheck, testDebugUnitTest, lintDebug, assembleDebug pass. Device proof deferred to the cycle's device run (TASK-010)."
+            "Mutation spec mutations/TASK-003.json: 8 of 8 killed. spotlessCheck, testDebugUnitTest, lintDebug, assembleDebug pass. Device proof deferred to the cycle's device run (TASK-010).",
+            "Committed feat(android): play cached chunks from the phone (5e46f2e); stays to-be-tested until the device run (TASK-010).",
+            "Marked done: TASK-005, TASK-008 and the device run TASK-010 itself depend on it, so waiting for TASK-010 would deadlock; its device proof is recorded there."
         ],
-        "commit": null,
+        "commit": "5e46f2e",
         "verify": [
             "host-test",
             "mutation-checked",
             "device"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-24"
     },
     {
@@ -101,13 +103,18 @@
             "Mutation spec mutations/TASK-004.json, every mutation killed",
             "Commit the change with a scoped feat(android): label chunks by where their audio is message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Chunk.statusLine became statusLine(local): 'Cached locally · N cr · N ch' when the phone holds the audio (whatever the recorded status), 'Not fetched · ~N cr' for a chunk never fetched, 'Cached in server · N cr · N ch' otherwise. The ' · N ch' suffix moved from LibraryScreen into the function, so the whole line is tested.",
+            "Amended: the old wording had no tests; two CreditsTest cases added (the four fresh/cached × local combinations, and not fetched). RED on assertions against an empty stub, then GREEN.",
+            "LibraryScreen passes local = false until TASK-005 feeds it the cache's set; its unused ChunkStatus import removed.",
+            "Mutation spec mutations/TASK-004.json: 6 of 6 killed. spotlessCheck, testDebugUnitTest, lintDebug, assembleDebug pass."
+        ],
         "commit": null,
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-24"
     },
     {

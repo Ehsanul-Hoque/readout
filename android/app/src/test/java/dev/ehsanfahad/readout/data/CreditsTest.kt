@@ -27,6 +27,22 @@ class CreditsTest {
         )
 
     @Test
+    fun aChunkSaysWhereItsAudioIsWhatItCostAndItsLength() {
+        val fresh = chunk(0, 266, ChunkStatus.FRESH, credits = 102)
+        val cached = chunk(1, 465, ChunkStatus.CACHED)
+        assertEquals("Cached locally · 102 cr · 266 ch", fresh.statusLine(local = true))
+        assertEquals("Cached locally · 0 cr · 465 ch", cached.statusLine(local = true))
+        assertEquals("Cached in server · 102 cr · 266 ch", fresh.statusLine(local = false))
+        assertEquals("Cached in server · 0 cr · 465 ch", cached.statusLine(local = false))
+    }
+
+    @Test
+    fun aChunkNotFetchedShowsItsEstimateAsItsLength() {
+        // One credit per character, so the estimate already says how long it is.
+        assertEquals("Not fetched · ~437 cr", chunk(2, 437, ChunkStatus.NOT_FETCHED).statusLine(local = false))
+    }
+
+    @Test
     fun typedTextIsEstimatedAtOneCreditPerCharacterIgnoringOuterSpace() {
         assertEquals(11, estimateCredits("  Hello there \n"))
         assertEquals(0, estimateCredits("   "))

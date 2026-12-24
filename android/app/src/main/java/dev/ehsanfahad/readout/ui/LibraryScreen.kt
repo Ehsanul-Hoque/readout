@@ -58,7 +58,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.ehsanfahad.readout.R
 import dev.ehsanfahad.readout.data.Chunk
-import dev.ehsanfahad.readout.data.ChunkStatus
 import dev.ehsanfahad.readout.data.Consent
 import dev.ehsanfahad.readout.data.DocumentWithChunks
 import dev.ehsanfahad.readout.data.consentForPlayAll
@@ -318,12 +317,7 @@ private fun ChunkRow(
             Column(Modifier.weight(1f)) {
                 Text(chunk.sourceText.lineSequence().first(), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
-                    // A chunk not yet fetched already shows its size as its estimate (one credit per character).
-                    if (chunk.status == ChunkStatus.NOT_FETCHED) {
-                        chunk.statusLine
-                    } else {
-                        "${chunk.statusLine} · ${chunk.chars} ch"
-                    },
+                    chunk.statusLine(local = false),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

@@ -41,11 +41,16 @@ fun DocumentWithChunks.costAfterRepost(onlyChunk: Int?): Consent? {
     return Consent(chunks = 1, credits = chunk.chars)
 }
 
-/** The status line under a chunk row. */
-val Chunk.statusLine: String
-    get() =
-        when (status) {
-            ChunkStatus.NOT_FETCHED -> "not fetched · ~$chars cr"
-            ChunkStatus.FRESH -> "fresh · $credits cr"
-            ChunkStatus.CACHED -> "cache · 0 cr"
-        }
+/**
+ * The status line under a chunk row: where its audio is, what it cost and its length. [local] is whether
+ * the phone holds its whole audio, read from the cache rather than stored, since the cache can be cleared.
+ */
+fun Chunk.statusLine(local: Boolean): String =
+    when {
+        local -> "Cached locally · $credits cr · $chars ch"
+
+        // One credit per character, so the estimate already says how long it is.
+        status == ChunkStatus.NOT_FETCHED -> "Not fetched · ~$chars cr"
+
+        else -> "Cached in server · $credits cr · $chars ch"
+    }
