@@ -113,6 +113,32 @@ class LocalAudioTest {
         assertEquals(setOf("aaa"), local.complete.value)
     }
 
+    @Test
+    fun audioPlayedLongestAgoLeavesFirstWhenTheCacheIsFull() {
+        local.release()
+        local = LocalAudio(folder.newFolder(), maxBytes = AUDIO.size * 2L + 100, database)
+        read("aaa")
+        read("bbb")
+        read("aaa") // played again: now bbb is the oldest
+        read("ccc")
+        local.refresh()
+        assertEquals(setOf("aaa", "ccc"), local.complete.value)
+    }
+
+    @Test
+    fun audioClearedFromDiskBehindTheAppsBackIsNoLongerLocal() {
+        // Android's "Clear cache" deletes the files while the app may still be running.
+        read("aaa")
+        read("bbb")
+        local.refresh()
+        folder.root.listFiles()!!.forEach { it.deleteRecursively() }
+
+        local.refresh()
+
+        assertEquals(emptySet<String>(), local.complete.value)
+        assertEquals(emptySet<String>(), local.cache.keys)
+    }
+
     /** The audio without a length up front, like a response streamed as ElevenLabs generates it. */
     private class Streamed(
         private val audio: ByteArrayDataSource = ByteArrayDataSource(AUDIO),

@@ -199,14 +199,15 @@
             "ReadoutViewModel.deleteDocument now runs on Dispatchers.IO and passes the freed hashes to LocalAudio.remove; the stop-first rule for the playing document is unchanged.",
             "RepositoryTest: two documents sharing a hash; deleting the first frees only its own hashes, deleting the second (now the only holder) frees the shared one too. RED against a stub returning nothing, then GREEN; 12 tests pass.",
             "Mutation spec mutations/TASK-006.json: 4 of 4 killed. Amended: two planned mutants were dropped as equivalent (a no-op rewrite, and widening the hash query to other documents, whose hashes are always still in use); a 'document not deleted' mutant added. spotlessCheck, testDebugUnitTest, lintDebug, assembleDebug pass.",
-            "The view-model wiring is checked on a device in the device run (TASK-010)."
+            "The view-model wiring is checked on a device in the device run (TASK-010).",
+            "Committed feat(android): free a deleted document's cached audio (27eb110)."
         ],
-        "commit": null,
+        "commit": "27eb110",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-24"
     },
     {
@@ -224,14 +225,20 @@
             "Mutation spec mutations/TASK-007.json, every mutation killed",
             "Commit the change with a scoped feat(android): follow eviction and cleared caches message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Amended: no eviction callback added. The LRU evictor only evicts while a new chunk is written, and every chunk read already ends with LocalAudio.refresh() (TASK-003), so the set follows eviction; a test proves the limit and order instead.",
+            "LocalAudio.refresh() first drops (removeResource) every key with a cached span whose file is gone, then recomputes the set, so the cache index matches the disk after Android's Clear cache while the app runs. Playback itself never needed this: SimpleCache removes stale spans when a read finds a file missing.",
+            "ReadoutViewModel.checkLocalAudio() runs refresh on Dispatchers.IO; LibraryScreen calls it from a LifecycleResumeEffect, so each time the Library shows (including returning from Android's settings) the labels are re-read.",
+            "LocalAudioTest: audio played longest ago leaves first at a 2-chunk limit (passed against the stub, as expected: the evictor existed; a 'no size limit' mutant now proves it); files deleted behind the cache's back leave neither the set nor the cache's keys (RED, then GREEN). 8 tests.",
+            "Mutation spec mutations/TASK-007.json: 4 of 4 killed; TASK-002's spec re-anchored (anchors read) and still 8 of 8. spotlessCheck, testDebugUnitTest, lintDebug, assembleDebug pass. Device proof (Clear cache while running and after a restart, eviction at a small limit) in TASK-010."
+        ],
         "commit": null,
         "verify": [
             "host-test",
             "mutation-checked",
             "device"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-24"
     },
     {

@@ -29,8 +29,14 @@ class LocalAudio(
     private val _complete = MutableStateFlow(completeHashes())
     val complete: StateFlow<Set<String>> = _complete.asStateFlow()
 
-    /** Reads which hashes are complete from the cache again. */
+    /**
+     * Reads which hashes are complete from the cache again. A hash whose files are gone (Android's "Clear cache"
+     * while the app runs) is dropped from the cache too, so its index matches the disk.
+     */
     fun refresh() {
+        cache.keys
+            .filter { key -> cache.getCachedSpans(key).any { it.file?.exists() == false } }
+            .forEach(cache::removeResource)
         _complete.value = completeHashes()
     }
 

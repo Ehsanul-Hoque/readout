@@ -171,6 +171,11 @@ class ReadoutViewModel(
     /** Hashes of the chunks whose whole audio is on the phone: the Library's "Cached locally" rows. */
     val localChunks: StateFlow<Set<String>> = container.localAudio.complete
 
+    /** Re-reads what is on the phone, for audio that disappeared while the app was away (Android's "Clear cache"). */
+    fun checkLocalAudio() {
+        viewModelScope.launch(Dispatchers.IO) { container.localAudio.refresh() }
+    }
+
     /** Drops a chunk's audio from the phone only; the server copy and the recorded credits stay. */
     fun removeFromPhone(hash: String) {
         viewModelScope.launch(Dispatchers.IO) { container.localAudio.remove(hash) }

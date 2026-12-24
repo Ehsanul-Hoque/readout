@@ -1,0 +1,35 @@
+{
+  "tests": [
+    "*LocalAudioTest"
+  ],
+  "mutations": [
+    {
+      "name": "no size limit",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/LocalAudio.kt",
+      "line": 27,
+      "old": "LeastRecentlyUsedCacheEvictor(maxBytes)",
+      "new": "LeastRecentlyUsedCacheEvictor(Long.MAX_VALUE)"
+    },
+    {
+      "name": "missing files ignored",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/LocalAudio.kt",
+      "line": 38,
+      "old": "it.file?.exists() == false",
+      "new": "false"
+    },
+    {
+      "name": "every key dropped on refresh",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/LocalAudio.kt",
+      "line": 38,
+      "old": "it.file?.exists() == false",
+      "new": "true"
+    },
+    {
+      "name": "stale keys stay in the cache",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/LocalAudio.kt",
+      "line": 39,
+      "old": ".forEach(cache::removeResource)",
+      "new": ".size"
+    }
+  ]
+}

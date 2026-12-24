@@ -48,3 +48,11 @@
 - Tests: one `RepositoryTest` case with two documents sharing a hash, deleted in turn. Mutations 4 of 4 killed; two planned mutants were equivalent (no change in behaviour) and were replaced.
 - Files modified: data/Db.kt, data/Repository.kt, ui/ReadoutViewModel.kt, test data/RepositoryTest.kt, mutations/TASK-006.json.
 - Notes for next developer: the delete-then-remove wiring in the view model is untested on the JVM; TASK-010 checks it on a device (delete a sample sharing a paragraph with another, and the other's row stays "Cached locally").
+
+## [2026-12-24 23:30] TASK-007: labels follow eviction and a cleared cache
+- What changed: `LocalAudio.refresh()` now drops any key whose span files are gone before recomputing the set, and the Library calls it (off the main thread) every time it resumes. So after Android's "Clear cache", even with the app still running, returning to the Library shows "Cached in server". After a restart `SimpleCache` already rebuilds from the files present.
+- Eviction needed no callback: the evictor only runs while a chunk is being written, and every chunk read ends with a refresh. A test proves the limit and the least-recently-played order.
+- Playback was already safe with missing files: `SimpleCache` removes stale spans when a read finds a file gone, then downloads again.
+- Tests: two `LocalAudioTest` cases (8 in all). Mutations 4 of 4 killed; TASK-002's spec re-anchored, still 8 of 8.
+- Files modified: playback/LocalAudio.kt, ui/ReadoutViewModel.kt, ui/LibraryScreen.kt, test playback/LocalAudioTest.kt, mutations/TASK-007.json, mutations/TASK-002.json.
+- Notes for next developer: TASK-010 checks Clear cache from Android's settings with the app in the background and after a force-stop, and eviction with a small limit in a scratch build (change `LOCAL_AUDIO_BYTES` locally, don't commit).

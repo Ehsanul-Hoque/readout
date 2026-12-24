@@ -55,6 +55,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.ehsanfahad.readout.R
 import dev.ehsanfahad.readout.data.Chunk
@@ -84,6 +85,11 @@ fun LibraryScreen(
     val playbackError by model.playbackError.collectAsStateWithLifecycle()
     val speed by model.speed.collectAsStateWithLifecycle()
     val localChunks by model.localChunks.collectAsStateWithLifecycle()
+    // Each time the Library shows: the cache may have been cleared from Android's settings meanwhile.
+    LifecycleResumeEffect(Unit) {
+        model.checkLocalAudio()
+        onPauseOrDispose {}
+    }
     var deleting by rememberSaveable { mutableStateOf<Long?>(null) }
 
     // The document whose Play all is waiting for the user to accept its cost.
