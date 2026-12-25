@@ -6,42 +6,42 @@
     {
       "name": "local ignored",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Credits.kt",
-      "line": 50,
+      "line": 62,
       "old": "local ->",
       "new": "false ->"
     },
     {
       "name": "local shows the estimate",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Credits.kt",
-      "line": 50,
+      "line": 62,
       "old": "$credits cr · $chars ch\"",
       "new": "~$chars cr\""
     },
     {
       "name": "not fetched shows actual credits",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Credits.kt",
-      "line": 53,
+      "line": 65,
       "old": "~$chars cr",
       "new": "$credits cr"
     },
     {
       "name": "not fetched treated as on the server",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Credits.kt",
-      "line": 53,
+      "line": 65,
       "old": "status == ChunkStatus.NOT_FETCHED",
       "new": "false"
     },
     {
       "name": "server rows lose credits",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Credits.kt",
-      "line": 55,
+      "line": 62,
       "old": "$credits cr · $chars ch",
       "new": "0 cr · $chars ch"
     },
     {
       "name": "server rows lose length",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Credits.kt",
-      "line": 55,
+      "line": 62,
       "old": " · $chars ch\"",
       "new": "\""
     }

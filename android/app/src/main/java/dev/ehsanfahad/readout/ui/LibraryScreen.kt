@@ -140,7 +140,7 @@ fun LibraryScreen(
                             loading = loading,
                             localChunks = localChunks,
                             onPlayAll = { needsConsent ->
-                                if (needsConsent) confirming = id else model.playAll(doc)
+                                if (needsConsent) confirming = id else model.playAll(doc, localChunks)
                             },
                             onPlayChunk = { chunk -> model.playChunk(doc, chunk) },
                             onRemoveFromPhone = { chunk -> model.removeFromPhone(chunk.hash) },
@@ -154,12 +154,12 @@ fun LibraryScreen(
 
     // Looked up by id, so the sheet shows the document's current cost (and none once all of it is free).
     val toConfirm = confirming?.let { id -> documents.find { it.document.id == id } }
-    toConfirm?.consentForPlayAll()?.let { consent ->
+    toConfirm?.consentForPlayAll(localChunks)?.let { consent ->
         ConsentSheet(
             consent,
             onPlay = {
                 confirming = null
-                model.playAll(toConfirm)
+                model.playAll(toConfirm, localChunks)
             },
             onDismiss = { confirming = null },
         )
@@ -211,7 +211,7 @@ private fun DocumentCard(
                 }
             }
             val chunks = if (doc.chunks.size == 1) "1 chunk" else "${doc.chunks.size} chunks"
-            val toPlay = format.format(doc.uncachedCredits)
+            val toPlay = format.format(doc.uncachedCredits(localChunks))
             val spent = format.format(doc.spentCredits)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
@@ -230,7 +230,7 @@ private fun DocumentCard(
             ) {
                 val docPlaying = playing && current?.documentId == doc.document.id
                 // Pausing is free; starting asks first when some chunks would be generated.
-                FilledTonalButton(onClick = { onPlayAll(!docPlaying && doc.consentForPlayAll() != null) }) {
+                FilledTonalButton(onClick = { onPlayAll(!docPlaying && doc.consentForPlayAll(localChunks) != null) }) {
                     // Audio still loading: a spinner in the icon slot (the chunk rows may be hidden), still Pause.
                     if (docPlaying && loading) {
                         CircularProgressIndicator(

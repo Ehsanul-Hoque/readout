@@ -28,6 +28,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -304,6 +305,58 @@ class ChunkSourceTest {
     }
 
     @Test
+    fun aChunkThatLeftThePhoneAfterTheConsentSkippedItIsRefusedWithoutARequest() {
+        // After a re-post the chunk is marked not fetched; Play all didn't count it because it was local.
+        library("aaaa")
+        chunks.expectOnPhone(mapOf("aaaa" to 237))
+
+        try {
+            read(chunkUrl("aaaa"))
+            fail("expected the chunk to be refused")
+        } catch (_: ChunkSource.NotOnPhone) {
+        }
+
+        assertEquals(0, server.requestCount)
+        assertEquals("No longer on this phone. Play again to generate it (~237 credits).", chunks.error.value)
+
+        // A play that doesn't skip it (a single chunk's tap is its own consent) loads it as usual.
+        chunks.expectOnPhone(emptyMap())
+        answerFresh(credits = 253)
+        assertEquals(AUDIO.toList(), read(chunkUrl("aaaa")).toList())
+    }
+
+    @Test
+    fun aChunkExpectedOnThePhoneAndStillThereReadsFromIt() {
+        library("aaaa")
+        answerFresh(credits = 253)
+        read(chunkUrl("aaaa"))
+        chunks.expectOnPhone(mapOf("aaaa" to 237))
+
+        assertEquals(AUDIO.toList(), read(chunkUrl("aaaa")).toList())
+        assertEquals(1, server.requestCount)
+    }
+
+    @Test
+    fun aChunkWhoseFilesWereClearedIsRefusedEvenBeforeTheLibraryNotices() {
+        // Android's Clear cache while the app runs: the local set still lists it until the next sweep.
+        library("aaaa")
+        answerFresh(credits = 253)
+        read(chunkUrl("aaaa"))
+        folder.root
+            .walkBottomUp()
+            .filter { it.isFile && !it.name.endsWith(".uid") }
+            .forEach { it.delete() }
+        chunks.expectOnPhone(mapOf("aaaa" to 237))
+
+        try {
+            read(chunkUrl("aaaa"))
+            fail("expected the chunk to be refused")
+        } catch (_: ChunkSource.NotOnPhone) {
+        }
+        assertEquals(1, server.requestCount)
+    }
+
+    @Test
     fun aVoiceSampleIsNotKeptOnThePhone() {
         answer(200)
         answer(200)
@@ -501,6 +554,8 @@ class ChunkSourceTest {
         // A retried 502 would ask ElevenLabs to generate (and charge for) the chunk again.
         assertEquals(C.TIME_UNSET, retryDelay(badGateway))
         assertNotEquals(C.TIME_UNSET, retryDelay(IOException("connection reset")))
+        // Retrying a refused chunk can only be refused again: stop at once.
+        assertEquals(C.TIME_UNSET, retryDelay(ChunkSource.NotOnPhone()))
     }
 
     private companion object {

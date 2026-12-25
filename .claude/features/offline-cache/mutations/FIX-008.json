@@ -1,0 +1,79 @@
+{
+  "tests": [
+    "*CreditsTest",
+    "*ChunkSourceTest",
+    "*LocalAudioTest"
+  ],
+  "mutations": [
+    {
+      "name": "on-phone list ignores the phone",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Credits.kt",
+      "line": 18,
+      "old": "it.status == ChunkStatus.NOT_FETCHED && it.hash in local",
+      "new": "it.status == ChunkStatus.NOT_FETCHED"
+    },
+    {
+      "name": "consent counts chunks on the phone",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Credits.kt",
+      "line": 21,
+      "old": "it.status == ChunkStatus.NOT_FETCHED && it.hash !in local",
+      "new": "it.status == ChunkStatus.NOT_FETCHED"
+    },
+    {
+      "name": "one-chunk repost cost ignores the phone",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Credits.kt",
+      "line": 52,
+      "old": "toGenerate(local).find { it.index == onlyChunk }",
+      "new": "chunks.filter { it.status == ChunkStatus.NOT_FETCHED }.find { it.index == onlyChunk }"
+    },
+    {
+      "name": "expectation never kept",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
+      "line": 61,
+      "old": "expected = chunks",
+      "new": "Unit"
+    },
+    {
+      "name": "every chunk expected",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
+      "line": 68,
+      "old": "val credits = expected[hash] ?: return false",
+      "new": "val credits = expected[hash] ?: 0"
+    },
+    {
+      "name": "local copy ignored",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
+      "line": 69,
+      "old": "if (local.holds(hash)) return false",
+      "new": "if (false) return false"
+    },
+    {
+      "name": "stale set trusted",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
+      "line": 69,
+      "old": "if (local.holds(hash)) return false",
+      "new": "if (hash in local.complete.value) return false"
+    },
+    {
+      "name": "refusal never thrown",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
+      "line": 183,
+      "old": "if (hash?.let(refuse) == true) throw ChunkSource.NotOnPhone()",
+      "new": "Unit"
+    },
+    {
+      "name": "refusal retried",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
+      "line": 148,
+      "old": "if (info.exception is NotOnPhone) return C.TIME_UNSET",
+      "new": "Unit"
+    },
+    {
+      "name": "holds ignores missing files",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/LocalAudio.kt",
+      "line": 64,
+      "old": "&& cache.getCachedSpans(hash).all { it.file?.exists() != false }",
+      "new": ""
+    }
+  ]
+}

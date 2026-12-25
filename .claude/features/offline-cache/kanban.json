@@ -480,14 +480,15 @@
             "Commit the change with its own scoped fix(...) message"
         ],
         "actual_steps": [
-            "prd.md: the Credits decision's 'a played chunk never is again [NOT_FETCHED]' corrected with a dated note; user stories 38-40; a 'Consent guard' implementation decision (consent skips local chunks and records the hashes it covered; the download step refuses, with no request, an uncovered NOT_FETCHED chunk that is no longer local, stopping with the existing cost message); a Testing Decisions bullet; an Update Log entry (2026-12-25) with the why and the maintainer's choice. No superseded items."
+            "prd.md: the Credits decision's 'a played chunk never is again [NOT_FETCHED]' corrected with a dated note; user stories 38-40; a 'Consent guard' implementation decision (consent skips local chunks and records the hashes it covered; the download step refuses, with no request, an uncovered NOT_FETCHED chunk that is no longer local, stopping with the existing cost message); a Testing Decisions bullet; an Update Log entry (2026-12-25) with the why and the maintainer's choice. No superseded items.",
+            "Committed docs(offline-cache): record the consent guard decision (5e79b47)."
         ],
-        "commit": null,
+        "commit": "5e79b47",
         "verify": [
             "docs-only"
         ],
         "found_in": "REVIEW-001",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-25"
     },
     {
@@ -505,7 +506,14 @@
             "Device check: a re-posted document whose local chunk is removed stops at it, before any request",
             "Commit the change with its own scoped fix(...) message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Credits: notFetchedOnPhone(local) lists NOT_FETCHED chunks the phone holds (hash to estimate); uncachedCredits, consentForPlayAll and costAfterRepost take the local set and skip them (uncachedCredits became a function). Callers: the Library card and consent sheet (localChunks), PlaybackService's re-post path.",
+            "ChunkSource.expectOnPhone(map) holds the chunks a consent skipped; ChunkOrSample refuses one at open, with no request, when LocalAudio.holds(hash) is false (holds checks completeness and that the span files exist, so a stale local set is not trusted), reports 'No longer on this phone. Play again to generate it (~N credits).' and throws ChunkSource.NotOnPhone, which NoHttpRetry never retries.",
+            "Wiring: ReadoutViewModel.playAll(doc, local) sets the expectation from the same local set the Library used for the consent sheet (amended: first version re-read the set at accept time, which left a gap if a chunk left the phone between the sheet and the tap); playChunk clears it (the tap is its own consent); the re-post path sets it for Play all when it plays on for free.",
+            "Tests: CreditsTest 2 cases (on-phone chunks skipped by the estimate, consent and repost cost; none to confirm when all are local); ChunkSourceTest 3 cases (refused with no request and the message, then loaded after a single-chunk tap clears it; still-local chunk reads from the phone; files cleared behind the set's back still refused) plus no retry. RED, then GREEN; 84 tests. Mutation spec mutations/FIX-008.json 10 of 10 killed; all earlier specs re-anchored and every anchor checked (TASK-003's factory and reset anchors fixed by hand).",
+            "Emulator, fake backend: three chunks played; the server's store deleted and chunk 1 removed from the phone; Play all hit a 404, re-posted and stopped with 'Expired ... (~286 credits)' (only chunk 1 counted; before, all three); then through a 3 s delay proxy, Play all's sheet asked for 1 chunk (~286), and while chunk 1 loaded the phone's audio files were deleted: chunk 1 played, chunk 2 was refused with 'No longer on this phone ... (~264 credits)' and the proxy saw no request for chunks 2 or 3; after a resume they read Not fetched and the next sheet asked for 2 chunks (~536). Whether Media3 surfaces the refusal at prefetch or on reaching the chunk wasn't distinguishable with 1 s clips.",
+            "Device proof for FIX-003 (labels filled in after launch on the emulator) recorded here."
+        ],
         "commit": null,
         "verify": [
             "host-test",
@@ -513,7 +521,7 @@
             "device"
         ],
         "found_in": "REVIEW-001",
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-25"
     },
     {

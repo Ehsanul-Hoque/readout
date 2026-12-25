@@ -13,35 +13,35 @@
     {
       "name": "unknown length counts as complete",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/LocalAudio.kt",
-      "line": 59,
+      "line": 60,
       "old": "length != C.LENGTH_UNSET.toLong() && ",
       "new": ""
     },
     {
       "name": "partial counts as complete",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/LocalAudio.kt",
-      "line": 59,
+      "line": 60,
       "old": "cache.isCached(key, 0, length)",
       "new": "true"
     },
     {
       "name": "every key counts as complete",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/LocalAudio.kt",
-      "line": 59,
+      "line": 60,
       "old": "length != C.LENGTH_UNSET.toLong() && cache.isCached(key, 0, length)",
       "new": "true"
     },
     {
       "name": "removal keeps the audio",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/LocalAudio.kt",
-      "line": 66,
+      "line": 70,
       "old": "hashes.forEach(cache::removeResource)",
       "new": "hashes.size"
     },
     {
       "name": "removal not reflected in the set",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/LocalAudio.kt",
-      "line": 67,
+      "line": 71,
       "old": "refresh()",
       "new": "Unit"
     }

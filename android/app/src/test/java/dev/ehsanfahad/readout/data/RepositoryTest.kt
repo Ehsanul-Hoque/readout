@@ -255,7 +255,11 @@ class RepositoryTest {
                 action()
                 val doc = db.library().document(id)!!
                 val chunk = doc.chunks.single()
-                assertEquals(step, expected, Shown(chunk.status, chunk.credits, doc.spentCredits, doc.uncachedCredits))
+                assertEquals(
+                    step,
+                    expected,
+                    Shown(chunk.status, chunk.credits, doc.spentCredits, doc.uncachedCredits(emptySet())),
+                )
             }
         }
 

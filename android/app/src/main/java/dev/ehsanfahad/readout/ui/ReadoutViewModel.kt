@@ -9,6 +9,7 @@ import dev.ehsanfahad.readout.data.DocumentWithChunks
 import dev.ehsanfahad.readout.data.FirstAudioTimes
 import dev.ehsanfahad.readout.data.SampleDocuments
 import dev.ehsanfahad.readout.data.VoiceDto
+import dev.ehsanfahad.readout.data.notFetchedOnPhone
 import dev.ehsanfahad.readout.data.toApiError
 import dev.ehsanfahad.readout.playback.NowPlaying
 import dev.ehsanfahad.readout.playback.PlayerConnection
@@ -198,14 +199,26 @@ class ReadoutViewModel(
     /** Why the last chunk failed to load (no key, out of credits, ...), or null. */
     val playbackError: StateFlow<String?> = container.chunks.error
 
-    /** Plays the whole document from where it was left, or pauses/resumes it. */
-    fun playAll(doc: DocumentWithChunks) = play(Queue.all(doc, BuildConfig.BASE_URL))
+    /**
+     * Plays the whole document from where it was left. [local] is the set the consent was decided with: chunks
+     * it skipped as on the phone must not be generated if they leave it before their turn.
+     */
+    fun playAll(
+        doc: DocumentWithChunks,
+        local: Set<String>,
+    ) {
+        container.chunks.expectOnPhone(doc.notFetchedOnPhone(local))
+        play(Queue.all(doc, BuildConfig.BASE_URL))
+    }
 
     /** Plays one chunk (its row shows what it costs), or pauses/resumes it. */
     fun playChunk(
         doc: DocumentWithChunks,
         chunk: Chunk,
-    ) = play(Queue.one(doc, chunk, BuildConfig.BASE_URL))
+    ) {
+        container.chunks.expectOnPhone(emptyMap()) // tapping one chunk is its own consent
+        play(Queue.one(doc, chunk, BuildConfig.BASE_URL))
+    }
 
     fun togglePlayback() = player.toggle()
 

@@ -10,9 +10,18 @@ package dev.ehsanfahad.readout.data
  */
 fun estimateCredits(text: String): Int = text.trim().length
 
-/** What playing the whole document could still cost: the chunks not yet generated. */
-val DocumentWithChunks.uncachedCredits: Int
-    get() = chunks.filter { it.status == ChunkStatus.NOT_FETCHED }.sumOf { it.chars }
+/**
+ * Chunks marked not fetched whose audio is on the phone anyway ([local]): after a re-post the server's status
+ * comes back for every chunk, but these play from the phone without a request. Hash to its estimate.
+ */
+fun DocumentWithChunks.notFetchedOnPhone(local: Set<String>): Map<String, Int> =
+    chunks.filter { it.status == ChunkStatus.NOT_FETCHED && it.hash in local }.associate { it.hash to it.chars }
+
+private fun DocumentWithChunks.toGenerate(local: Set<String>) =
+    chunks.filter { it.status == ChunkStatus.NOT_FETCHED && it.hash !in local }
+
+/** What playing the whole document could still cost: the chunks not yet generated and not on the phone. */
+fun DocumentWithChunks.uncachedCredits(local: Set<String>): Int = toGenerate(local).sumOf { it.chars }
 
 /** What ElevenLabs actually charged for this document's chunks, including ones the server has since forgotten. */
 val DocumentWithChunks.spentCredits: Int
@@ -25,9 +34,9 @@ data class Consent(
 )
 
 /** The confirmation Play all needs first, or null when every chunk is already free to play. */
-fun DocumentWithChunks.consentForPlayAll(): Consent? {
-    val unpaid = chunks.count { it.status == ChunkStatus.NOT_FETCHED }
-    return if (unpaid == 0) null else Consent(unpaid, uncachedCredits)
+fun DocumentWithChunks.consentForPlayAll(local: Set<String>): Consent? {
+    val unpaid = toGenerate(local)
+    return if (unpaid.isEmpty()) null else Consent(unpaid.size, unpaid.sumOf { it.chars })
 }
 
 /**
@@ -35,9 +44,12 @@ fun DocumentWithChunks.consentForPlayAll(): Consent? {
  * again, which the listener hasn't agreed to. For one chunk ([onlyChunk]), its estimate if it needs generating;
  * for Play all, the same confirmation Play all asks. Null when playback can go on for free.
  */
-fun DocumentWithChunks.costAfterRepost(onlyChunk: Int?): Consent? {
-    if (onlyChunk == null) return consentForPlayAll()
-    val chunk = chunks.find { it.index == onlyChunk }?.takeIf { it.status == ChunkStatus.NOT_FETCHED } ?: return null
+fun DocumentWithChunks.costAfterRepost(
+    onlyChunk: Int?,
+    local: Set<String>,
+): Consent? {
+    if (onlyChunk == null) return consentForPlayAll(local)
+    val chunk = toGenerate(local).find { it.index == onlyChunk } ?: return null
     return Consent(chunks = 1, credits = chunk.chars)
 }
 

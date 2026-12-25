@@ -53,11 +53,15 @@ class LocalAudio(
     }
 
     // Complete: the length is known (the download reached its end, or the server sent it) and every byte is here.
-    private fun completeHashes(): Set<String> =
-        cache.keys.filterTo(mutableSetOf()) { key ->
-            val length = ContentMetadata.getContentLength(cache.getContentMetadata(key))
-            length != C.LENGTH_UNSET.toLong() && cache.isCached(key, 0, length)
-        }
+    private fun completeHashes(): Set<String> = cache.keys.filterTo(mutableSetOf(), ::isComplete)
+
+    private fun isComplete(key: String): Boolean {
+        val length = ContentMetadata.getContentLength(cache.getContentMetadata(key))
+        return length != C.LENGTH_UNSET.toLong() && cache.isCached(key, 0, length)
+    }
+
+    /** Whether the phone holds [hash]'s whole audio right now, files included: for decisions about spending. */
+    fun holds(hash: String): Boolean = isComplete(hash) && cache.getCachedSpans(hash).all { it.file?.exists() != false }
 
     fun remove(hash: String) = remove(listOf(hash))
 

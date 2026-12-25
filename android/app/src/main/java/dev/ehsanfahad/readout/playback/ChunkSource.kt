@@ -28,6 +28,7 @@ import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Response
 import java.io.IOException
+import java.text.NumberFormat
 
 /**
  * How the player downloads audio, chunks and voice samples alike: Media3's OkHttp data source over a client
@@ -51,6 +52,26 @@ class ChunkSource(
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error.asStateFlow()
 
+    /**
+     * Chunks Play all didn't count in its consent because their audio was on the phone (hash to estimate). If one
+     * has left the phone by the time it loads, it is refused without a request, so nothing is generated that the
+     * listener didn't agree to. Set for each play; empty for a single chunk, whose tap is its own consent.
+     */
+    fun expectOnPhone(chunks: Map<String, Int>) {
+        expected = chunks
+    }
+
+    @Volatile private var expected: Map<String, Int> = emptyMap()
+
+    /** Whether to refuse [hash]: skipped by the consent and no longer on the phone. Reports why if so. */
+    private fun refuse(hash: String): Boolean {
+        val credits = expected[hash] ?: return false
+        if (local.holds(hash)) return false
+        val estimate = NumberFormat.getIntegerInstance().format(credits)
+        _error.value = "No longer on this phone. Play again to generate it (~$estimate credits)."
+        return true
+    }
+
     /** Shows [message] as the playback error, or clears it with null (when the user tries again). */
     fun report(message: String?) {
         _error.value = message
@@ -73,7 +94,9 @@ class ChunkSource(
                 .setCache(local.cache)
                 .setCacheKeyFactory(LocalAudio.keyFactory)
                 .setUpstreamDataSourceFactory(server)
-        return DataSource.Factory { ChunkOrSample(cached.createDataSource(), server.createDataSource(), local) }
+        return DataSource.Factory {
+            ChunkOrSample(cached.createDataSource(), server.createDataSource(), local, ::refuse)
+        }
     }
 
     fun mediaSourceFactory(): MediaSource.Factory =
@@ -111,13 +134,18 @@ class ChunkSource(
         return response
     }
 
+    /** A chunk refused because it left the phone after Play all's consent skipped it. */
+    class NotOnPhone : IOException("Chunk no longer on the phone; generating it needs consent")
+
     /**
      * An HTTP error status is final: retrying a 402 or 429 can't help, and retrying a 502 would ask
-     * ElevenLabs to generate again. Network errors keep Media3's default retries.
+     * ElevenLabs to generate again. A refused chunk would only be refused again. Network errors keep
+     * Media3's default retries.
      */
     internal object NoHttpRetry : DefaultLoadErrorHandlingPolicy() {
         override fun getRetryDelayMsFor(info: LoadErrorHandlingPolicy.LoadErrorInfo): Long {
             if (info.exception is HttpDataSource.InvalidResponseCodeException) return C.TIME_UNSET
+            if (info.exception is NotOnPhone) return C.TIME_UNSET
             return super.getRetryDelayMsFor(info)
         }
     }
@@ -133,6 +161,7 @@ private class ChunkOrSample(
     private val chunk: DataSource,
     private val sample: DataSource,
     private val local: LocalAudio,
+    private val refuse: (hash: String) -> Boolean,
 ) : DataSource {
     private var current: DataSource? = null
     private var hash: String? = null
@@ -151,6 +180,7 @@ private class ChunkOrSample(
         val isChunk = hash != null
         failed = false
         wasComplete = hash in local.complete.value
+        if (hash?.let(refuse) == true) throw ChunkSource.NotOnPhone()
         current = if (isChunk) chunk else sample
         // The player asks the cache to skip audio of unknown length (a live stream could be endless). A fresh
         // chunk streams without a length while it is generated, yet always ends: keep it.
