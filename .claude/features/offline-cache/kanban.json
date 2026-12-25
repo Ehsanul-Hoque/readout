@@ -512,15 +512,39 @@
             "Wiring: ReadoutViewModel.playAll(doc, local) sets the expectation from the same local set the Library used for the consent sheet (amended: first version re-read the set at accept time, which left a gap if a chunk left the phone between the sheet and the tap); playChunk clears it (the tap is its own consent); the re-post path sets it for Play all when it plays on for free.",
             "Tests: CreditsTest 2 cases (on-phone chunks skipped by the estimate, consent and repost cost; none to confirm when all are local); ChunkSourceTest 3 cases (refused with no request and the message, then loaded after a single-chunk tap clears it; still-local chunk reads from the phone; files cleared behind the set's back still refused) plus no retry. RED, then GREEN; 84 tests. Mutation spec mutations/FIX-008.json 10 of 10 killed; all earlier specs re-anchored and every anchor checked (TASK-003's factory and reset anchors fixed by hand).",
             "Emulator, fake backend: three chunks played; the server's store deleted and chunk 1 removed from the phone; Play all hit a 404, re-posted and stopped with 'Expired ... (~286 credits)' (only chunk 1 counted; before, all three); then through a 3 s delay proxy, Play all's sheet asked for 1 chunk (~286), and while chunk 1 loaded the phone's audio files were deleted: chunk 1 played, chunk 2 was refused with 'No longer on this phone ... (~264 credits)' and the proxy saw no request for chunks 2 or 3; after a resume they read Not fetched and the next sheet asked for 2 chunks (~536). Whether Media3 surfaces the refusal at prefetch or on reaching the chunk wasn't distinguishable with 1 s clips.",
-            "Device proof for FIX-003 (labels filled in after launch on the emulator) recorded here."
+            "Device proof for FIX-003 (labels filled in after launch on the emulator) recorded here.",
+            "Committed fix(android): don't ask to pay for chunks on the phone (009a3df)."
         ],
-        "commit": null,
+        "commit": "009a3df",
         "verify": [
             "host-test",
             "mutation-checked",
             "device"
         ],
         "found_in": "REVIEW-001",
+        "status": "done",
+        "created": "2026-12-25"
+    },
+    {
+        "id": "FIX-009",
+        "category": "fix",
+        "priority": 10,
+        "cycle": "cache",
+        "depends_on": "FIX-008",
+        "description": "Make the eviction test deterministic: the LRU evictor orders by last-touch time in milliseconds, so reads in the same millisecond tie and the wrong chunk can be evicted (failed 1 in 3 runs alongside other test classes).",
+        "steps": [
+            "Pause a few milliseconds between the test's reads",
+            "Run the three test classes together several times",
+            "Commit the change with a scoped test(android): ... message"
+        ],
+        "actual_steps": [
+            "LocalAudioTest's eviction test spaces its four reads 5 ms apart (the LRU evictor orders by last touch in milliseconds, and same-millisecond reads tied: it failed once in three runs alongside CreditsTest and ChunkSourceTest). Five runs of the three classes together pass; TASK-007's 'no size limit' mutant still killed; spotlessCheck passes."
+        ],
+        "commit": null,
+        "verify": [
+            "host-test"
+        ],
+        "found_in": "FIX-008",
         "status": "to-be-tested",
         "created": "2026-12-25"
     },
@@ -532,7 +556,8 @@
         "depends_on": [
             "TASK-010",
             "FIX-001",
-            "FIX-008"
+            "FIX-008",
+            "FIX-009"
         ],
         "description": "Review cycle cache with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
         "steps": [

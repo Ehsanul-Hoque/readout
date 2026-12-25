@@ -125,10 +125,12 @@ class LocalAudioTest {
     fun audioPlayedLongestAgoLeavesFirstWhenTheCacheIsFull() {
         local.release()
         local = LocalAudio(folder.newFolder(), maxBytes = AUDIO.size * 2L + 100, database)
-        read("aaa")
-        read("bbb")
-        read("aaa") // played again: now bbb is the oldest
-        read("ccc")
+        // aaa is played again, so bbb is the oldest when ccc arrives. The evictor orders by last use in
+        // milliseconds: space the reads so they never tie.
+        listOf("aaa", "bbb", "aaa", "ccc").forEach { hash ->
+            read(hash)
+            Thread.sleep(5)
+        }
         local.refresh()
         assertEquals(setOf("aaa", "ccc"), local.complete.value)
     }
