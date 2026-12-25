@@ -4,58 +4,51 @@
   ],
   "mutations": [
     {
-      "name": "set empty at start",
-      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/LocalAudio.kt",
-      "line": 29,
-      "old": "MutableStateFlow(completeHashes())",
-      "new": "MutableStateFlow(emptySet<String>())"
-    },
-    {
       "name": "refresh does nothing",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/LocalAudio.kt",
-      "line": 40,
+      "line": 44,
       "old": "_complete.value = completeHashes()",
       "new": "Unit"
     },
     {
       "name": "unknown length counts as complete",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/LocalAudio.kt",
-      "line": 47,
+      "line": 51,
       "old": "length != C.LENGTH_UNSET.toLong() && ",
       "new": ""
     },
     {
       "name": "partial counts as complete",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/LocalAudio.kt",
-      "line": 47,
+      "line": 51,
       "old": "cache.isCached(key, 0, length)",
       "new": "true"
     },
     {
       "name": "every key counts as complete",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/LocalAudio.kt",
-      "line": 47,
+      "line": 51,
       "old": "length != C.LENGTH_UNSET.toLong() && cache.isCached(key, 0, length)",
       "new": "true"
     },
     {
       "name": "removal keeps the audio",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/LocalAudio.kt",
-      "line": 53,
+      "line": 58,
       "old": "hashes.forEach(cache::removeResource)",
       "new": "hashes.size"
     },
     {
       "name": "removal not reflected in the set",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/LocalAudio.kt",
-      "line": 54,
+      "line": 59,
       "old": "refresh()",
       "new": "Unit"
     },
     {
       "name": "key keeps the extension",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/LocalAudio.kt",
-      "line": 65,
+      "line": 70,
       "old": ".removeSuffix(\".mp3\")",
       "new": ""
     }

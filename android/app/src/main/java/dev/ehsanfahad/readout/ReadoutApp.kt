@@ -15,6 +15,7 @@ import dev.ehsanfahad.readout.playback.LocalAudio
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import java.io.File
 
 class ReadoutApp : Application() {
@@ -39,7 +40,10 @@ class AppContainer(
      * Chunk audio kept on the phone. In the cache folder, so Android's "Clear cache" empties it; the
      * cache's index lives in its own database, which `SimpleCache` reconciles with the files at start.
      */
-    val localAudio = LocalAudio(File(context.cacheDir, "audio"), LOCAL_AUDIO_BYTES, StandaloneDatabaseProvider(context))
+    val localAudio =
+        LocalAudio(File(context.cacheDir, "audio"), LOCAL_AUDIO_BYTES, StandaloneDatabaseProvider(context)).also {
+            scope.launch(Dispatchers.IO) { it.refresh() }
+        }
 
     /** Chunk downloads for the player; shared so the screens can show its errors. */
     val chunks =

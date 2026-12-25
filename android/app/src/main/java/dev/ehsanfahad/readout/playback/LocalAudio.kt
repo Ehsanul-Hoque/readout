@@ -26,7 +26,9 @@ class LocalAudio(
 ) {
     val cache = SimpleCache(folder, LeastRecentlyUsedCacheEvictor(maxBytes), database)
 
-    private val _complete = MutableStateFlow(completeHashes())
+    // Empty until the first refresh: reading the cache waits for its index and folder scan, which the app
+    // does off the main thread.
+    private val _complete = MutableStateFlow<Set<String>>(emptySet())
     val complete: StateFlow<Set<String>> = _complete.asStateFlow()
 
     /**

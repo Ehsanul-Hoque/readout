@@ -1,0 +1,14 @@
+{
+  "tests": [
+    "*LocalAudioTest"
+  ],
+  "mutations": [
+    {
+      "name": "set read at creation",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/LocalAudio.kt",
+      "line": 31,
+      "old": "MutableStateFlow<Set<String>>(emptySet())",
+      "new": "MutableStateFlow(completeHashes())"
+    }
+  ]
+}

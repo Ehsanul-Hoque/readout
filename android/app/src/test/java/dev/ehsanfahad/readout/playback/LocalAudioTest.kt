@@ -108,11 +108,16 @@ class LocalAudioTest {
     }
 
     @Test
-    fun theCompleteSetIsReadFromDiskWhenTheAppStartsAgain() {
+    fun theCompleteSetIsReadFromDiskOnTheFirstRefreshAfterARestart() {
         read("aaa")
         read("bbb", upTo = 10)
         local.release()
         local = LocalAudio(folder.root, MAX_BYTES, database)
+        // Creating it reads nothing (it is made on the main thread); the app refreshes it in the background.
+        assertEquals(emptySet<String>(), local.complete.value)
+
+        local.refresh()
+
         assertEquals(setOf("aaa"), local.complete.value)
     }
 

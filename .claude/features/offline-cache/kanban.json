@@ -348,14 +348,15 @@
             "Commit the change with its own scoped fix(...) message"
         ],
         "actual_steps": [
-            "Reviewer's working-tree edits checked and kept: @Synchronized on LocalAudio.refresh and remove (a stale set could overwrite a newer one from another thread); ChunkSourceTest case for a chunk stopped part-way and finished while the server still generates (200 miss from byte 0, 0 credits: audio exact, credits unchanged, complete); CreditsTest assertion for a NOT_FETCHED chunk on the phone; LocalAudioTest and ChunkSourceTest close their StandaloneDatabaseProvider; KDoc parameter name fixed. testDebugUnitTest (78, 0 failures) and spotlessCheck pass."
+            "Reviewer's working-tree edits checked and kept: @Synchronized on LocalAudio.refresh and remove (a stale set could overwrite a newer one from another thread); ChunkSourceTest case for a chunk stopped part-way and finished while the server still generates (200 miss from byte 0, 0 credits: audio exact, credits unchanged, complete); CreditsTest assertion for a NOT_FETCHED chunk on the phone; LocalAudioTest and ChunkSourceTest close their StandaloneDatabaseProvider; KDoc parameter name fixed. testDebugUnitTest (78, 0 failures) and spotlessCheck pass.",
+            "Committed fix(android): serialize local cache refreshes (2ad701b)."
         ],
-        "commit": null,
+        "commit": "2ad701b",
         "verify": [
             "host-test"
         ],
         "found_in": "REVIEW-001",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-25"
     },
     {
@@ -371,14 +372,19 @@
             "Mutation check where it applies",
             "Commit the change with its own scoped fix(...) message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "LocalAudio's set starts empty instead of being read in the constructor (that read waits for SimpleCache's index and folder scan, and the container is built on the main thread); AppContainer launches the first refresh on Dispatchers.IO.",
+            "LocalAudioTest's restart test now asserts the set is empty at creation and holds the complete hash after a refresh (RED against the old constructor read, then GREEN).",
+            "Mutation spec mutations/FIX-003.json 1 of 1 killed; TASK-002's 'set empty at start' mutant removed (that line is gone), TASK-002 and TASK-007 re-anchored and read: 7 and 4 killed. spotlessCheck, testDebugUnitTest, lintDebug, assembleDebug pass.",
+            "Device check (labels fill in just after launch) deferred to FIX-008's device run, which installs a new build."
+        ],
         "commit": null,
         "verify": [
             "host-test",
             "device"
         ],
         "found_in": "REVIEW-001",
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-25"
     },
     {
