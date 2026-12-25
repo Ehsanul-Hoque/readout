@@ -1,0 +1,63 @@
+{
+  "tests": [
+    "*ChunkSourceTest"
+  ],
+  "mutations": [
+    {
+      "name": "chunks skip the cache",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
+      "line": 98,
+      "old": "ChunkOrSample(cached.createDataSource(), server.createDataSource(), local, ::refuse)",
+      "new": "ChunkOrSample(server.createDataSource(), server.createDataSource(), local, ::refuse)"
+    },
+    {
+      "name": "samples cached too",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
+      "line": 98,
+      "old": "ChunkOrSample(cached.createDataSource(), server.createDataSource(), local, ::refuse)",
+      "new": "ChunkOrSample(cached.createDataSource(), cached.createDataSource(), local, ::refuse)"
+    },
+    {
+      "name": "cache keyed by full URL",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
+      "line": 95,
+      "old": ".setCacheKeyFactory(LocalAudio.keyFactory)",
+      "new": ""
+    },
+    {
+      "name": "every URL treated as a chunk",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
+      "line": 184,
+      "old": "if (isChunk) chunk else sample",
+      "new": "chunk"
+    },
+    {
+      "name": "failed bytes kept",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
+      "line": 206,
+      "old": "if (failed && !wasComplete) local.remove(it) else local.refresh()",
+      "new": "local.refresh()"
+    },
+    {
+      "name": "set not refreshed after a read",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
+      "line": 206,
+      "old": "else local.refresh()",
+      "new": "else Unit"
+    },
+    {
+      "name": "failure never noted",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
+      "line": 217,
+      "old": "failed = true",
+      "new": "failed = false"
+    },
+    {
+      "name": "failure carried to the next open",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
+      "line": 181,
+      "old": "failed = false",
+      "new": "Unit"
+    }
+  ]
+}

@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import dev.ehsanfahad.readout.playback.FirstChunk
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -20,10 +21,14 @@ import java.util.UUID
 
 private val Context.store by preferencesDataStore("settings")
 
-/** The last time-to-first-audio for a freshly generated and a cached first chunk, and the variant they played under. */
+/**
+ * The last time-to-first-audio for a first chunk generated fresh, served from the server's cache and read
+ * from the phone, and the variant they played under.
+ */
 data class FirstAudioTimes(
     val freshMs: Long?,
-    val cachedMs: Long?,
+    val serverMs: Long?,
+    val phoneMs: Long?,
     val variant: String?,
 )
 
@@ -71,15 +76,28 @@ class Settings(
 
     /** The last time-to-first-audio readings, shown on Home. */
     val firstAudioTimes: Flow<FirstAudioTimes> =
-        store.data.map { FirstAudioTimes(it[FIRST_AUDIO_FRESH_MS], it[FIRST_AUDIO_CACHED_MS], it[FIRST_AUDIO_VARIANT]) }
+        store.data.map {
+            FirstAudioTimes(
+                it[FIRST_AUDIO_FRESH_MS],
+                it[FIRST_AUDIO_SERVER_MS],
+                it[FIRST_AUDIO_PHONE_MS],
+                it[FIRST_AUDIO_VARIANT],
+            )
+        }
 
     suspend fun saveFirstAudio(
         ms: Long,
-        hit: Boolean,
+        from: FirstChunk,
         variant: String?,
     ) {
         store.edit {
-            it[if (hit) FIRST_AUDIO_CACHED_MS else FIRST_AUDIO_FRESH_MS] = ms
+            val key =
+                when (from) {
+                    FirstChunk.FRESH -> FIRST_AUDIO_FRESH_MS
+                    FirstChunk.SERVER -> FIRST_AUDIO_SERVER_MS
+                    FirstChunk.PHONE -> FIRST_AUDIO_PHONE_MS
+                }
+            it[key] = ms
             if (variant != null) it[FIRST_AUDIO_VARIANT] = variant
         }
     }
@@ -95,7 +113,10 @@ class Settings(
         val NEXT_SAMPLE = intPreferencesKey("next_sample")
         val INSTALL_ID = stringPreferencesKey("install_id")
         val FIRST_AUDIO_FRESH_MS = longPreferencesKey("first_audio_fresh_ms")
-        val FIRST_AUDIO_CACHED_MS = longPreferencesKey("first_audio_cached_ms")
+
+        // Stored under its old name, from before the phone cache, so an updated app keeps the last reading.
+        val FIRST_AUDIO_SERVER_MS = longPreferencesKey("first_audio_cached_ms")
+        val FIRST_AUDIO_PHONE_MS = longPreferencesKey("first_audio_phone_ms")
         val FIRST_AUDIO_VARIANT = stringPreferencesKey("first_audio_variant")
     }
 }

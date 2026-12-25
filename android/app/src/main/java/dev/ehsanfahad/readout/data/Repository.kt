@@ -61,7 +61,11 @@ class Repository(
         positionMs: Long,
     ) = dao.saveResume(documentId, index, positionMs)
 
-    suspend fun delete(documentId: Long) = dao.delete(documentId)
+    /**
+     * Deletes a document and its chunks. Returns the hashes no other document uses, whose audio can leave the
+     * phone; the samples share paragraphs, so a hash can belong to several documents.
+     */
+    suspend fun delete(documentId: Long): List<String> = dao.deleteFreeing(documentId)
 
     /**
      * Posts a document again after the server forgot its chunks (a 404), and replaces its chunk list

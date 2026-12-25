@@ -3,7 +3,7 @@ package dev.ehsanfahad.readout.ui
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -55,10 +55,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.ehsanfahad.readout.R
 import dev.ehsanfahad.readout.data.Chunk
-import dev.ehsanfahad.readout.data.ChunkStatus
 import dev.ehsanfahad.readout.data.Consent
 import dev.ehsanfahad.readout.data.DocumentWithChunks
 import dev.ehsanfahad.readout.data.consentForPlayAll
@@ -84,6 +84,12 @@ fun LibraryScreen(
     val loading by model.loading.collectAsStateWithLifecycle()
     val playbackError by model.playbackError.collectAsStateWithLifecycle()
     val speed by model.speed.collectAsStateWithLifecycle()
+    val localChunks by model.localChunks.collectAsStateWithLifecycle()
+    // Each time the Library shows: the cache may have been cleared from Android's settings meanwhile.
+    LifecycleResumeEffect(Unit) {
+        model.checkLocalAudio()
+        onPauseOrDispose {}
+    }
     var deleting by rememberSaveable { mutableStateOf<Long?>(null) }
 
     // The document whose Play all is waiting for the user to accept its cost.
@@ -132,10 +138,12 @@ fun LibraryScreen(
                             current = nowPlaying?.chunk,
                             playing = playing,
                             loading = loading,
+                            localChunks = localChunks,
                             onPlayAll = { needsConsent ->
-                                if (needsConsent) confirming = id else model.playAll(doc)
+                                if (needsConsent) confirming = id else model.playAll(doc, localChunks)
                             },
                             onPlayChunk = { chunk -> model.playChunk(doc, chunk) },
+                            onRemoveFromPhone = { chunk -> model.removeFromPhone(chunk.hash) },
                             onDelete = { deleting = id },
                         )
                     }
@@ -146,12 +154,12 @@ fun LibraryScreen(
 
     // Looked up by id, so the sheet shows the document's current cost (and none once all of it is free).
     val toConfirm = confirming?.let { id -> documents.find { it.document.id == id } }
-    toConfirm?.consentForPlayAll()?.let { consent ->
+    toConfirm?.consentForPlayAll(localChunks)?.let { consent ->
         ConsentSheet(
             consent,
             onPlay = {
                 confirming = null
-                model.playAll(toConfirm)
+                model.playAll(toConfirm, localChunks)
             },
             onDismiss = { confirming = null },
         )
@@ -180,8 +188,10 @@ private fun DocumentCard(
     current: ChunkRef?,
     playing: Boolean,
     loading: Boolean,
+    localChunks: Set<String>,
     onPlayAll: (needsConsent: Boolean) -> Unit,
     onPlayChunk: (Chunk) -> Unit,
+    onRemoveFromPhone: (Chunk) -> Unit,
     onDelete: () -> Unit,
 ) {
     var expanded by rememberSaveable(doc.document.id) { mutableStateOf(startExpanded) }
@@ -201,7 +211,7 @@ private fun DocumentCard(
                 }
             }
             val chunks = if (doc.chunks.size == 1) "1 chunk" else "${doc.chunks.size} chunks"
-            val toPlay = format.format(doc.uncachedCredits)
+            val toPlay = format.format(doc.uncachedCredits(localChunks))
             val spent = format.format(doc.spentCredits)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
@@ -220,7 +230,7 @@ private fun DocumentCard(
             ) {
                 val docPlaying = playing && current?.documentId == doc.document.id
                 // Pausing is free; starting asks first when some chunks would be generated.
-                FilledTonalButton(onClick = { onPlayAll(!docPlaying && doc.consentForPlayAll() != null) }) {
+                FilledTonalButton(onClick = { onPlayAll(!docPlaying && doc.consentForPlayAll(localChunks) != null) }) {
                     // Audio still loading: a spinner in the icon slot (the chunk rows may be hidden), still Pause.
                     if (docPlaying && loading) {
                         CircularProgressIndicator(
@@ -250,12 +260,16 @@ private fun DocumentCard(
                     doc.sortedChunks.forEach { chunk ->
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         val isCurrent = current == ChunkRef(chunk.documentId, chunk.index)
+                        val local = chunk.hash in localChunks
                         ChunkRow(
                             chunk,
                             isCurrent,
                             playing = isCurrent && playing,
                             loading = isCurrent && loading,
+                            local = local,
                             onToggle = { onPlayChunk(chunk) },
+                            // Not for the chunk in the player: its audio may still be being read.
+                            onRemoveFromPhone = if (local && !isCurrent) ({ onRemoveFromPhone(chunk) }) else null,
                         )
                     }
                 }
@@ -284,15 +298,22 @@ private fun ChunkRow(
     isCurrent: Boolean,
     playing: Boolean,
     loading: Boolean,
+    local: Boolean,
     onToggle: () -> Unit,
+    /** Null when the chunk's audio isn't on the phone, or it is the one in the player: then no menu. */
+    onRemoveFromPhone: (() -> Unit)?,
 ) {
     var showSpoken by rememberSaveable(chunk.documentId, chunk.index) { mutableStateOf(false) }
+    var menuOpen by remember { mutableStateOf(false) }
     Column(
         Modifier
             .fillMaxWidth()
-            .clickable(onClickLabel = if (showSpoken) "Hide spoken text" else "Show spoken text") {
-                showSpoken = !showSpoken
-            }.padding(vertical = 10.dp),
+            .combinedClickable(
+                onClickLabel = if (showSpoken) "Hide spoken text" else "Show spoken text",
+                onLongClickLabel = if (onRemoveFromPhone != null) "Remove from phone" else null,
+                onLongClick = onRemoveFromPhone?.let { { menuOpen = true } },
+            ) { showSpoken = !showSpoken }
+            .padding(vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -318,15 +339,31 @@ private fun ChunkRow(
             Column(Modifier.weight(1f)) {
                 Text(chunk.sourceText.lineSequence().first(), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
-                    // A chunk not yet fetched already shows its size as its estimate (one credit per character).
-                    if (chunk.status == ChunkStatus.NOT_FETCHED) {
-                        chunk.statusLine
-                    } else {
-                        "${chunk.statusLine} · ${chunk.chars} ch"
-                    },
+                    chunk.statusLine(local),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                DropdownMenu(
+                    expanded = menuOpen && onRemoveFromPhone != null,
+                    onDismissRequest = { menuOpen = false },
+                ) {
+                    DropdownMenuItem(
+                        text = {
+                            Column {
+                                Text("Remove from phone")
+                                Text(
+                                    "Playing it again downloads it again.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        },
+                        onClick = {
+                            menuOpen = false
+                            onRemoveFromPhone?.invoke()
+                        },
+                    )
+                }
             }
             IconButton(onClick = onToggle) {
                 if (loading) {

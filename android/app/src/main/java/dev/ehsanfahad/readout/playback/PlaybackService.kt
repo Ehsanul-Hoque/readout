@@ -24,6 +24,7 @@ import dev.ehsanfahad.readout.R
 import dev.ehsanfahad.readout.ReadoutApp
 import dev.ehsanfahad.readout.data.ApiError
 import dev.ehsanfahad.readout.data.costAfterRepost
+import dev.ehsanfahad.readout.data.notFetchedOnPhone
 import dev.ehsanfahad.readout.data.toApiError
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -95,11 +96,14 @@ class PlaybackService : MediaSessionService() {
                     container.chunks.report(e.toApiError().message)
                     return null
                 } ?: return null // deleted meanwhile
-            doc.costAfterRepost(onlyChunk = if (single) chunk.index else null)?.let { cost ->
+            val local = container.localAudio.complete.value
+            doc.costAfterRepost(onlyChunk = if (single) chunk.index else null, local)?.let { cost ->
                 val credits = NumberFormat.getIntegerInstance().format(cost.credits)
                 container.chunks.report("Expired on the server. Play again to generate it (~$credits credits).")
                 return null
             }
+            // Going on for free skipped the re-posted chunks that are on the phone: guard them as Play all does.
+            container.chunks.expectOnPhone(if (single) emptyMap() else doc.notFetchedOnPhone(local))
             if (!single) return Queue.all(doc, BuildConfig.BASE_URL)
             val again = doc.chunks.find { it.index == chunk.index }
             if (again == null) container.chunks.report(ApiError.NotFound.message) // the new manifest is shorter
@@ -167,7 +171,7 @@ class PlaybackService : MediaSessionService() {
             }
         }
         player.logMeasurements(container.firstAudio) { reading, variant ->
-            container.scope.launch { container.settings.saveFirstAudio(reading.ms, reading.hit, variant) }
+            container.scope.launch { container.settings.saveFirstAudio(reading.ms, reading.from, variant) }
         }
 
         // Tapping the notification opens the app.

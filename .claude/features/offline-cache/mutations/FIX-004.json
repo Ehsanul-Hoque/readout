@@ -1,0 +1,14 @@
+{
+    "tests": [
+        "*LocalAudioTest"
+    ],
+    "mutations": [
+        {
+            "name": "sweep leaves the set stale",
+            "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/LocalAudio.kt",
+            "line": 52,
+            "old": "refresh()",
+            "new": "Unit"
+        }
+    ]
+}

@@ -1,0 +1,42 @@
+{
+  "tests": [
+    "*FirstAudioTest"
+  ],
+  "mutations": [
+    {
+      "name": "responses kept across taps",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/FirstAudio.kt",
+      "line": 42,
+      "old": "served.clear()",
+      "new": "Unit"
+    },
+    {
+      "name": "tag ignores which chunk started",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/FirstAudio.kt",
+      "line": 67,
+      "old": "hash !in served",
+      "new": "served.isEmpty()"
+    },
+    {
+      "name": "never from the phone",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/FirstAudio.kt",
+      "line": 67,
+      "old": "hash !in served",
+      "new": "false"
+    },
+    {
+      "name": "server hits called fresh",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/FirstAudio.kt",
+      "line": 68,
+      "old": "served[hash] == \"hit\"",
+      "new": "false"
+    },
+    {
+      "name": "any response called a server hit",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/FirstAudio.kt",
+      "line": 68,
+      "old": "served[hash] == \"hit\"",
+      "new": "true"
+    }
+  ]
+}

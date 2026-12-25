@@ -1,0 +1,35 @@
+{
+  "tests": [
+    "*RepositoryTest"
+  ],
+  "mutations": [
+    {
+      "name": "shared hashes freed too",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Db.kt",
+      "line": 161,
+      "old": "hashes - hashesInUse(hashes).toSet()",
+      "new": "hashes"
+    },
+    {
+      "name": "nothing freed",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Db.kt",
+      "line": 161,
+      "old": "hashes - hashesInUse(hashes).toSet()",
+      "new": "emptyList()"
+    },
+    {
+      "name": "in-use ignores the list",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Db.kt",
+      "line": 153,
+      "old": "WHERE hash IN (:hashes)",
+      "new": "WHERE hash NOT IN (:hashes)"
+    },
+    {
+      "name": "document not deleted",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Db.kt",
+      "line": 160,
+      "old": "delete(id)",
+      "new": "Unit"
+    }
+  ]
+}

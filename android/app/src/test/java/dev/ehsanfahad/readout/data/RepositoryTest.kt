@@ -255,7 +255,11 @@ class RepositoryTest {
                 action()
                 val doc = db.library().document(id)!!
                 val chunk = doc.chunks.single()
-                assertEquals(step, expected, Shown(chunk.status, chunk.credits, doc.spentCredits, doc.uncachedCredits))
+                assertEquals(
+                    step,
+                    expected,
+                    Shown(chunk.status, chunk.credits, doc.spentCredits, doc.uncachedCredits(emptySet())),
+                )
             }
         }
 
@@ -285,6 +289,20 @@ class RepositoryTest {
                 stored.sortedChunks.map { Triple(it.hash, it.status, it.credits) },
             )
             assertEquals(1 to 0L, stored.document.resumeIndex to stored.document.resumePositionMs)
+        }
+
+    @Test
+    fun deletingADocumentFreesOnlyTheAudioNoOtherDocumentUses() =
+        runTest {
+            val repository = repository()
+            server.enqueue(manifest("aaaa" to false, "shared" to false, "bbbb" to false))
+            val first = repository.createDocument("First", "voice-1")
+            server.enqueue(manifest("shared" to true, "cccc" to false))
+            val second = repository.createDocument("Second", "voice-1")
+
+            assertEquals(listOf("aaaa", "bbbb"), repository.delete(first).sorted())
+            // Now the last document holding it, the shared chunk goes too.
+            assertEquals(listOf("cccc", "shared"), repository.delete(second).sorted())
         }
 
     @Test

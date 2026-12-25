@@ -27,6 +27,24 @@ class CreditsTest {
         )
 
     @Test
+    fun aChunkSaysWhereItsAudioIsWhatItCostAndItsLength() {
+        val fresh = chunk(0, 266, ChunkStatus.FRESH, credits = 102)
+        val cached = chunk(1, 465, ChunkStatus.CACHED)
+        assertEquals("Cached locally · 102 cr · 266 ch", fresh.statusLine(local = true))
+        assertEquals("Cached locally · 0 cr · 465 ch", cached.statusLine(local = true))
+        assertEquals("Cached in server · 102 cr · 266 ch", fresh.statusLine(local = false))
+        assertEquals("Cached in server · 0 cr · 465 ch", cached.statusLine(local = false))
+        // Marked not fetched again by a re-post after the server forgot it, yet still on the phone.
+        assertEquals("Cached locally · 50 cr · 300 ch", chunk(3, 300, ChunkStatus.NOT_FETCHED, 50).statusLine(true))
+    }
+
+    @Test
+    fun aChunkNotFetchedShowsItsEstimateAsItsLength() {
+        // One credit per character, so the estimate already says how long it is.
+        assertEquals("Not fetched · ~437 cr", chunk(2, 437, ChunkStatus.NOT_FETCHED).statusLine(local = false))
+    }
+
+    @Test
     fun typedTextIsEstimatedAtOneCreditPerCharacterIgnoringOuterSpace() {
         assertEquals(11, estimateCredits("  Hello there \n"))
         assertEquals(0, estimateCredits("   "))
@@ -34,7 +52,7 @@ class CreditsTest {
 
     @Test
     fun onlyChunksNotYetGeneratedCountTowardsWhatPlayingCouldCost() {
-        assertEquals(737, mixed.uncachedCredits)
+        assertEquals(737, mixed.uncachedCredits(emptySet()))
     }
 
     @Test
@@ -44,26 +62,44 @@ class CreditsTest {
 
     @Test
     fun playAllAsksFirstWhenSomeChunksAreNotGenerated() {
-        assertEquals(Consent(chunks = 2, credits = 737), mixed.consentForPlayAll())
+        assertEquals(Consent(chunks = 2, credits = 737), mixed.consentForPlayAll(emptySet()))
     }
 
     @Test
     fun playAllNeedsNoConfirmationWhenEveryChunkIsFree() {
         val free = document(chunk(0, 465, ChunkStatus.CACHED), chunk(1, 253, ChunkStatus.FRESH, credits = 102))
-        assertNull(free.consentForPlayAll())
+        assertNull(free.consentForPlayAll(emptySet()))
     }
 
     @Test
     fun afterARepostPlayAllGoesOnOnlyWhenNothingNeedsGenerating() {
-        assertEquals(Consent(chunks = 2, credits = 737), mixed.costAfterRepost(onlyChunk = null))
+        assertEquals(Consent(chunks = 2, credits = 737), mixed.costAfterRepost(onlyChunk = null, emptySet()))
         val free = document(chunk(0, 465, ChunkStatus.CACHED), chunk(1, 253, ChunkStatus.FRESH, credits = 102))
-        assertNull(free.costAfterRepost(onlyChunk = null))
+        assertNull(free.costAfterRepost(onlyChunk = null, emptySet()))
     }
 
     @Test
     fun afterARepostOneChunkGoesOnOnlyWhenThatChunkIsFree() {
-        assertEquals(Consent(chunks = 1, credits = 437), mixed.costAfterRepost(onlyChunk = 2))
+        assertEquals(Consent(chunks = 1, credits = 437), mixed.costAfterRepost(onlyChunk = 2, emptySet()))
         // Chunk 0 is cached; chunks 2 and 3 still need generating, but they are not being played.
-        assertNull(mixed.costAfterRepost(onlyChunk = 0))
+        assertNull(mixed.costAfterRepost(onlyChunk = 0, emptySet()))
+    }
+
+    @Test
+    fun chunksMarkedNotFetchedButOnThePhoneCostNothingToPlay() {
+        // After a re-post: chunk 2 is marked not fetched again, but the phone still holds its audio.
+        val local = setOf("hash2")
+        assertEquals(mapOf("hash2" to 437), mixed.notFetchedOnPhone(local))
+        assertEquals(300, mixed.uncachedCredits(local))
+        assertEquals(Consent(chunks = 1, credits = 300), mixed.consentForPlayAll(local))
+        assertEquals(Consent(chunks = 1, credits = 300), mixed.costAfterRepost(onlyChunk = null, local))
+        assertNull(mixed.costAfterRepost(onlyChunk = 2, local))
+        // A local chunk that isn't marked not fetched is no exception: it was never counted.
+        assertEquals(emptyMap<String, Int>(), mixed.notFetchedOnPhone(setOf("hash0")))
+    }
+
+    @Test
+    fun playAllNeedsNoConfirmationWhenEveryUnfetchedChunkIsOnThePhone() {
+        assertNull(mixed.consentForPlayAll(setOf("hash2", "hash3")))
     }
 }

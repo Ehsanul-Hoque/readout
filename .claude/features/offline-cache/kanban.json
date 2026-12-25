@@ -1,0 +1,678 @@
+[
+    {
+        "id": "TASK-001",
+        "category": "task",
+        "priority": 1,
+        "cycle": "cache",
+        "depends_on": null,
+        "description": "Create the cycle branch with the planning commit and record the replay baseline: time to first audio for chunks the server has cached, on the Pixel with v1.0.1.",
+        "steps": [
+            "Create branch offline-cache/cache from main; commit the offline-cache idea.md, prd.md and this kanban first as the planning commit",
+            "On the Pixel (published v1.0.1, maintainer's key): replay at least five chunks the server already has (free; a sample already generated), reading the TTFA log lines",
+            "Record the readings in progress.md next to the earlier v1.0.0/v1.0.1 cached numbers (no account balance)",
+            "Commit the records with a scoped docs(offline-cache): record the replay baseline message"
+        ],
+        "actual_steps": [
+            "Created branch offline-cache/cache; planning commit f75c52e.",
+            "Added: R2 was empty, so a 91-character one-chunk document was generated on the Pixel (36 credits of the 120 agreed) to have a server-cached chunk.",
+            "Measured on v1.0.1: fresh 2,421 ms; five server-cache replays 805–903 ms, median 896 ms; every replay downloaded again. Numbers in progress.md.",
+            "Committed docs(offline-cache): record the replay baseline (71eef9d)."
+        ],
+        "commit": [
+            "f75c52e",
+            "71eef9d"
+        ],
+        "verify": [
+            "device",
+            "docs-only"
+        ],
+        "status": "done",
+        "created": "2026-12-24"
+    },
+    {
+        "id": "TASK-002",
+        "category": "task",
+        "priority": 2,
+        "cycle": "cache",
+        "depends_on": "TASK-001",
+        "description": "Add the local audio module: one SimpleCache in cacheDir (200 MB LRU, standalone database), chunks keyed by hash, a StateFlow of hashes complete on the phone, and removal of one hash or a list.",
+        "steps": [
+            "Stub the module (cache folder and size as constructor parameters so tests and a debug check can use a small one) and its interface: complete hashes as a StateFlow<Set<String>>, remove(hash), remove(hashes), the cache-key factory (last path segment without .mp3)",
+            "Robolectric tests with a real SimpleCache in a temporary folder: content written to the end with a known length is complete; content partly written is not; removal makes a hash not complete; the set is rebuilt from disk when the module is created again over the same folder",
+            "RED on assertions, then GREEN; create the single instance in the app container",
+            "Mutation spec mutations/TASK-002.json, every mutation killed",
+            "Commit the change with a scoped feat(android): keep chunk audio in a local cache message"
+        ],
+        "actual_steps": [
+            "LocalAudio: SimpleCache in the given folder with a LeastRecentlyUsedCacheEvictor and a DatabaseProvider; keyFactory keys a chunk by its hash (last path segment without .mp3); complete = hashes with a known content length and every byte cached, as a StateFlow read at creation and by refresh(); remove(hash) and remove(hashes) delete the resources and refresh.",
+            "LocalAudioTest (Robolectric, real SimpleCache in a TemporaryFolder, reads through CacheDataSource as the player will): read to the end is complete; part-way is not; audio streamed without a length is complete only once read to its end (added: fresh chunks arrive with no Content-Length, and without this test the length check was unguarded); removal of one and of several; the set rebuilt from disk on a new instance. RED on assertions against the stub, then GREEN, 6 tests.",
+            "AppContainer creates the single instance: cacheDir/audio, 200 MB, StandaloneDatabaseProvider. Not used by the player yet (TASK-003).",
+            "Mutation spec mutations/TASK-002.json: 8 of 8 killed. spotlessCheck, testDebugUnitTest, lintDebug, assembleDebug pass.",
+            "Committed feat(android): keep chunk audio in a local cache (869fe53)."
+        ],
+        "commit": "869fe53",
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "status": "done",
+        "created": "2026-12-24"
+    },
+    {
+        "id": "TASK-003",
+        "category": "task",
+        "priority": 3,
+        "cycle": "cache",
+        "depends_on": "TASK-002",
+        "description": "Route the player's chunk downloads through the cache: a CacheDataSource over the existing OkHttp source for chunk URLs only, dropping a chunk's cached bytes when its load fails.",
+        "steps": [
+            "Wrap ChunkSource's OkHttp factory in the module's CacheDataSource factory for chunk URLs; voice samples bypass the cache",
+            "Tests with MockWebServer: a chunk read to the end, then read twice more, makes one request and the Library's recorded status and credits are unchanged after the sequence; a chunk read part-way and later finished sends one Range request for the remaining bytes, and a fresh chunk's credits stay as first recorded; a load failing part-way leaves no cached bytes and the next read goes to the server; a voice-sample URL is never cached",
+            "RED on assertions, then GREEN; refresh the complete set when a chunk's read finishes",
+            "Mutation spec mutations/TASK-003.json, every mutation killed",
+            "Commit the change with a scoped feat(android): play cached chunks from the phone message"
+        ],
+        "actual_steps": [
+            "ChunkSource takes the LocalAudio; dataSourceFactory() returns a small ChunkOrSample data source: chunk URLs (/v1/chunks/) go through a CacheDataSource over the OkHttp source (keyed by hash), anything else (voice samples) straight to OkHttp. Recording, key and error handling unchanged, since a request that reaches the server still passes the same interceptors.",
+            "When a chunk's read closes, LocalAudio.refresh() runs; when its open or read threw, the hash's cached bytes are removed instead. Amended: any IOException counts, including a load the player cancels by interrupting, so a chunk skipped mid-download is downloaded whole next time (a cancel through the loader's flag throws nothing and keeps the partial bytes).",
+            "Tests added to ChunkSourceTest (real SimpleCache in a temporary folder, chunked fresh responses like the server's): one request for three plays with credits FRESH 253 unchanged; a part-way read finished with one 'bytes=1000-' request, credits unchanged; a download cut mid-body leaves no bytes (next request has no Range); a voice sample is fetched each time and not kept. Added: a failed load followed by a good one on the same data source is still kept (the player reuses one source per item; a mutation survived without it). 15 tests pass.",
+            "Mutation spec mutations/TASK-003.json: 8 of 8 killed. spotlessCheck, testDebugUnitTest, lintDebug, assembleDebug pass. Device proof deferred to the cycle's device run (TASK-010).",
+            "Committed feat(android): play cached chunks from the phone (5e46f2e); stays to-be-tested until the device run (TASK-010).",
+            "Marked done: TASK-005, TASK-008 and the device run TASK-010 itself depend on it, so waiting for TASK-010 would deadlock; its device proof is recorded there."
+        ],
+        "commit": "5e46f2e",
+        "verify": [
+            "host-test",
+            "mutation-checked",
+            "device"
+        ],
+        "status": "done",
+        "created": "2026-12-24"
+    },
+    {
+        "id": "TASK-004",
+        "category": "task",
+        "priority": 4,
+        "cycle": "cache",
+        "depends_on": "TASK-001",
+        "description": "Change the chunk status line to say where the audio is: 'Cached locally · N cr · N ch', 'Cached in server · N cr · N ch', 'Not fetched · ~N cr'.",
+        "steps": [
+            "The status-line function takes the chunk and whether its audio is on the phone",
+            "CreditsTest cases for each status with local and not local, replacing the old fresh/cache wording",
+            "RED on assertions, then GREEN",
+            "Mutation spec mutations/TASK-004.json, every mutation killed",
+            "Commit the change with a scoped feat(android): label chunks by where their audio is message"
+        ],
+        "actual_steps": [
+            "Chunk.statusLine became statusLine(local): 'Cached locally · N cr · N ch' when the phone holds the audio (whatever the recorded status), 'Not fetched · ~N cr' for a chunk never fetched, 'Cached in server · N cr · N ch' otherwise. The ' · N ch' suffix moved from LibraryScreen into the function, so the whole line is tested.",
+            "Amended: the old wording had no tests; two CreditsTest cases added (the four fresh/cached × local combinations, and not fetched). RED on assertions against an empty stub, then GREEN.",
+            "LibraryScreen passes local = false until TASK-005 feeds it the cache's set; its unused ChunkStatus import removed.",
+            "Mutation spec mutations/TASK-004.json: 6 of 6 killed. spotlessCheck, testDebugUnitTest, lintDebug, assembleDebug pass.",
+            "Committed feat(android): label chunks by where their audio is (27c85ad)."
+        ],
+        "commit": "27c85ad",
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "status": "done",
+        "created": "2026-12-24"
+    },
+    {
+        "id": "FIX-001",
+        "category": "fix",
+        "priority": 5,
+        "cycle": "cache",
+        "depends_on": "TASK-003",
+        "description": "Cache fresh chunks the player streams: clear FLAG_DONT_CACHE_IF_LENGTH_UNKNOWN on chunk requests, which ExoPlayer's progressive loader sets and which made the cache skip every fresh (length-less) chunk.",
+        "steps": [
+            "Make ChunkSourceTest's reads use the player's DataSpec flags (FLAG_DONT_CACHE_IF_LENGTH_UNKNOWN | FLAG_ALLOW_CACHE_FRAGMENTATION); see the cache tests fail",
+            "Clear FLAG_DONT_CACHE_IF_LENGTH_UNKNOWN for chunk URLs in ChunkOrSample.open; chunks always end",
+            "Mutation spec mutations/FIX-001.json",
+            "Check on the emulator with the fake backend that a fresh chunk shows Cached locally",
+            "Commit the change with a scoped fix(android): cache fresh chunks the player streams message"
+        ],
+        "actual_steps": [
+            "Found in TASK-005's emulator check: a played fresh chunk stayed 'Cached in server' and cache/audio held no spans. ExoPlayer's progressive loader opens every request with FLAG_DONT_CACHE_IF_LENGTH_UNKNOWN (and FLAG_ALLOW_CACHE_FRAGMENTATION), so CacheDataSource skipped fresh chunks, which stream with no Content-Length. TASK-003's tests opened plain DataSpecs and missed it.",
+            "ChunkSourceTest reads now use the player's flags (playerSpec); three cache tests went RED. ChunkOrSample.open clears FLAG_DONT_CACHE_IF_LENGTH_UNKNOWN for chunk URLs (a chunk always ends; the flag guards endless live streams). 15 tests GREEN.",
+            "Mutation spec mutations/FIX-001.json: 3 of 3 killed; TASK-003's spec re-anchored (anchors printed and read) and still 8 of 8.",
+            "Emulator, fake backend: a fresh chunk and a server hit both turn 'Cached locally' after one play; a replay makes no request.",
+            "Committed fix(android): cache fresh chunks the player streams (70031cc)."
+        ],
+        "commit": "70031cc",
+        "verify": [
+            "host-test",
+            "mutation-checked",
+            "device"
+        ],
+        "found_in": "TASK-005",
+        "status": "done",
+        "created": "2026-12-24"
+    },
+    {
+        "id": "TASK-005",
+        "category": "task",
+        "priority": 5,
+        "cycle": "cache",
+        "depends_on": [
+            "TASK-003",
+            "TASK-004"
+        ],
+        "description": "Show the live labels in the Library and add 'Remove from phone' on long-press of a locally cached row, not offered for the chunk loaded in the player.",
+        "steps": [
+            "The view model exposes the complete set; each chunk row gets its label from it, so rows update as chunks finish downloading or are removed",
+            "Long-press on a local row opens a menu with 'Remove from phone' and a note that replaying downloads it again; tap still toggles the spoken text; no menu on rows that aren't local or for the chunk loaded in the player",
+            "Removing calls the module; every row with the same hash turns to 'Cached in server'",
+            "Check on the emulator or a phone with the fake backend: labels, live update, the menu, shared sample paragraphs",
+            "Commit the change with a scoped feat(android): remove a chunk's audio from the phone message"
+        ],
+        "actual_steps": [
+            "ReadoutViewModel exposes localChunks (LocalAudio.complete) and removeFromPhone(hash) (on Dispatchers.IO). LibraryScreen collects it; each ChunkRow shows statusLine(hash in localChunks).",
+            "ChunkRow uses combinedClickable: tap still toggles the spoken text; long-press on a local row that isn't the chunk in the player opens a DropdownMenu with 'Remove from phone' and 'Playing it again downloads it again.' (onLongClickLabel for TalkBack). Otherwise no long-click handler, so a long press acts as a tap, as before.",
+            "Emulator check with the fake backend (debug build; the emulator's release build uninstalled first): sample 1 and 2 generated (they share a paragraph); a fresh and a shared chunk turned 'Cached locally' live, including the other sample's row of the shared paragraph; replay made 0 requests; Remove from phone turned both shared rows to 'Cached in server' with spent credits unchanged; no menu on the chunk in the player, on a 'Cached in server' row or on a 'Not fetched' row.",
+            "Added: the check found FIX-001 (fresh chunks weren't cached), fixed before this item's commit.",
+            "Committed feat(android): remove a chunk's audio from the phone (6e81ca8)."
+        ],
+        "commit": "6e81ca8",
+        "verify": [
+            "device"
+        ],
+        "status": "done",
+        "created": "2026-12-24"
+    },
+    {
+        "id": "TASK-006",
+        "category": "task",
+        "priority": 6,
+        "cycle": "cache",
+        "depends_on": "TASK-002",
+        "description": "Deleting a document removes its chunks' audio from the phone, except hashes another document still uses.",
+        "steps": [
+            "DAO query for the hashes still used by any chunk; the repository's delete returns or removes the hashes no longer used",
+            "Tests: deleting one of two documents that share a hash keeps that hash in the cache and removes the others; deleting the last user of a hash removes it",
+            "RED on assertions, then GREEN",
+            "Mutation spec mutations/TASK-006.json, every mutation killed",
+            "Commit the change with a scoped feat(android): free a deleted document's cached audio message"
+        ],
+        "actual_steps": [
+            "LibraryDao: hashes(documentId), hashesInUse(hashes) and a @Transaction deleteFreeing(id) that reads the document's distinct hashes, deletes it (chunks cascade) and returns those no remaining chunk uses. Repository.delete returns that list.",
+            "ReadoutViewModel.deleteDocument now runs on Dispatchers.IO and passes the freed hashes to LocalAudio.remove; the stop-first rule for the playing document is unchanged.",
+            "RepositoryTest: two documents sharing a hash; deleting the first frees only its own hashes, deleting the second (now the only holder) frees the shared one too. RED against a stub returning nothing, then GREEN; 12 tests pass.",
+            "Mutation spec mutations/TASK-006.json: 4 of 4 killed. Amended: two planned mutants were dropped as equivalent (a no-op rewrite, and widening the hash query to other documents, whose hashes are always still in use); a 'document not deleted' mutant added. spotlessCheck, testDebugUnitTest, lintDebug, assembleDebug pass.",
+            "The view-model wiring is checked on a device in the device run (TASK-010).",
+            "Committed feat(android): free a deleted document's cached audio (27eb110)."
+        ],
+        "commit": "27eb110",
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "status": "done",
+        "created": "2026-12-24"
+    },
+    {
+        "id": "TASK-007",
+        "category": "task",
+        "priority": 7,
+        "cycle": "cache",
+        "depends_on": "TASK-002",
+        "description": "Keep the complete set true when audio disappears outside the app: refresh on eviction and when the app returns to the foreground, dropping hashes whose files are gone.",
+        "steps": [
+            "Refresh the set from the cache's eviction/removal callbacks",
+            "A refresh method that checks each complete hash's span files exist and removes the hash from the cache when one is missing; call it when the app comes to the foreground",
+            "Tests: deleting the cache folder's files under a live module and refreshing empties the set; eviction past a small limit drops the oldest hash from the set",
+            "RED on assertions, then GREEN",
+            "Mutation spec mutations/TASK-007.json, every mutation killed",
+            "Commit the change with a scoped feat(android): follow eviction and cleared caches message"
+        ],
+        "actual_steps": [
+            "Amended: no eviction callback added. The LRU evictor only evicts while a new chunk is written, and every chunk read already ends with LocalAudio.refresh() (TASK-003), so the set follows eviction; a test proves the limit and order instead.",
+            "LocalAudio.refresh() first drops (removeResource) every key with a cached span whose file is gone, then recomputes the set, so the cache index matches the disk after Android's Clear cache while the app runs. Playback itself never needed this: SimpleCache removes stale spans when a read finds a file missing.",
+            "ReadoutViewModel.checkLocalAudio() runs refresh on Dispatchers.IO; LibraryScreen calls it from a LifecycleResumeEffect, so each time the Library shows (including returning from Android's settings) the labels are re-read.",
+            "LocalAudioTest: audio played longest ago leaves first at a 2-chunk limit (passed against the stub, as expected: the evictor existed; a 'no size limit' mutant now proves it); files deleted behind the cache's back leave neither the set nor the cache's keys (RED, then GREEN). 8 tests.",
+            "Mutation spec mutations/TASK-007.json: 4 of 4 killed; TASK-002's spec re-anchored (anchors read) and still 8 of 8. spotlessCheck, testDebugUnitTest, lintDebug, assembleDebug pass. Device proof (Clear cache while running and after a restart, eviction at a small limit) in TASK-010.",
+            "Committed feat(android): follow eviction and cleared caches (5f2cb59); device proof in TASK-010."
+        ],
+        "commit": "5f2cb59",
+        "verify": [
+            "host-test",
+            "mutation-checked",
+            "device"
+        ],
+        "status": "done",
+        "created": "2026-12-24"
+    },
+    {
+        "id": "TASK-008",
+        "category": "task",
+        "priority": 8,
+        "cycle": "cache",
+        "depends_on": "TASK-003",
+        "description": "Tag time to first audio 'phone' when the first chunk came from the phone, store the latest phone reading, and show fresh, server and phone readings on Home.",
+        "steps": [
+            "FirstAudio: a reading with no served response is tagged phone; hit becomes server, miss stays fresh",
+            "Settings store the latest phone reading; Home's line reads 'fresh N ms · server N ms · phone N ms · variant X'; the log line names the tag",
+            "FirstAudioTest cases for the phone tag and the unchanged fresh/server tags",
+            "RED on assertions, then GREEN",
+            "Mutation spec mutations/TASK-008.json, every mutation killed",
+            "Commit the change with a scoped feat(android): time replays from the phone message"
+        ],
+        "actual_steps": [
+            "FirstAudioReading carries from: FirstChunk (FRESH, SERVER, PHONE, each with its label) instead of hit.",
+            "Amended: tagging by the first response after the tap would call a phone replay 'server' when the player fetches the next chunk before audio starts. FirstAudio now records X-Readout-Cache per chunk hash since the tap (served(hash, cache), fed by ChunkSource's onServed), and audioStarted(hash) tags by the chunk that started: no response for it = PHONE, 'hit' = SERVER, anything else = FRESH. Measurements takes the hash from the current media item's URL.",
+            "Settings store the phone reading under first_audio_phone_ms; the server reading keeps its old key first_audio_cached_ms so an update keeps it. FirstAudioTimes has freshMs, serverMs, phoneMs; Home reads 'Time to first audio: fresh N ms · server N ms · phone N ms · variant X'. The TTFA log names the tag ('first chunk phone').",
+            "FirstAudioTest rewritten for the new API, 7 tests: phone (with the next chunk already fetched), server, fresh, a response without the header, a replay after a downloaded first play, one reading per tap, cancel. The fetched-ahead case passed against the stub (noted; 'tag ignores which chunk started' mutant proves it). An unneeded 'only while a tap is open' guard was removed after its mutant proved it redundant.",
+            "Mutation spec mutations/TASK-008.json: 5 of 5 killed. spotlessCheck, testDebugUnitTest, lintDebug, assembleDebug pass. Home line and log checked on a device in TASK-010.",
+            "Committed feat(android): time replays from the phone (ee3536c); device proof in TASK-010."
+        ],
+        "commit": "ee3536c",
+        "verify": [
+            "host-test",
+            "mutation-checked",
+            "device"
+        ],
+        "status": "done",
+        "created": "2026-12-24"
+    },
+    {
+        "id": "TASK-009",
+        "category": "task",
+        "priority": 9,
+        "cycle": "cache",
+        "depends_on": "TASK-005",
+        "description": "Update the About screen: the three labels, 'Remove from phone', the 200 MB limit and eviction, Android's 'Clear cache', and the privacy note that played audio stays in the app's private storage, unencrypted beyond the sandbox.",
+        "steps": [
+            "Rewrite the About screen's cache section and add the privacy sentence; wrap split strings evenly",
+            "Check the screen on a device at a large font size",
+            "Commit the change with a scoped docs(android): explain the phone cache in About message"
+        ],
+        "actual_steps": [
+            "AboutScreen: Credits says a replay from this phone or the server is free; 'Cache' renamed 'Cache on the server' (text unchanged); new 'Cache on this phone' section: replays at once, offline and after the server forgets; the three labels; long-press Remove from phone; 200 MB, played longest ago first; delete keeps shared chunks; Android's Clear cache; private storage, not encrypted beyond that. Sample documents uses the new label names.",
+            "Strings re-wrapped evenly by a script (each line as close to 120 characters as the words allow). Added: '200\\u00A0MB' with a non-breaking space, after the large-font check showed 200 and MB on separate lines.",
+            "Emulator, debug build, font scale 1.5: About scrolls and both cache sections read correctly; font scale reset to 1.0 and the emulator shut down afterwards. lintDebug, spotlessCheck, assembleDebug pass.",
+            "Committed docs(android): explain the phone cache in About (72814b2)."
+        ],
+        "commit": "72814b2",
+        "verify": [
+            "device"
+        ],
+        "status": "done",
+        "created": "2026-12-24"
+    },
+    {
+        "id": "TASK-010",
+        "category": "task",
+        "priority": 10,
+        "cycle": "cache",
+        "depends_on": [
+            "TASK-005",
+            "TASK-006",
+            "TASK-007",
+            "TASK-008",
+            "TASK-009"
+        ],
+        "description": "Device run of the cache cycle on the Pixel, with quick checks on the Poco and the HONOR, against the fake backend and the hosted server's cached chunks.",
+        "steps": [
+            "Agree a credit budget with the maintainer if any fresh chunk is needed",
+            "Pixel: replay from the phone (labels and the phone TTFA tag), airplane-mode replay, Remove from phone and replay, delete a sample that shares paragraphs, Android's Clear cache while running and after a restart, eviction with a small limit in a scratch debug build, background playback, notification and Bluetooth controls, resume after a force-stop, the expired path for a chunk not on the phone",
+            "Poco and HONOR: install, play, replay offline, labels",
+            "Record the results in progress.md and mark the device-checked items",
+            "Commit the records with a scoped docs(offline-cache): record the device run message"
+        ],
+        "actual_steps": [
+            "Budget 300 credits agreed; 95 spent (one fresh chunk, the paragraph shared by samples 2 and 3; estimate 237).",
+            "Amended: the Pixel got a local release build 1.0.2 (prod key from local.properties, certificate matching the pin) installed over v1.0.1, which kept the key and the Library, instead of a debug-signed build needing an uninstall. Airplane mode would drop wireless adb, so offline = Android's per-app network block (cmd connectivity set-chain3-enabled / set-package-networking-enabled), confirmed by Home's 'Can't reach the Readout server.'.",
+            "Pixel, hosted server: TASK-001's chunk played from the server (1,953 ms, server), then five replays from the phone 536-790 ms (median 590; baseline median 896); offline replay 576 ms; labels live; shared chunk turned local in both samples; deleting sample 3 kept sample 2's shared row local; Remove from phone then replay (server, 1,411 ms, credits unchanged); Clear cache from Android's settings with the app running (done by the maintainer) turned rows to Cached in server, still so after a force-stop; screen-off playback PLAYING; headphone pause/play twice; resume after force-stop (paused 2.8 s, resumed 3.2 s).",
+            "Poco X3 (1.0.2 installed over 1.0.1, data kept): sample 2 generated, shared chunk from the server 1,624 ms then from the phone 335 ms, label Cached locally. Offline not checked there (no per-app block on Android 12; proven on the Pixel).",
+            "HONOR Pad (1.0.2 over 1.0.1, data kept): Library labels in landscape correct. Playback skipped by the maintainer's decision: the install is on variant rules with a fake key, so its chunks would need real credits.",
+            "Emulator, fake backend, scratch debug build with a 40 KB limit (not committed; the normal build reinstalled after): three 16.7 KB chunks played in turn; the third evicted the first and its row turned Cached in server live.",
+            "Not checked: the notification's own buttons (the same media session the headphones drove), and the expired path for a chunk not on the phone (code unchanged, can't be staged against the hosted server).",
+            "Committed docs(offline-cache): record the device run (9ee1c6a). Device proof for TASK-003, FIX-001, TASK-005, TASK-006, TASK-007 and TASK-008."
+        ],
+        "commit": "9ee1c6a",
+        "verify": [
+            "device"
+        ],
+        "status": "done",
+        "created": "2026-12-24"
+    },
+    {
+        "id": "FIX-002",
+        "category": "fix",
+        "priority": 10,
+        "cycle": "cache",
+        "depends_on": "TASK-010",
+        "description": "Keep the reviewer's safe fixes: LocalAudio refresh/remove synchronized, a test for a part-way chunk finished while the server still generates, a status-line assertion for a local NOT_FETCHED chunk, test database providers closed, a KDoc typo.",
+        "steps": [
+            "Reviewer's edits kept and checked (tests, spotless)",
+            "Commit the change with its own scoped fix(...) message"
+        ],
+        "actual_steps": [
+            "Reviewer's working-tree edits checked and kept: @Synchronized on LocalAudio.refresh and remove (a stale set could overwrite a newer one from another thread); ChunkSourceTest case for a chunk stopped part-way and finished while the server still generates (200 miss from byte 0, 0 credits: audio exact, credits unchanged, complete); CreditsTest assertion for a NOT_FETCHED chunk on the phone; LocalAudioTest and ChunkSourceTest close their StandaloneDatabaseProvider; KDoc parameter name fixed. testDebugUnitTest (78, 0 failures) and spotlessCheck pass.",
+            "Committed fix(android): serialize local cache refreshes (2ad701b)."
+        ],
+        "commit": "2ad701b",
+        "verify": [
+            "host-test"
+        ],
+        "found_in": "REVIEW-001",
+        "status": "done",
+        "created": "2026-12-25"
+    },
+    {
+        "id": "FIX-003",
+        "category": "fix",
+        "priority": 10,
+        "cycle": "cache",
+        "depends_on": "FIX-002",
+        "description": "Build the local set off the main thread: LocalAudio starts with an empty set and the app container reads it on a background thread, since SimpleCache's first read waits for its index and folder scan.",
+        "steps": [
+            "Start complete as empty; container launches refresh on Dispatchers.IO",
+            "Adjust LocalAudioTest's restart test to refresh before asserting",
+            "Mutation check where it applies",
+            "Commit the change with its own scoped fix(...) message"
+        ],
+        "actual_steps": [
+            "LocalAudio's set starts empty instead of being read in the constructor (that read waits for SimpleCache's index and folder scan, and the container is built on the main thread); AppContainer launches the first refresh on Dispatchers.IO.",
+            "LocalAudioTest's restart test now asserts the set is empty at creation and holds the complete hash after a refresh (RED against the old constructor read, then GREEN).",
+            "Mutation spec mutations/FIX-003.json 1 of 1 killed; TASK-002's 'set empty at start' mutant removed (that line is gone), TASK-002 and TASK-007 re-anchored and read: 7 and 4 killed. spotlessCheck, testDebugUnitTest, lintDebug, assembleDebug pass.",
+            "Device check (labels fill in just after launch) deferred to FIX-008's device run, which installs a new build.",
+            "Committed fix(android): read the local cache off the main thread (a0df3f0); device proof in FIX-008's run."
+        ],
+        "commit": "a0df3f0",
+        "verify": [
+            "host-test",
+            "device"
+        ],
+        "found_in": "REVIEW-001",
+        "status": "done",
+        "created": "2026-12-25"
+    },
+    {
+        "id": "FIX-004",
+        "category": "fix",
+        "priority": 10,
+        "cycle": "cache",
+        "depends_on": "FIX-003",
+        "description": "Run the missing-file sweep only from the Library's resume check, not after every chunk read.",
+        "steps": [
+            "Split the sweep out of refresh() into its own method; checkLocalAudio calls it",
+            "Tests follow the split",
+            "Commit the change with its own scoped fix(...) message"
+        ],
+        "actual_steps": [
+            "LocalAudio.refresh() only recomputes the set; the missing-file sweep moved to forgetMissingFiles() (sweep, then refresh), which only the Library's resume check (checkLocalAudio) calls. Chunk reads no longer stat every cached file.",
+            "LocalAudioTest's cleared-cache test calls forgetMissingFiles and, added, first checks it keeps chunks whose files exist (a TASK-007 mutant survived without that).",
+            "Mutation spec mutations/FIX-004.json 1 of 1 killed; TASK-007 re-anchored, 4 of 4; TASK-002 re-anchored, and its 'removal not reflected' mutant corrected by hand to remove()'s refresh (the re-anchor had moved it to the new method's copy), 7 of 7. spotlessCheck and testDebugUnitTest pass.",
+            "Committed fix(android): check for cleared files only on resume (40941e1)."
+        ],
+        "commit": "40941e1",
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "found_in": "REVIEW-001",
+        "status": "done",
+        "created": "2026-12-25"
+    },
+    {
+        "id": "FIX-005",
+        "category": "fix",
+        "priority": 10,
+        "cycle": "cache",
+        "depends_on": "FIX-004",
+        "description": "A failed read keeps a chunk that was already complete on the phone (e.g. a skip interrupting a local read); only partial bytes are dropped.",
+        "steps": [
+            "ChunkOrSample notes whether the chunk was complete at open; on failure removes it only if it wasn't",
+            "Test: a complete chunk whose read fails stays complete",
+            "Commit the change with its own scoped fix(...) message"
+        ],
+        "actual_steps": [
+            "ChunkOrSample notes at open whether the chunk's whole audio is already on the phone (wasComplete, from LocalAudio.complete); on a failed open or read it removes the chunk's bytes only if it wasn't, so a skip interrupting a local read no longer deletes the offline copy.",
+            "ChunkSourceTest: a chunk fully downloaded, then opened past its end (a real failure from the cache), stays complete and needs no new request. RED, then GREEN; 17 tests.",
+            "Mutation spec mutations/FIX-005.json 3 of 3 killed; TASK-003 re-anchored with its 'failed bytes kept' mutant rewritten for the new condition (8 of 8), FIX-001 re-anchored (3 of 3), anchors printed and read. spotlessCheck and testDebugUnitTest pass.",
+            "Known gap, accepted: just after launch the local set is empty until the background refresh (FIX-003), so a failure in that first moment still drops a complete chunk; it costs one re-download, never credits.",
+            "Committed fix(android): keep a local chunk when its read fails (a6b78be)."
+        ],
+        "commit": "a6b78be",
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "found_in": "REVIEW-001",
+        "status": "done",
+        "created": "2026-12-25"
+    },
+    {
+        "id": "FIX-006",
+        "category": "fix",
+        "priority": 10,
+        "cycle": "cache",
+        "depends_on": "FIX-005",
+        "description": "One helper for a chunk's hash from its URL, used by the cache key, ChunkSource and Measurements.",
+        "steps": [
+            "Extract the helper; replace the three copies",
+            "Tests stay green",
+            "Commit the change with its own scoped fix(...) message"
+        ],
+        "actual_steps": [
+            "Queue.kt gains chunkUrl(baseUrl, hash) and chunkHash(path) around one CHUNK_PATH constant; chunkHash returns null for a path that isn't a chunk's. Used by Queue's media items, ChunkSource's recording interceptor (which also replaces its own /v1/chunks/ check and response-URL parsing), ChunkOrSample (which no longer calls the cache-key factory to get the hash), LocalAudio.keyFactory and Measurements.",
+            "No behaviour change: 79 tests pass. Mutation spec mutations/FIX-006.json 3 of 3 killed; TASK-002's extension mutant moved there (6 of 6 left), and TASK-003, FIX-001, FIX-005, TASK-007, FIX-003, FIX-004 re-anchored with every anchor printed and read, all killed. spotlessCheck, lintDebug, assembleDebug pass.",
+            "Committed refactor(android): one helper for chunk URLs and hashes (60f8525)."
+        ],
+        "commit": "60f8525",
+        "verify": [
+            "host-test"
+        ],
+        "found_in": "REVIEW-001",
+        "status": "done",
+        "created": "2026-12-25"
+    },
+    {
+        "id": "FIX-007",
+        "category": "fix",
+        "priority": 10,
+        "cycle": "cache",
+        "depends_on": "FIX-006",
+        "description": "Correct the PRD: after a re-post a chunk on the phone can be NOT_FETCHED again; record the consent guard decision (FIX-008) in an Update Log entry.",
+        "steps": [
+            "Amend the credits decision and append an Update Log entry",
+            "Commit the change with its own scoped fix(...) message"
+        ],
+        "actual_steps": [
+            "prd.md: the Credits decision's 'a played chunk never is again [NOT_FETCHED]' corrected with a dated note; user stories 38-40; a 'Consent guard' implementation decision (consent skips local chunks and records the hashes it covered; the download step refuses, with no request, an uncovered NOT_FETCHED chunk that is no longer local, stopping with the existing cost message); a Testing Decisions bullet; an Update Log entry (2026-12-25) with the why and the maintainer's choice. No superseded items.",
+            "Committed docs(offline-cache): record the consent guard decision (5e79b47)."
+        ],
+        "commit": "5e79b47",
+        "verify": [
+            "docs-only"
+        ],
+        "found_in": "REVIEW-001",
+        "status": "done",
+        "created": "2026-12-25"
+    },
+    {
+        "id": "FIX-008",
+        "category": "fix",
+        "priority": 10,
+        "cycle": "cache",
+        "depends_on": "FIX-007",
+        "description": "Consent guard: Play all and the card's estimate don't count chunks on the phone, and the download step refuses (no request) a NOT_FETCHED chunk that is no longer on the phone and wasn't counted in the consent, stopping with the existing 'Play again to generate it (~N credits)' message.",
+        "steps": [
+            "Consent and estimates take the local set and skip local chunks; record which hashes the consent covered",
+            "ChunkOrSample refuses to open, without a request, a chunk that is NOT_FETCHED, not complete locally and not consented; the service reports the cost message",
+            "Tests: consent skips local chunks; a disappeared uncounted chunk makes no request; a counted one still loads",
+            "Mutation spec",
+            "Device check: a re-posted document whose local chunk is removed stops at it, before any request",
+            "Commit the change with its own scoped fix(...) message"
+        ],
+        "actual_steps": [
+            "Credits: notFetchedOnPhone(local) lists NOT_FETCHED chunks the phone holds (hash to estimate); uncachedCredits, consentForPlayAll and costAfterRepost take the local set and skip them (uncachedCredits became a function). Callers: the Library card and consent sheet (localChunks), PlaybackService's re-post path.",
+            "ChunkSource.expectOnPhone(map) holds the chunks a consent skipped; ChunkOrSample refuses one at open, with no request, when LocalAudio.holds(hash) is false (holds checks completeness and that the span files exist, so a stale local set is not trusted), reports 'No longer on this phone. Play again to generate it (~N credits).' and throws ChunkSource.NotOnPhone, which NoHttpRetry never retries.",
+            "Wiring: ReadoutViewModel.playAll(doc, local) sets the expectation from the same local set the Library used for the consent sheet (amended: first version re-read the set at accept time, which left a gap if a chunk left the phone between the sheet and the tap); playChunk clears it (the tap is its own consent); the re-post path sets it for Play all when it plays on for free.",
+            "Tests: CreditsTest 2 cases (on-phone chunks skipped by the estimate, consent and repost cost; none to confirm when all are local); ChunkSourceTest 3 cases (refused with no request and the message, then loaded after a single-chunk tap clears it; still-local chunk reads from the phone; files cleared behind the set's back still refused) plus no retry. RED, then GREEN; 84 tests. Mutation spec mutations/FIX-008.json 10 of 10 killed; all earlier specs re-anchored and every anchor checked (TASK-003's factory and reset anchors fixed by hand).",
+            "Emulator, fake backend: three chunks played; the server's store deleted and chunk 1 removed from the phone; Play all hit a 404, re-posted and stopped with 'Expired ... (~286 credits)' (only chunk 1 counted; before, all three); then through a 3 s delay proxy, Play all's sheet asked for 1 chunk (~286), and while chunk 1 loaded the phone's audio files were deleted: chunk 1 played, chunk 2 was refused with 'No longer on this phone ... (~264 credits)' and the proxy saw no request for chunks 2 or 3; after a resume they read Not fetched and the next sheet asked for 2 chunks (~536). Whether Media3 surfaces the refusal at prefetch or on reaching the chunk wasn't distinguishable with 1 s clips.",
+            "Device proof for FIX-003 (labels filled in after launch on the emulator) recorded here.",
+            "Committed fix(android): don't ask to pay for chunks on the phone (009a3df)."
+        ],
+        "commit": "009a3df",
+        "verify": [
+            "host-test",
+            "mutation-checked",
+            "device"
+        ],
+        "found_in": "REVIEW-001",
+        "status": "done",
+        "created": "2026-12-25"
+    },
+    {
+        "id": "FIX-009",
+        "category": "fix",
+        "priority": 10,
+        "cycle": "cache",
+        "depends_on": "FIX-008",
+        "description": "Make the eviction test deterministic: the LRU evictor orders by last-touch time in milliseconds, so reads in the same millisecond tie and the wrong chunk can be evicted (failed 1 in 3 runs alongside other test classes).",
+        "steps": [
+            "Pause a few milliseconds between the test's reads",
+            "Run the three test classes together several times",
+            "Commit the change with a scoped test(android): ... message"
+        ],
+        "actual_steps": [
+            "LocalAudioTest's eviction test spaces its four reads 5 ms apart (the LRU evictor orders by last touch in milliseconds, and same-millisecond reads tied: it failed once in three runs alongside CreditsTest and ChunkSourceTest). Five runs of the three classes together pass; TASK-007's 'no size limit' mutant still killed; spotlessCheck passes.",
+            "Committed test(android): make the eviction test deterministic (1ce1873)."
+        ],
+        "commit": "1ce1873",
+        "verify": [
+            "host-test"
+        ],
+        "found_in": "FIX-008",
+        "status": "done",
+        "created": "2026-12-25"
+    },
+    {
+        "id": "REVIEW-001",
+        "category": "review",
+        "priority": 11,
+        "cycle": "cache",
+        "depends_on": [
+            "TASK-010",
+            "FIX-001",
+            "FIX-008",
+            "FIX-009"
+        ],
+        "description": "Review cycle cache with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
+        "steps": [
+            "Run the checks for what the cycle touched (from android/: ./gradlew testDebugUnitTest lintDebug spotlessCheck assembleDebug assembleRelease)",
+            "Maintainer pushes branch offline-cache/cache and opens a draft PR with a real description, so CI runs before the review",
+            "Dispatch the readout-code-reviewer subagent with the folder .claude/features/offline-cache/, base ref = the commit before this cycle's first commit, and tell it to write review-report-cache.md; it must check credits are never recorded twice or lost with the cache, the single SimpleCache instance, the labels' source of truth, delete with shared hashes, partial and failed loads, and the privacy copy; it must not read backend/.env, android/local.properties or android/secrets/, and must not call the real API",
+            "Verify every reviewer claim before reporting it; present open findings with a recommendation each and let the maintainer decide",
+            "Add one FIX item (found_in this review id) per accepted finding, each with its own commit; a BLOCKED verdict means the cycle is not done until they are",
+            "Bring review-report-cache.md to its final state: fix status per finding with SHAs, and a Resolution section",
+            "Run validate_kanban.py with --repo . to prove every commit SHA in this cycle exists",
+            "Close with the kanban commit; maintainer runs gh pr ready, then gh pr merge --merge --delete-branch, and checks every recorded SHA is reachable from main",
+            "No commit from this item beyond the review-close docs commit: suggest a scoped docs(offline-cache): ... message for the maintainer"
+        ],
+        "actual_steps": [
+            "Draft PR 24 opened by the maintainer; its android CI run passed before the review (3m34s).",
+            "readout-code-reviewer over 94295a4..9ee1c6a plus the working tree: PASS-WITH-FIXES, no P0/P1; 3 P2 and 7 P3. Its safe edits (synchronized refresh/remove, two missing test cases, closed test databases, a KDoc typo) were verified and kept as FIX-002.",
+            "Every claim checked before reporting. Maintainer accepted all recommendations (2026-12-25) and, for the re-post consent finding, chose an app-only guard over keeping the over-asking: FIX-003 to FIX-008. FIX-009 (a timing-dependent eviction test) was found while fixing. README privacy text left to TASK-011 (launch cycle); the view model's delete wiring stays device-checked only.",
+            "review-report-cache.md brought to its final state: fix status and SHA per finding, headings updated, a Resolution section. validate_kanban.py --repo . passes (24 items). No commit from this item beyond the review-close docs commit."
+        ],
+        "commit": null,
+        "verify": [
+            "review"
+        ],
+        "status": "done",
+        "created": "2026-12-24"
+    },
+    {
+        "id": "TASK-011",
+        "category": "task",
+        "priority": 12,
+        "cycle": "launch",
+        "depends_on": "REVIEW-001",
+        "description": "Measure replay time to first audio from the phone on the Pixel and update the READMEs: the cache section, the privacy text, Measured, and remove 'Cache audio on the phone' from What I'd do next.",
+        "steps": [
+            "Create branch offline-cache/launch from main",
+            "Pixel, local release build: at least five replays from the phone, plus one airplane-mode replay; compare with TASK-001's baseline",
+            "android/README.md: how the cache works, its limit, remove and delete, Clear cache, the numbers; README.md: Measured, Privacy, What I'd do next; backend README untouched unless it mentions client caching",
+            "Commit the change with a scoped docs: record the phone cache and its replay times message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "device",
+            "docs-only"
+        ],
+        "status": "todo",
+        "created": "2026-12-24"
+    },
+    {
+        "id": "TASK-012",
+        "category": "task",
+        "priority": 13,
+        "cycle": "launch",
+        "depends_on": "TASK-011",
+        "description": "Release v1.1.0: the maintainer tags main, release.yml publishes it, and the Release is checked (APK, checksum, mapping file, prod certificate, version 1.1.0 / 10100).",
+        "steps": [
+            "Maintainer tags v1.1.0 on main after its CI passes and pushes the tag; watch release.yml",
+            "Check the Release: readout-1.1.0.apk, .sha256 matching, readout-1.1.0-mapping.txt.gz present, latest and not a pre-release, certificate 8324bce7…ceb6, version 1.1.0 / 10100",
+            "Record it in progress.md",
+            "Commit the records with a scoped docs(offline-cache): record the v1.1.0 release message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "deployed"
+        ],
+        "status": "todo",
+        "created": "2026-12-24"
+    },
+    {
+        "id": "TASK-013",
+        "category": "task",
+        "priority": 14,
+        "cycle": "launch",
+        "depends_on": "TASK-012",
+        "description": "Install v1.1.0 from the Releases page over v1.0.1 on the Pixel and confirm the key and Library are kept, labels show, and a replay plays offline.",
+        "steps": [
+            "Maintainer downloads readout-1.1.0.apk from the Releases page and installs it over v1.0.1",
+            "Check version 1.1.0, the key saved, the Library intact with 'Cached in server' rows, play a chunk, then replay it in airplane mode as 'Cached locally'",
+            "Record the result in progress.md",
+            "Commit the records with a scoped docs(offline-cache): record the update check message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "device"
+        ],
+        "status": "todo",
+        "created": "2026-12-24"
+    },
+    {
+        "id": "REVIEW-002",
+        "category": "review",
+        "priority": 15,
+        "cycle": "launch",
+        "depends_on": "TASK-013",
+        "description": "Review cycle launch with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
+        "steps": [
+            "Run the checks for what the cycle touched (from android/: ./gradlew testDebugUnitTest lintDebug spotlessCheck assembleDebug assembleRelease)",
+            "Maintainer pushes branch offline-cache/launch and opens a draft PR with a real description, so CI runs before the review",
+            "Dispatch the readout-code-reviewer subagent with the folder .claude/features/offline-cache/, base ref = the commit before this cycle's first commit, and tell it to write review-report-launch.md; it must check the published Release against the PRD, the READMEs' numbers and privacy text, and that the feature's records carry no personal details; it must not read backend/.env, android/local.properties or android/secrets/, and must not call the real API",
+            "Verify every reviewer claim before reporting it; present open findings with a recommendation each and let the maintainer decide",
+            "Add one FIX item (found_in this review id) per accepted finding, each with its own commit; a BLOCKED verdict means the cycle is not done until they are",
+            "Bring review-report-launch.md to its final state: fix status per finding with SHAs, and a Resolution section",
+            "Run validate_kanban.py with --repo . to prove every commit SHA in this cycle exists",
+            "Close with the kanban commit; maintainer runs gh pr ready, then gh pr merge --merge --delete-branch, and checks every recorded SHA is reachable from main",
+            "No commit from this item beyond the review-close docs commit: suggest a scoped docs(offline-cache): ... message for the maintainer"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "review"
+        ],
+        "status": "todo",
+        "created": "2026-12-24"
+    }
+]

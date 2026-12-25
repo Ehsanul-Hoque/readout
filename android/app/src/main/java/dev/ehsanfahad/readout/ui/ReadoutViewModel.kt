@@ -9,10 +9,12 @@ import dev.ehsanfahad.readout.data.DocumentWithChunks
 import dev.ehsanfahad.readout.data.FirstAudioTimes
 import dev.ehsanfahad.readout.data.SampleDocuments
 import dev.ehsanfahad.readout.data.VoiceDto
+import dev.ehsanfahad.readout.data.notFetchedOnPhone
 import dev.ehsanfahad.readout.data.toApiError
 import dev.ehsanfahad.readout.playback.NowPlaying
 import dev.ehsanfahad.readout.playback.PlayerConnection
 import dev.ehsanfahad.readout.playback.Queue
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -63,7 +65,7 @@ class ReadoutViewModel(
         container.settings.firstAudioTimes.stateIn(
             viewModelScope,
             SharingStarted.Eagerly,
-            FirstAudioTimes(null, null, null),
+            FirstAudioTimes(null, null, null, null),
         )
 
     /** Home's message for a failed Generate, or null. */
@@ -167,10 +169,26 @@ class ReadoutViewModel(
         }
     }
 
+    /** Hashes of the chunks whose whole audio is on the phone: the Library's "Cached locally" rows. */
+    val localChunks: StateFlow<Set<String>> = container.localAudio.complete
+
+    /** Re-reads what is on the phone, for audio that disappeared while the app was away (Android's "Clear cache"). */
+    fun checkLocalAudio() {
+        viewModelScope.launch(Dispatchers.IO) { container.localAudio.forgetMissingFiles() }
+    }
+
+    /** Drops a chunk's audio from the phone only; the server copy and the recorded credits stay. */
+    fun removeFromPhone(hash: String) {
+        viewModelScope.launch(Dispatchers.IO) { container.localAudio.remove(hash) }
+    }
+
     fun deleteDocument(id: Long) {
         // Stop first, so the player doesn't go on fetching chunks of a document that no longer exists.
         if (nowPlaying.value?.chunk?.documentId == id) player.stop()
-        viewModelScope.launch { container.repository.delete(id) }
+        viewModelScope.launch(Dispatchers.IO) {
+            // Its audio leaves the phone too, except chunks another document still has.
+            container.localAudio.remove(container.repository.delete(id))
+        }
     }
 
     /** What is in the player and whether it plays: for the Library, its mini player and Home's sample button. */
@@ -181,14 +199,26 @@ class ReadoutViewModel(
     /** Why the last chunk failed to load (no key, out of credits, ...), or null. */
     val playbackError: StateFlow<String?> = container.chunks.error
 
-    /** Plays the whole document from where it was left, or pauses/resumes it. */
-    fun playAll(doc: DocumentWithChunks) = play(Queue.all(doc, BuildConfig.BASE_URL))
+    /**
+     * Plays the whole document from where it was left. [local] is the set the consent was decided with: chunks
+     * it skipped as on the phone must not be generated if they leave it before their turn.
+     */
+    fun playAll(
+        doc: DocumentWithChunks,
+        local: Set<String>,
+    ) {
+        container.chunks.expectOnPhone(doc.notFetchedOnPhone(local))
+        play(Queue.all(doc, BuildConfig.BASE_URL))
+    }
 
     /** Plays one chunk (its row shows what it costs), or pauses/resumes it. */
     fun playChunk(
         doc: DocumentWithChunks,
         chunk: Chunk,
-    ) = play(Queue.one(doc, chunk, BuildConfig.BASE_URL))
+    ) {
+        container.chunks.expectOnPhone(emptyMap()) // tapping one chunk is its own consent
+        play(Queue.one(doc, chunk, BuildConfig.BASE_URL))
+    }
 
     fun togglePlayback() = player.toggle()
 
