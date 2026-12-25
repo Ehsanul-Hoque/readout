@@ -598,13 +598,17 @@
             "android/README.md: how the cache works, its limit, remove and delete, Clear cache, the numbers; README.md: Measured, Privacy, What I'd do next; backend README untouched unless it mentions client caching",
             "Commit the change with a scoped docs: record the phone cache and its replay times message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Branch offline-cache/launch created from main (11668db).",
+            "Amended: measured on a local release build of main (1.0.3, prod key) installed over 1.0.2, keeping the Library; five replays from the phone 229-476 ms, median 241; one with the app's network blocked 234 ms. Numbers in progress.md.",
+            "README.md: phone cache under How it works, the replay numbers under Measured, a privacy bullet, What I'd do next updated (cache line removed; a server-side 'cached audio only' request added). android/README.md: labels and cache under What it does, three-way TTFA, a replay table, LocalAudio in the file map, two known limitations. Backend README untouched (it doesn't describe client caching)."
+        ],
         "commit": null,
         "verify": [
             "device",
             "docs-only"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-24"
     },
     {

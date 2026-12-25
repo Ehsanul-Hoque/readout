@@ -84,3 +84,9 @@
 - **Emulator, fake backend**, scratch debug build with a 40 KB limit (not committed): three 16.7 KB chunks played in turn; the third evicted the first, whose row turned "Cached in server" at once.
 - Not checked: the notification's own buttons (same media session as the headphone buttons), and the expired path for a chunk not on the phone (unchanged code; can't be staged against the hosted server).
 - Device state now: Pixel, Poco and HONOR run 1.0.2 (prod key); the emulator runs the debug build with a fake key.
+
+## [2026-12-26 01:20] TASK-011: replay times from the phone, and the READMEs
+- Build: branch offline-cache/launch from main (11668db); a local release build of main as 1.0.3 (prod key, certificate matching the pin) installed over 1.0.2 on the Pixel 7 Pro, key and Library kept. No credits spent (TASK-001's chunk, already on the phone).
+- Time to first audio, the same 91-character chunk, from the phone: 476, 241, 234, 229, 256 ms (median 241 ms); with Readout's network blocked (per-app block, restored after): 234 ms. Baseline from the server's cache on v1.0.1 (TASK-001): median 896 ms. The 1.0.2 test build in TASK-010 measured 536-790 ms; the likely difference is FIX-004 (the per-read file sweep), not measured separately.
+- README.md: "Cached on the phone too" under How it works; the phone replay numbers under Measured; a privacy bullet for played audio on the phone; "Cache audio on the phone" removed from What I'd do next, and a "cached audio only" server request added there. android/README.md: the labels and the phone cache under What it does, the three-way time-to-first-audio, a "Replays from the phone" table, LocalAudio in the file map, two known limitations (a stale "Cached in server", a chunk refused mid-play).
+- Files modified: README.md, android/README.md, progress.md.
