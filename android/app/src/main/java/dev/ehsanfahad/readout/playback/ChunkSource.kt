@@ -143,6 +143,9 @@ private class ChunkOrSample(
     private var hash: String? = null
     private var failed = false
 
+    /** Whether the chunk's whole audio was on the phone when this read began: then a failure leaves it. */
+    private var wasComplete = false
+
     override fun addTransferListener(listener: TransferListener) {
         chunk.addTransferListener(listener)
         sample.addTransferListener(listener)
@@ -155,6 +158,7 @@ private class ChunkOrSample(
                 .startsWith("/v1/chunks/")
         hash = if (isChunk) LocalAudio.keyFactory.buildCacheKey(dataSpec) else null
         failed = false
+        wasComplete = hash in local.complete.value
         current = if (isChunk) chunk else sample
         // The player asks the cache to skip audio of unknown length (a live stream could be endless). A fresh
         // chunk streams without a length while it is generated, yet always ends: keep it.
@@ -177,7 +181,7 @@ private class ChunkOrSample(
             current?.close()
         } finally {
             current = null
-            hash?.let { if (failed) local.remove(it) else local.refresh() }
+            hash?.let { if (failed && !wasComplete) local.remove(it) else local.refresh() }
             hash = null
         }
     }

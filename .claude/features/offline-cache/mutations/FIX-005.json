@@ -1,0 +1,28 @@
+{
+    "tests": [
+        "*ChunkSourceTest"
+    ],
+    "mutations": [
+        {
+            "name": "completeness never noted",
+            "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
+            "line": 161,
+            "old": "wasComplete = hash in local.complete.value",
+            "new": "wasComplete = false"
+        },
+        {
+            "name": "complete chunks dropped on failure",
+            "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
+            "line": 184,
+            "old": "failed && !wasComplete",
+            "new": "failed"
+        },
+        {
+            "name": "partial bytes kept on failure",
+            "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
+            "line": 184,
+            "old": "failed && !wasComplete",
+            "new": "failed && wasComplete"
+        }
+    ]
+}

@@ -281,6 +281,29 @@ class ChunkSourceTest {
     }
 
     @Test
+    fun aFailedReadOfAChunkAlreadyOnThePhoneKeepsIt() {
+        // E.g. a skip that interrupts reading the phone's copy: only partial bytes are ever dropped.
+        library("aaaa")
+        answerFresh(credits = 253)
+        read(chunkUrl("aaaa"))
+        val source = chunks.dataSourceFactory().createDataSource()
+        val pastTheEnd =
+            playerSpec(chunkUrl("aaaa"))
+                .buildUpon()
+                .setPosition(AUDIO.size + 100L)
+                .build()
+        try {
+            source.open(pastTheEnd)
+        } catch (_: IOException) {
+        } finally {
+            source.close()
+        }
+
+        assertEquals(setOf("aaaa"), local.complete.value)
+        assertEquals(1, server.requestCount)
+    }
+
+    @Test
     fun aVoiceSampleIsNotKeptOnThePhone() {
         answer(200)
         answer(200)

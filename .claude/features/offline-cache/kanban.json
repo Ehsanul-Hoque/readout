@@ -403,15 +403,16 @@
         "actual_steps": [
             "LocalAudio.refresh() only recomputes the set; the missing-file sweep moved to forgetMissingFiles() (sweep, then refresh), which only the Library's resume check (checkLocalAudio) calls. Chunk reads no longer stat every cached file.",
             "LocalAudioTest's cleared-cache test calls forgetMissingFiles and, added, first checks it keeps chunks whose files exist (a TASK-007 mutant survived without that).",
-            "Mutation spec mutations/FIX-004.json 1 of 1 killed; TASK-007 re-anchored, 4 of 4; TASK-002 re-anchored, and its 'removal not reflected' mutant corrected by hand to remove()'s refresh (the re-anchor had moved it to the new method's copy), 7 of 7. spotlessCheck and testDebugUnitTest pass."
+            "Mutation spec mutations/FIX-004.json 1 of 1 killed; TASK-007 re-anchored, 4 of 4; TASK-002 re-anchored, and its 'removal not reflected' mutant corrected by hand to remove()'s refresh (the re-anchor had moved it to the new method's copy), 7 of 7. spotlessCheck and testDebugUnitTest pass.",
+            "Committed fix(android): check for cleared files only on resume (40941e1)."
         ],
-        "commit": null,
+        "commit": "40941e1",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
         "found_in": "REVIEW-001",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-25"
     },
     {
@@ -426,14 +427,19 @@
             "Test: a complete chunk whose read fails stays complete",
             "Commit the change with its own scoped fix(...) message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "ChunkOrSample notes at open whether the chunk's whole audio is already on the phone (wasComplete, from LocalAudio.complete); on a failed open or read it removes the chunk's bytes only if it wasn't, so a skip interrupting a local read no longer deletes the offline copy.",
+            "ChunkSourceTest: a chunk fully downloaded, then opened past its end (a real failure from the cache), stays complete and needs no new request. RED, then GREEN; 17 tests.",
+            "Mutation spec mutations/FIX-005.json 3 of 3 killed; TASK-003 re-anchored with its 'failed bytes kept' mutant rewritten for the new condition (8 of 8), FIX-001 re-anchored (3 of 3), anchors printed and read. spotlessCheck and testDebugUnitTest pass.",
+            "Known gap, accepted: just after launch the local set is empty until the background refresh (FIX-003), so a failure in that first moment still drops a complete chunk; it costs one re-download, never credits."
+        ],
         "commit": null,
         "verify": [
             "host-test",
             "mutation-checked"
         ],
         "found_in": "REVIEW-001",
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-25"
     },
     {
