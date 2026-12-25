@@ -70,3 +70,17 @@
 - Checked on the emulator at font scale 1.5; "200 MB" now uses a non-breaking space so it doesn't split.
 - Files modified: ui/AboutScreen.kt.
 - Notes for next developer: the READMEs' privacy and cache text is updated in TASK-011 (launch cycle).
+
+## [2026-12-25 13:20] TASK-010: device run of the cache cycle
+- Budget 300 credits, **95 spent**: one fresh chunk ("Three habits…", shared by samples 2 and 3, estimate 237).
+- Builds: the Pixel got a local release build 1.0.2 signed with the prod key (certificate matching the pin) over v1.0.1, so the key and Library stayed; the Poco and HONOR got the same build over 1.0.1. Offline on the Pixel used Android's per-app network block (`cmd connectivity set-chain3-enabled true` + `set-package-networking-enabled false dev.ehsanfahad.readout`), since airplane mode would cut wireless adb; Home showed "Can't reach the Readout server." while it was on. Both settings restored afterwards.
+- **Pixel 7 Pro, hosted server** (time to first audio, TTFA log):
+  - TASK-001's chunk, first play after the update: 1,953 ms, server; then five replays from the phone: 790, 590, 536, 545, 617 ms (median 590 ms, against the server baseline median of 896 ms in TASK-001); offline replay 576 ms. Most of the remaining time is the player starting, not the network.
+  - Labels changed live. The shared chunk turned "Cached locally" in both samples; deleting sample 3 kept sample 2's shared row local; Remove from phone turned it to "Cached in server", and the replay came from the server (1,411 ms) and turned it local again, credits unchanged at 95.
+  - Android's Clear cache (done by the maintainer with the app in the background): back in the Library the row read "Cached in server"; still so after a force-stop and relaunch.
+  - Screen-off playback continued (media session PLAYING, phone dozing); headphone pause/play worked twice; resume after a force-stop picked up at 3.2 s after pausing at 2.8 s.
+- **Poco X3**: shared chunk from the server 1,624 ms, then from the phone 335 ms; label "Cached locally". No offline check (Android 12 has no per-app block; proven on the Pixel).
+- **HONOR Pad X9**: data kept, new labels correct in landscape. Playback skipped by the maintainer: the install is on variant "rules" with a fake key, so its chunks would need real credits.
+- **Emulator, fake backend**, scratch debug build with a 40 KB limit (not committed): three 16.7 KB chunks played in turn; the third evicted the first, whose row turned "Cached in server" at once.
+- Not checked: the notification's own buttons (same media session as the headphone buttons), and the expired path for a chunk not on the phone (unchanged code; can't be staged against the hosted server).
+- Device state now: Pixel, Poco and HONOR run 1.0.2 (prod key); the emulator runs the debug build with a fake key.

@@ -289,13 +289,14 @@
         "actual_steps": [
             "AboutScreen: Credits says a replay from this phone or the server is free; 'Cache' renamed 'Cache on the server' (text unchanged); new 'Cache on this phone' section: replays at once, offline and after the server forgets; the three labels; long-press Remove from phone; 200 MB, played longest ago first; delete keeps shared chunks; Android's Clear cache; private storage, not encrypted beyond that. Sample documents uses the new label names.",
             "Strings re-wrapped evenly by a script (each line as close to 120 characters as the words allow). Added: '200\\u00A0MB' with a non-breaking space, after the large-font check showed 200 and MB on separate lines.",
-            "Emulator, debug build, font scale 1.5: About scrolls and both cache sections read correctly; font scale reset to 1.0 and the emulator shut down afterwards. lintDebug, spotlessCheck, assembleDebug pass."
+            "Emulator, debug build, font scale 1.5: About scrolls and both cache sections read correctly; font scale reset to 1.0 and the emulator shut down afterwards. lintDebug, spotlessCheck, assembleDebug pass.",
+            "Committed docs(android): explain the phone cache in About (72814b2)."
         ],
-        "commit": null,
+        "commit": "72814b2",
         "verify": [
             "device"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-24"
     },
     {
@@ -318,12 +319,20 @@
             "Record the results in progress.md and mark the device-checked items",
             "Commit the records with a scoped docs(offline-cache): record the device run message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Budget 300 credits agreed; 95 spent (one fresh chunk, the paragraph shared by samples 2 and 3; estimate 237).",
+            "Amended: the Pixel got a local release build 1.0.2 (prod key from local.properties, certificate matching the pin) installed over v1.0.1, which kept the key and the Library, instead of a debug-signed build needing an uninstall. Airplane mode would drop wireless adb, so offline = Android's per-app network block (cmd connectivity set-chain3-enabled / set-package-networking-enabled), confirmed by Home's 'Can't reach the Readout server.'.",
+            "Pixel, hosted server: TASK-001's chunk played from the server (1,953 ms, server), then five replays from the phone 536-790 ms (median 590; baseline median 896); offline replay 576 ms; labels live; shared chunk turned local in both samples; deleting sample 3 kept sample 2's shared row local; Remove from phone then replay (server, 1,411 ms, credits unchanged); Clear cache from Android's settings with the app running (done by the maintainer) turned rows to Cached in server, still so after a force-stop; screen-off playback PLAYING; headphone pause/play twice; resume after force-stop (paused 2.8 s, resumed 3.2 s).",
+            "Poco X3 (1.0.2 installed over 1.0.1, data kept): sample 2 generated, shared chunk from the server 1,624 ms then from the phone 335 ms, label Cached locally. Offline not checked there (no per-app block on Android 12; proven on the Pixel).",
+            "HONOR Pad (1.0.2 over 1.0.1, data kept): Library labels in landscape correct. Playback skipped by the maintainer's decision: the install is on variant rules with a fake key, so its chunks would need real credits.",
+            "Emulator, fake backend, scratch debug build with a 40 KB limit (not committed; the normal build reinstalled after): three 16.7 KB chunks played in turn; the third evicted the first and its row turned Cached in server live.",
+            "Not checked: the notification's own buttons (the same media session the headphones drove), and the expired path for a chunk not on the phone (code unchanged, can't be staged against the hosted server)."
+        ],
         "commit": null,
         "verify": [
             "device"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-24"
     },
     {
