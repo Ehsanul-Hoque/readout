@@ -32,16 +32,24 @@ class LocalAudio(
     val complete: StateFlow<Set<String>> = _complete.asStateFlow()
 
     /**
-     * Reads which hashes are complete from the cache again. A hash whose files are gone (Android's "Clear cache"
-     * while the app runs) is dropped from the cache too, so its index matches the disk. Synchronized: loader
-     * threads and the screens call it at once, and a set read earlier must not overwrite a newer one.
+     * Reads which hashes are complete from the cache again. Synchronized: loader threads and the screens call
+     * it at once, and a set read earlier must not overwrite a newer one.
      */
     @Synchronized
     fun refresh() {
+        _complete.value = completeHashes()
+    }
+
+    /**
+     * Drops hashes whose files are gone (Android's "Clear cache" while the app runs), so the cache's index
+     * matches the disk, then refreshes. Checks every file, so it runs when the Library shows, not per read.
+     */
+    @Synchronized
+    fun forgetMissingFiles() {
         cache.keys
             .filter { key -> cache.getCachedSpans(key).any { it.file?.exists() == false } }
             .forEach(cache::removeResource)
-        _complete.value = completeHashes()
+        refresh()
     }
 
     // Complete: the length is known (the download reached its end, or the server sent it) and every byte is here.

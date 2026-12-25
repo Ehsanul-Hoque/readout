@@ -138,10 +138,11 @@ class LocalAudioTest {
         // Android's "Clear cache" deletes the files while the app may still be running.
         read("aaa")
         read("bbb")
-        local.refresh()
+        local.forgetMissingFiles()
+        assertEquals(setOf("aaa", "bbb"), local.complete.value) // files still there: nothing dropped
         folder.root.listFiles()!!.forEach { it.deleteRecursively() }
 
-        local.refresh()
+        local.forgetMissingFiles()
 
         assertEquals(emptySet<String>(), local.complete.value)
         assertEquals(emptySet<String>(), local.cache.keys)

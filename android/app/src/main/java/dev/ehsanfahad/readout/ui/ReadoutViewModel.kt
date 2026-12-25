@@ -173,7 +173,7 @@ class ReadoutViewModel(
 
     /** Re-reads what is on the phone, for audio that disappeared while the app was away (Android's "Clear cache"). */
     fun checkLocalAudio() {
-        viewModelScope.launch(Dispatchers.IO) { container.localAudio.refresh() }
+        viewModelScope.launch(Dispatchers.IO) { container.localAudio.forgetMissingFiles() }
     }
 
     /** Drops a chunk's audio from the phone only; the server copy and the recorded credits stay. */

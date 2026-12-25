@@ -376,15 +376,16 @@
             "LocalAudio's set starts empty instead of being read in the constructor (that read waits for SimpleCache's index and folder scan, and the container is built on the main thread); AppContainer launches the first refresh on Dispatchers.IO.",
             "LocalAudioTest's restart test now asserts the set is empty at creation and holds the complete hash after a refresh (RED against the old constructor read, then GREEN).",
             "Mutation spec mutations/FIX-003.json 1 of 1 killed; TASK-002's 'set empty at start' mutant removed (that line is gone), TASK-002 and TASK-007 re-anchored and read: 7 and 4 killed. spotlessCheck, testDebugUnitTest, lintDebug, assembleDebug pass.",
-            "Device check (labels fill in just after launch) deferred to FIX-008's device run, which installs a new build."
+            "Device check (labels fill in just after launch) deferred to FIX-008's device run, which installs a new build.",
+            "Committed fix(android): read the local cache off the main thread (a0df3f0); device proof in FIX-008's run."
         ],
-        "commit": null,
+        "commit": "a0df3f0",
         "verify": [
             "host-test",
             "device"
         ],
         "found_in": "REVIEW-001",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-25"
     },
     {
@@ -399,14 +400,18 @@
             "Tests follow the split",
             "Commit the change with its own scoped fix(...) message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "LocalAudio.refresh() only recomputes the set; the missing-file sweep moved to forgetMissingFiles() (sweep, then refresh), which only the Library's resume check (checkLocalAudio) calls. Chunk reads no longer stat every cached file.",
+            "LocalAudioTest's cleared-cache test calls forgetMissingFiles and, added, first checks it keeps chunks whose files exist (a TASK-007 mutant survived without that).",
+            "Mutation spec mutations/FIX-004.json 1 of 1 killed; TASK-007 re-anchored, 4 of 4; TASK-002 re-anchored, and its 'removal not reflected' mutant corrected by hand to remove()'s refresh (the re-anchor had moved it to the new method's copy), 7 of 7. spotlessCheck and testDebugUnitTest pass."
+        ],
         "commit": null,
         "verify": [
             "host-test",
             "mutation-checked"
         ],
         "found_in": "REVIEW-001",
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-25"
     },
     {
