@@ -45,6 +45,7 @@ import kotlin.concurrent.thread
 class ChunkSourceTest {
     @get:Rule val folder = TemporaryFolder()
     private val server = MockWebServer()
+    private val database = StandaloneDatabaseProvider(RuntimeEnvironment.getApplication())
     private lateinit var local: LocalAudio
     private lateinit var db: ReadoutDb
     private var key: String? = "sk_test_key_0123456789"
@@ -61,8 +62,7 @@ class ChunkSourceTest {
                 .setQueryExecutor { it.run() }
                 .setTransactionExecutor { it.run() }
                 .build()
-        local =
-            LocalAudio(folder.root, 10L * 1024 * 1024, StandaloneDatabaseProvider(RuntimeEnvironment.getApplication()))
+        local = LocalAudio(folder.root, 10L * 1024 * 1024, database)
         chunks =
             ChunkSource(
                 server.url("/").toString(),
@@ -79,6 +79,7 @@ class ChunkSourceTest {
     fun tearDown() {
         db.close()
         local.release()
+        database.close()
         server.close()
     }
 
@@ -213,6 +214,21 @@ class ChunkSourceTest {
 
         server.takeRequest(5, TimeUnit.SECONDS)
         assertEquals("bytes=1000-", server.takeRequest(5, TimeUnit.SECONDS)!!.headers["Range"])
+        assertEquals(listOf(ChunkStatus.FRESH to 253), stored(id))
+        assertEquals(setOf("aaaa"), local.complete.value)
+    }
+
+    @Test
+    fun aChunkStoppedPartWayWhileStillGeneratingFinishesFromTheSameStreamWithoutCountingCreditsAgain() {
+        val id = library("aaaa")
+        answerFresh(credits = 253)
+        read(chunkUrl("aaaa"), upTo = 1000)
+        // Still generating: the server joins the request to the running generation, from its start, ignoring the
+        // range, and charges the joiner nothing.
+        answerFresh(credits = 0)
+
+        assertEquals(AUDIO.toList(), read(chunkUrl("aaaa")).toList())
+
         assertEquals(listOf(ChunkStatus.FRESH to 253), stored(id))
         assertEquals(setOf("aaaa"), local.complete.value)
     }

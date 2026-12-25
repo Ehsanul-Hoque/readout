@@ -31,8 +31,10 @@ class LocalAudio(
 
     /**
      * Reads which hashes are complete from the cache again. A hash whose files are gone (Android's "Clear cache"
-     * while the app runs) is dropped from the cache too, so its index matches the disk.
+     * while the app runs) is dropped from the cache too, so its index matches the disk. Synchronized: loader
+     * threads and the screens call it at once, and a set read earlier must not overwrite a newer one.
      */
+    @Synchronized
     fun refresh() {
         cache.keys
             .filter { key -> cache.getCachedSpans(key).any { it.file?.exists() == false } }
@@ -49,6 +51,7 @@ class LocalAudio(
 
     fun remove(hash: String) = remove(listOf(hash))
 
+    @Synchronized
     fun remove(hashes: Collection<String>) {
         hashes.forEach(cache::removeResource)
         refresh()

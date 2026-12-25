@@ -326,14 +326,171 @@
             "Poco X3 (1.0.2 installed over 1.0.1, data kept): sample 2 generated, shared chunk from the server 1,624 ms then from the phone 335 ms, label Cached locally. Offline not checked there (no per-app block on Android 12; proven on the Pixel).",
             "HONOR Pad (1.0.2 over 1.0.1, data kept): Library labels in landscape correct. Playback skipped by the maintainer's decision: the install is on variant rules with a fake key, so its chunks would need real credits.",
             "Emulator, fake backend, scratch debug build with a 40 KB limit (not committed; the normal build reinstalled after): three 16.7 KB chunks played in turn; the third evicted the first and its row turned Cached in server live.",
-            "Not checked: the notification's own buttons (the same media session the headphones drove), and the expired path for a chunk not on the phone (code unchanged, can't be staged against the hosted server)."
+            "Not checked: the notification's own buttons (the same media session the headphones drove), and the expired path for a chunk not on the phone (code unchanged, can't be staged against the hosted server).",
+            "Committed docs(offline-cache): record the device run (9ee1c6a). Device proof for TASK-003, FIX-001, TASK-005, TASK-006, TASK-007 and TASK-008."
         ],
-        "commit": null,
+        "commit": "9ee1c6a",
         "verify": [
             "device"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-24"
+    },
+    {
+        "id": "FIX-002",
+        "category": "fix",
+        "priority": 10,
+        "cycle": "cache",
+        "depends_on": "TASK-010",
+        "description": "Keep the reviewer's safe fixes: LocalAudio refresh/remove synchronized, a test for a part-way chunk finished while the server still generates, a status-line assertion for a local NOT_FETCHED chunk, test database providers closed, a KDoc typo.",
+        "steps": [
+            "Reviewer's edits kept and checked (tests, spotless)",
+            "Commit the change with its own scoped fix(...) message"
+        ],
+        "actual_steps": [
+            "Reviewer's working-tree edits checked and kept: @Synchronized on LocalAudio.refresh and remove (a stale set could overwrite a newer one from another thread); ChunkSourceTest case for a chunk stopped part-way and finished while the server still generates (200 miss from byte 0, 0 credits: audio exact, credits unchanged, complete); CreditsTest assertion for a NOT_FETCHED chunk on the phone; LocalAudioTest and ChunkSourceTest close their StandaloneDatabaseProvider; KDoc parameter name fixed. testDebugUnitTest (78, 0 failures) and spotlessCheck pass."
+        ],
+        "commit": null,
+        "verify": [
+            "host-test"
+        ],
+        "found_in": "REVIEW-001",
+        "status": "to-be-tested",
+        "created": "2026-12-25"
+    },
+    {
+        "id": "FIX-003",
+        "category": "fix",
+        "priority": 10,
+        "cycle": "cache",
+        "depends_on": "FIX-002",
+        "description": "Build the local set off the main thread: LocalAudio starts with an empty set and the app container reads it on a background thread, since SimpleCache's first read waits for its index and folder scan.",
+        "steps": [
+            "Start complete as empty; container launches refresh on Dispatchers.IO",
+            "Adjust LocalAudioTest's restart test to refresh before asserting",
+            "Mutation check where it applies",
+            "Commit the change with its own scoped fix(...) message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "device"
+        ],
+        "found_in": "REVIEW-001",
+        "status": "todo",
+        "created": "2026-12-25"
+    },
+    {
+        "id": "FIX-004",
+        "category": "fix",
+        "priority": 10,
+        "cycle": "cache",
+        "depends_on": "FIX-003",
+        "description": "Run the missing-file sweep only from the Library's resume check, not after every chunk read.",
+        "steps": [
+            "Split the sweep out of refresh() into its own method; checkLocalAudio calls it",
+            "Tests follow the split",
+            "Commit the change with its own scoped fix(...) message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "found_in": "REVIEW-001",
+        "status": "todo",
+        "created": "2026-12-25"
+    },
+    {
+        "id": "FIX-005",
+        "category": "fix",
+        "priority": 10,
+        "cycle": "cache",
+        "depends_on": "FIX-004",
+        "description": "A failed read keeps a chunk that was already complete on the phone (e.g. a skip interrupting a local read); only partial bytes are dropped.",
+        "steps": [
+            "ChunkOrSample notes whether the chunk was complete at open; on failure removes it only if it wasn't",
+            "Test: a complete chunk whose read fails stays complete",
+            "Commit the change with its own scoped fix(...) message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "found_in": "REVIEW-001",
+        "status": "todo",
+        "created": "2026-12-25"
+    },
+    {
+        "id": "FIX-006",
+        "category": "fix",
+        "priority": 10,
+        "cycle": "cache",
+        "depends_on": "FIX-005",
+        "description": "One helper for a chunk's hash from its URL, used by the cache key, ChunkSource and Measurements.",
+        "steps": [
+            "Extract the helper; replace the three copies",
+            "Tests stay green",
+            "Commit the change with its own scoped fix(...) message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test"
+        ],
+        "found_in": "REVIEW-001",
+        "status": "todo",
+        "created": "2026-12-25"
+    },
+    {
+        "id": "FIX-007",
+        "category": "fix",
+        "priority": 10,
+        "cycle": "cache",
+        "depends_on": "FIX-006",
+        "description": "Correct the PRD: after a re-post a chunk on the phone can be NOT_FETCHED again; record the consent guard decision (FIX-008) in an Update Log entry.",
+        "steps": [
+            "Amend the credits decision and append an Update Log entry",
+            "Commit the change with its own scoped fix(...) message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "docs-only"
+        ],
+        "found_in": "REVIEW-001",
+        "status": "todo",
+        "created": "2026-12-25"
+    },
+    {
+        "id": "FIX-008",
+        "category": "fix",
+        "priority": 10,
+        "cycle": "cache",
+        "depends_on": "FIX-007",
+        "description": "Consent guard: Play all and the card's estimate don't count chunks on the phone, and the download step refuses (no request) a NOT_FETCHED chunk that is no longer on the phone and wasn't counted in the consent, stopping with the existing 'Play again to generate it (~N credits)' message.",
+        "steps": [
+            "Consent and estimates take the local set and skip local chunks; record which hashes the consent covered",
+            "ChunkOrSample refuses to open, without a request, a chunk that is NOT_FETCHED, not complete locally and not consented; the service reports the cost message",
+            "Tests: consent skips local chunks; a disappeared uncounted chunk makes no request; a counted one still loads",
+            "Mutation spec",
+            "Device check: a re-posted document whose local chunk is removed stops at it, before any request",
+            "Commit the change with its own scoped fix(...) message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked",
+            "device"
+        ],
+        "found_in": "REVIEW-001",
+        "status": "todo",
+        "created": "2026-12-25"
     },
     {
         "id": "REVIEW-001",
@@ -342,7 +499,8 @@
         "cycle": "cache",
         "depends_on": [
             "TASK-010",
-            "FIX-001"
+            "FIX-001",
+            "FIX-008"
         ],
         "description": "Review cycle cache with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
         "steps": [

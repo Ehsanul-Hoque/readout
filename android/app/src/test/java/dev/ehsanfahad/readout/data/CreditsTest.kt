@@ -34,6 +34,8 @@ class CreditsTest {
         assertEquals("Cached locally · 0 cr · 465 ch", cached.statusLine(local = true))
         assertEquals("Cached in server · 102 cr · 266 ch", fresh.statusLine(local = false))
         assertEquals("Cached in server · 0 cr · 465 ch", cached.statusLine(local = false))
+        // Marked not fetched again by a re-post after the server forgot it, yet still on the phone.
+        assertEquals("Cached locally · 50 cr · 300 ch", chunk(3, 300, ChunkStatus.NOT_FETCHED, 50).statusLine(true))
     }
 
     @Test

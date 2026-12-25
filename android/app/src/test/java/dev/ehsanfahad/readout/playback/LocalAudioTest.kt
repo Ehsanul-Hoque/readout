@@ -33,9 +33,12 @@ class LocalAudioTest {
     }
 
     @After
-    fun tearDown() = local.release()
+    fun tearDown() {
+        local.release()
+        database.close()
+    }
 
-    /** Reads [bytes] of a chunk's audio through the cache, as the player would, stopping after [upTo] bytes. */
+    /** Reads a chunk's audio through the cache, as the player would, stopping after [upTo] bytes. */
     private fun read(
         hash: String,
         upTo: Int = AUDIO.size,
