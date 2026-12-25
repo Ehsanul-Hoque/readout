@@ -94,7 +94,7 @@ data class Queue(
         ) = MediaItem
             .Builder()
             .setMediaId(ChunkRef(documentId, index).mediaId)
-            .setUri("$baseUrl/v1/chunks/$hash.mp3")
+            .setUri(chunkUrl(baseUrl, hash))
             .setMediaMetadata(
                 MediaMetadata
                     .Builder()
@@ -105,3 +105,18 @@ data class Queue(
             ).build()
     }
 }
+
+/** Where the server serves a chunk's audio: `<server>/v1/chunks/<hash>.mp3`. */
+private const val CHUNK_PATH = "/v1/chunks/"
+
+internal fun chunkUrl(
+    baseUrl: String,
+    hash: String,
+) = "$baseUrl$CHUNK_PATH$hash.mp3"
+
+/** The chunk hash in a URL path, or null when the path is no chunk's (a voice sample). */
+internal fun chunkHash(path: String?): String? =
+    path
+        ?.takeIf { it.startsWith(CHUNK_PATH) }
+        ?.removePrefix(CHUNK_PATH)
+        ?.removeSuffix(".mp3")

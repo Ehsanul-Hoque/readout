@@ -81,8 +81,7 @@ class ChunkSource(
 
     private fun record(chain: Interceptor.Chain): Response {
         // Only chunk audio is recorded and timed; anything else (a voice sample) just loads.
-        val path = chain.request().url.encodedPath
-        if (!path.startsWith("/v1/chunks/")) return chain.proceed(chain.request())
+        val hash = chunkHash(chain.request().url.encodedPath) ?: return chain.proceed(chain.request())
         val keySent = chain.request().header(KEY_HEADER) != null
         val response =
             try {
@@ -92,10 +91,6 @@ class ChunkSource(
                 if (!chain.call().isCanceled()) _error.value = ApiError.Unreachable.message
                 throw e
             }
-        val hash =
-            response.request.url.pathSegments
-                .last()
-                .removeSuffix(".mp3")
         if (response.isSuccessful) {
             _error.value = null
             val cache = response.header("X-Readout-Cache")
@@ -152,11 +147,8 @@ private class ChunkOrSample(
     }
 
     override fun open(dataSpec: DataSpec): Long {
-        val isChunk =
-            dataSpec.uri.path
-                .orEmpty()
-                .startsWith("/v1/chunks/")
-        hash = if (isChunk) LocalAudio.keyFactory.buildCacheKey(dataSpec) else null
+        hash = chunkHash(dataSpec.uri.path)
+        val isChunk = hash != null
         failed = false
         wasComplete = hash in local.complete.value
         current = if (isChunk) chunk else sample

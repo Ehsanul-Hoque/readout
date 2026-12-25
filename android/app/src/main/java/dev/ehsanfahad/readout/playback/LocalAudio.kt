@@ -72,10 +72,6 @@ class LocalAudio(
     companion object {
         /** A chunk's cache key is its hash, so it doesn't depend on the server's address. */
         val keyFactory =
-            CacheKeyFactory { spec ->
-                spec.uri.lastPathSegment
-                    .orEmpty()
-                    .removeSuffix(".mp3")
-            }
+            CacheKeyFactory { spec -> chunkHash(spec.uri.path) ?: spec.uri.toString() }
     }
 }

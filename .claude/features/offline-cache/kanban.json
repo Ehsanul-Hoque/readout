@@ -431,15 +431,16 @@
             "ChunkOrSample notes at open whether the chunk's whole audio is already on the phone (wasComplete, from LocalAudio.complete); on a failed open or read it removes the chunk's bytes only if it wasn't, so a skip interrupting a local read no longer deletes the offline copy.",
             "ChunkSourceTest: a chunk fully downloaded, then opened past its end (a real failure from the cache), stays complete and needs no new request. RED, then GREEN; 17 tests.",
             "Mutation spec mutations/FIX-005.json 3 of 3 killed; TASK-003 re-anchored with its 'failed bytes kept' mutant rewritten for the new condition (8 of 8), FIX-001 re-anchored (3 of 3), anchors printed and read. spotlessCheck and testDebugUnitTest pass.",
-            "Known gap, accepted: just after launch the local set is empty until the background refresh (FIX-003), so a failure in that first moment still drops a complete chunk; it costs one re-download, never credits."
+            "Known gap, accepted: just after launch the local set is empty until the background refresh (FIX-003), so a failure in that first moment still drops a complete chunk; it costs one re-download, never credits.",
+            "Committed fix(android): keep a local chunk when its read fails (a6b78be)."
         ],
-        "commit": null,
+        "commit": "a6b78be",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
         "found_in": "REVIEW-001",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-25"
     },
     {
@@ -454,13 +455,16 @@
             "Tests stay green",
             "Commit the change with its own scoped fix(...) message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Queue.kt gains chunkUrl(baseUrl, hash) and chunkHash(path) around one CHUNK_PATH constant; chunkHash returns null for a path that isn't a chunk's. Used by Queue's media items, ChunkSource's recording interceptor (which also replaces its own /v1/chunks/ check and response-URL parsing), ChunkOrSample (which no longer calls the cache-key factory to get the hash), LocalAudio.keyFactory and Measurements.",
+            "No behaviour change: 79 tests pass. Mutation spec mutations/FIX-006.json 3 of 3 killed; TASK-002's extension mutant moved there (6 of 6 left), and TASK-003, FIX-001, FIX-005, TASK-007, FIX-003, FIX-004 re-anchored with every anchor printed and read, all killed. spotlessCheck, lintDebug, assembleDebug pass."
+        ],
         "commit": null,
         "verify": [
             "host-test"
         ],
         "found_in": "REVIEW-001",
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-25"
     },
     {

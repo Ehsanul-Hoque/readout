@@ -44,13 +44,6 @@
       "line": 67,
       "old": "refresh()",
       "new": "Unit"
-    },
-    {
-      "name": "key keeps the extension",
-      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/LocalAudio.kt",
-      "line": 78,
-      "old": ".removeSuffix(\".mp3\")",
-      "new": ""
     }
   ]
 }

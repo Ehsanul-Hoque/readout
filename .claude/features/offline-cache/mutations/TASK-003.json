@@ -27,35 +27,35 @@
     {
       "name": "every URL treated as a chunk",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
-      "line": 162,
+      "line": 154,
       "old": "if (isChunk) chunk else sample",
       "new": "chunk"
     },
     {
       "name": "failed bytes kept",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
-      "line": 184,
+      "line": 176,
       "old": "if (failed && !wasComplete) local.remove(it) else local.refresh()",
       "new": "local.refresh()"
     },
     {
       "name": "set not refreshed after a read",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
-      "line": 184,
+      "line": 176,
       "old": "else local.refresh()",
       "new": "else Unit"
     },
     {
       "name": "failure never noted",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
-      "line": 195,
+      "line": 187,
       "old": "failed = true",
       "new": "failed = false"
     },
     {
       "name": "failure carried to the next open",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
-      "line": 160,
+      "line": 152,
       "old": "failed = false",
       "new": "Unit"
     }

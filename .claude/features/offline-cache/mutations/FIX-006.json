@@ -1,0 +1,30 @@
+{
+  "tests": [
+    "*LocalAudioTest",
+    "*ChunkSourceTest",
+    "*QueueTest"
+  ],
+  "mutations": [
+    {
+      "name": "any path is a chunk",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/Queue.kt",
+      "line": 120,
+      "old": "?.takeIf { it.startsWith(CHUNK_PATH) }",
+      "new": ""
+    },
+    {
+      "name": "hash keeps the extension",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/Queue.kt",
+      "line": 122,
+      "old": "?.removeSuffix(\".mp3\")",
+      "new": ""
+    },
+    {
+      "name": "url without extension",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/Queue.kt",
+      "line": 115,
+      "old": "$hash.mp3",
+      "new": "$hash"
+    }
+  ]
+}
