@@ -63,6 +63,9 @@ Time to first audio gets a third reading, "phone", next to "fresh" and "server",
 35. As a reviewer, I want tests that run the real cache against a mock server, so that the credit and delete rules are proven, not assumed.
 36. As the maintainer, I want the feature shipped as v1.1.0 through the existing release workflow, so that the published APK has it.
 37. As the maintainer, I want "Cache audio on the phone" removed from the README's "What I'd do next" once shipped, so that the README stays accurate.
+38. As a listener whose document was re-posted after the server forgot it, I want Play all not to ask me to pay for chunks my phone still holds, so that I'm only asked about audio that will really be generated.
+39. As a listener, I want playback to stop, without any request, at a chunk that was on my phone when I agreed to Play all but has disappeared since (cleared or evicted), so that nothing is generated that I didn't agree to pay for.
+40. As a listener, I want that stop to tell me what playing the chunk would cost, as the expired path does, so that I can choose to play it again.
 
 ## Implementation Decisions
 
@@ -79,7 +82,9 @@ Time to first audio gets a third reading, "phone", next to "fresh" and "server",
 
 **The player's data source.** `ChunkSource` keeps building the OkHttp upstream (key interceptor, recording interceptor, no HTTP retry); the player's media source factory uses the cache-wrapped factory for chunks. A load error for a chunk removes that chunk's cached bytes (decision 7), so audio from a failed generation can never be continued with different audio from a later one. The server keeps generating after a listener disconnects and serves late joiners the same bytes, so a chunk stopped part-way (no error) is safe to continue with a Range request.
 
-**Credits.** Unchanged code path: a chunk is recorded the first time a response for it reaches the recording interceptor. A local hit makes no request, so nothing is recorded. A partly cached chunk continued from the server sends a Range request; the server answers it as a hit, and recording a hit never overwrites a fresh chunk's credits (the existing `recordCached` rule). Consent and estimates still count only `NOT_FETCHED` chunks, which a played chunk never is again.
+**Credits.** Unchanged code path: a chunk is recorded the first time a response for it reaches the recording interceptor. A local hit makes no request, so nothing is recorded. A partly cached chunk continued from the server sends a Range request; the server answers it as a hit, and recording a hit never overwrites a fresh chunk's credits (the existing `recordCached` rule). Consent and estimates still count only `NOT_FETCHED` chunks. (Corrected on 2026-12-25: a played chunk can be `NOT_FETCHED` again after a re-post, which takes each chunk's status from what the server still has; see the consent guard below.)
+
+**Consent guard (2026-12-25, from REVIEW-001).** Play all's consent sheet and the card's "~N cr to play" count `NOT_FETCHED` chunks that are not complete on the phone; the consent records which hashes it covered. Because the player loads chunks shortly before their turn (about 50 s of audio ahead), a chunk that was local at the tap can be cleared or evicted before it loads, and after a re-post the server would generate it. So the download step refuses to open, without any request, a chunk that is `NOT_FETCHED`, not complete on the phone and not covered by the consent; playback stops with the existing "Play again to generate it (~N credits)." message, and the next Play all asks as usual. Chunks before it play as normal. No backend change.
 
 **Row labels (decision 1).** The status line becomes, with "fresh" dropped since the credits show it:
 
@@ -126,6 +131,8 @@ A not-fetched chunk can be complete on the phone only through a response the int
 - Each tested item gets a mutation spec run with the Android mutation script, every mutation killed.
 - On a device (not unit-tested): the labels and their live updates, the long-press menu and its absence for the playing chunk, airplane-mode replay, replay after R2 is emptied, Android's "Clear cache" (while running and after restart), eviction with a small test limit in a debug build, delete with shared sample paragraphs, background playback, notification and Bluetooth controls unchanged.
 
+- Consent guard: Play all's consent and estimate skip chunks on the phone; a `NOT_FETCHED` chunk that is neither on the phone nor covered by the consent is refused without a request (no request reaches MockWebServer); a covered one still loads. Checked on a device with a re-posted document whose local chunk is removed before its turn.
+
 ## Out of Scope
 
 - A "Download for offline" action that fetches a whole document ahead of time; only audio the player downloads (played or buffered ahead) is kept.
@@ -141,3 +148,11 @@ A not-fetched chunk can be complete on the phone only through a response the int
 - The partial-chunk analysis relies on two server behaviours checked in the code on 2026-12-24: a generation runs as its own task and stores its audio even if every listener disconnects, and a request that joins a generation late receives exactly the same bytes from the start; a hit honours Range, a miss ignores it.
 - A replay that is buffered ahead (the player loads the next chunk while one plays) is cached like a played chunk; that's already how the Library records it.
 - Credits for checks against the real server need a budget agreed with the maintainer first; most device checks can use the fake backend or already cached chunks.
+
+## Update Log
+
+### [2026-12-25] Consent after a re-post: skip chunks on the phone, guard the gap
+- **Why:** REVIEW-001 found that after a re-post, chunks the phone still holds are `NOT_FETCHED` again, so Play all asks to pay for them every time although they play locally for free. Not counting them alone would let a chunk cleared or evicted between the consent and its load be generated without consent, since the player loads chunks shortly before their turn. The maintainer chose an app-only guard over keeping the over-asking or adding a backend "cached only" request.
+- **What changed:** corrected the Credits decision (a played chunk can be `NOT_FETCHED` again); added user stories 38-40; added the "Consent guard" implementation decision; added a Testing Decisions bullet for it.
+- **Superseded items:** none (new item FIX-008).
+

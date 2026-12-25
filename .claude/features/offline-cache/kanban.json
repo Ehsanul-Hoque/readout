@@ -457,14 +457,15 @@
         ],
         "actual_steps": [
             "Queue.kt gains chunkUrl(baseUrl, hash) and chunkHash(path) around one CHUNK_PATH constant; chunkHash returns null for a path that isn't a chunk's. Used by Queue's media items, ChunkSource's recording interceptor (which also replaces its own /v1/chunks/ check and response-URL parsing), ChunkOrSample (which no longer calls the cache-key factory to get the hash), LocalAudio.keyFactory and Measurements.",
-            "No behaviour change: 79 tests pass. Mutation spec mutations/FIX-006.json 3 of 3 killed; TASK-002's extension mutant moved there (6 of 6 left), and TASK-003, FIX-001, FIX-005, TASK-007, FIX-003, FIX-004 re-anchored with every anchor printed and read, all killed. spotlessCheck, lintDebug, assembleDebug pass."
+            "No behaviour change: 79 tests pass. Mutation spec mutations/FIX-006.json 3 of 3 killed; TASK-002's extension mutant moved there (6 of 6 left), and TASK-003, FIX-001, FIX-005, TASK-007, FIX-003, FIX-004 re-anchored with every anchor printed and read, all killed. spotlessCheck, lintDebug, assembleDebug pass.",
+            "Committed refactor(android): one helper for chunk URLs and hashes (60f8525)."
         ],
-        "commit": null,
+        "commit": "60f8525",
         "verify": [
             "host-test"
         ],
         "found_in": "REVIEW-001",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-25"
     },
     {
@@ -478,13 +479,15 @@
             "Amend the credits decision and append an Update Log entry",
             "Commit the change with its own scoped fix(...) message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "prd.md: the Credits decision's 'a played chunk never is again [NOT_FETCHED]' corrected with a dated note; user stories 38-40; a 'Consent guard' implementation decision (consent skips local chunks and records the hashes it covered; the download step refuses, with no request, an uncovered NOT_FETCHED chunk that is no longer local, stopping with the existing cost message); a Testing Decisions bullet; an Update Log entry (2026-12-25) with the why and the maintainer's choice. No superseded items."
+        ],
         "commit": null,
         "verify": [
             "docs-only"
         ],
         "found_in": "REVIEW-001",
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-25"
     },
     {
