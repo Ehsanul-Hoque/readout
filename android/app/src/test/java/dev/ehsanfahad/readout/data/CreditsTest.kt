@@ -119,4 +119,15 @@ class CreditsTest {
         // Playing just the repeat still costs its own estimate.
         assertEquals(Consent(chunks = 1, credits = 300), repeated.costAfterRepost(onlyChunk = 2, emptySet()))
     }
+
+    @Test
+    fun spentCountsARepeatedChunkOnce() {
+        val repeated =
+            document(
+                chunk(0, 300, ChunkStatus.FRESH, credits = 120, hash = "same"),
+                chunk(1, 300, ChunkStatus.FRESH, credits = 120), // another chunk that cost the same counts too
+                chunk(2, 300, ChunkStatus.FRESH, credits = 120, hash = "same"),
+            )
+        assertEquals(240, repeated.spentCredits)
+    }
 }

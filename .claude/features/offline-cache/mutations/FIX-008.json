@@ -22,7 +22,7 @@
     {
       "name": "one-chunk repost cost ignores the phone",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Credits.kt",
-      "line": 55,
+      "line": 58,
       "old": "toGenerate(local).find { it.index == onlyChunk }",
       "new": "chunks.filter { it.status == ChunkStatus.NOT_FETCHED }.find { it.index == onlyChunk }"
     },

@@ -26,9 +26,12 @@ private fun DocumentWithChunks.toGenerateOnce(local: Set<String>) = toGenerate(l
 /** What playing the whole document could still cost: the chunks not yet generated and not on the phone. */
 fun DocumentWithChunks.uncachedCredits(local: Set<String>): Int = toGenerateOnce(local).sumOf { it.chars }
 
-/** What ElevenLabs actually charged for this document's chunks, including ones the server has since forgotten. */
+/**
+ * What ElevenLabs actually charged for this document's chunks, including ones the server has since forgotten.
+ * A charge is recorded on every row with the chunk's hash, so a chunk repeated in the document counts once.
+ */
 val DocumentWithChunks.spentCredits: Int
-    get() = chunks.sumOf { it.credits }
+    get() = chunks.distinctBy { it.hash }.sumOf { it.credits }
 
 /** What Play all asks the user to confirm: [chunks] not yet generated, about [credits] credits. */
 data class Consent(

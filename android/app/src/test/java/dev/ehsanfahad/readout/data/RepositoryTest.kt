@@ -156,6 +156,22 @@ class RepositoryTest {
         }
 
     @Test
+    fun aChunkRepeatedInADocumentShowsItsCostOnceInSpent() =
+        runTest {
+            val repository = repository()
+            server.enqueue(manifest("aaaa" to false, "bbbb" to false, "aaaa" to false))
+            val id = repository.createDocument("Doc", "voice-1")
+
+            repository.recordChunkResult("aaaa", cache = "miss", credits = "253") // generated once
+            repository.recordChunkResult("aaaa", cache = "hit", credits = "0") // its repeat, served from the cache
+
+            val doc = db.library().document(id)!!
+            assertEquals(253, doc.spentCredits)
+            // Each row still shows what its chunk cost.
+            assertEquals(listOf(253, 0, 253), doc.sortedChunks.map { it.credits })
+        }
+
+    @Test
     fun replayingAFreshChunkKeepsWhatItCost() =
         runTest {
             val repository = repository()

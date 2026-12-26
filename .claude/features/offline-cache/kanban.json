@@ -653,15 +653,16 @@
         "actual_steps": [
             "Found by the maintainer: a document of three samples plus a repeated chunk asked consent for 5 chunks where 3 can spend (a repeated hash is generated once, then plays from the phone or the server's cache).",
             "Credits.kt: toGenerateOnce = toGenerate distinct by hash, used by uncachedCredits and consentForPlayAll (so the card, the sheet and the Play-all re-post cost); the one-chunk re-post cost keeps the full list, so a repeat's own index is still found.",
-            "CreditsTest: a repeated not-fetched chunk counted once, a different chunk of the same size still counted, a repeat's own re-post cost kept. RED (800 vs 500), then GREEN. Mutation spec mutations/FIX-011.json 3 of 3 killed (the same-size case added after 'deduplicated by size' survived); TASK-004 and FIX-008 re-anchored and checked."
+            "CreditsTest: a repeated not-fetched chunk counted once, a different chunk of the same size still counted, a repeat's own re-post cost kept. RED (800 vs 500), then GREEN. Mutation spec mutations/FIX-011.json 3 of 3 killed (the same-size case added after 'deduplicated by size' survived); TASK-004 and FIX-008 re-anchored and checked.",
+            "Committed fix(android): count a repeated chunk once in estimates (8febd4b)."
         ],
-        "commit": null,
+        "commit": "8febd4b",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
         "found_in": "maintainer",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-26"
     },
     {
@@ -676,14 +677,18 @@
             "Mutation spec",
             "Commit the change with a scoped fix(android): ... message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Found while checking FIX-011: recordFresh adds a chunk's cost to every row with its hash (on purpose across documents), so a chunk repeated inside one document doubled that document's 'spent'.",
+            "Credits.kt: spentCredits sums one row per distinct hash; each row keeps its own credits (rows of a hash always hold the same value: recordFresh updates them together, a re-post keeps them).",
+            "Tests: CreditsTest (a repeated paid chunk counted once, a different chunk with the same cost still counted) and a RepositoryTest sequence (miss 253 for a repeated chunk, then a hit for its repeat: spent 253, rows 253/0/253). RED (360 vs 240; 506 vs 253), then GREEN; 87 tests. Mutation spec mutations/FIX-012.json 2 of 2 killed; Credits specs re-anchored and checked."
+        ],
         "commit": null,
         "verify": [
             "host-test",
             "mutation-checked"
         ],
         "found_in": "maintainer",
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-26"
     },
     {
