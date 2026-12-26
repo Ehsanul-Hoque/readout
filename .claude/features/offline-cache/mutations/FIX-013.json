@@ -1,0 +1,36 @@
+{
+  "tests": [
+    "tests/test_api_chunks.py",
+    "tests/test_api_concurrency.py"
+  ],
+  "mutations": [
+    {
+      "name": "header not read",
+      "file": "backend/app/main.py",
+      "line": 164,
+      "old": "cached_only=cached_only == \"1\"",
+      "new": "cached_only=False"
+    },
+    {
+      "name": "any header value counts",
+      "file": "backend/app/main.py",
+      "line": 164,
+      "old": "cached_only=cached_only == \"1\"",
+      "new": "cached_only=cached_only is not None"
+    },
+    {
+      "name": "cached-only ignored",
+      "file": "backend/app/chunks.py",
+      "line": 176,
+      "old": "if cached_only:",
+      "new": "if False:"
+    },
+    {
+      "name": "every miss refused",
+      "file": "backend/app/chunks.py",
+      "line": 176,
+      "old": "if cached_only:",
+      "new": "if True:"
+    }
+  ]
+}

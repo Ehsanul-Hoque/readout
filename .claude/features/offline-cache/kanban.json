@@ -680,15 +680,72 @@
         "actual_steps": [
             "Found while checking FIX-011: recordFresh adds a chunk's cost to every row with its hash (on purpose across documents), so a chunk repeated inside one document doubled that document's 'spent'.",
             "Credits.kt: spentCredits sums one row per distinct hash; each row keeps its own credits (rows of a hash always hold the same value: recordFresh updates them together, a re-post keeps them).",
-            "Tests: CreditsTest (a repeated paid chunk counted once, a different chunk with the same cost still counted) and a RepositoryTest sequence (miss 253 for a repeated chunk, then a hit for its repeat: spent 253, rows 253/0/253). RED (360 vs 240; 506 vs 253), then GREEN; 87 tests. Mutation spec mutations/FIX-012.json 2 of 2 killed; Credits specs re-anchored and checked."
+            "Tests: CreditsTest (a repeated paid chunk counted once, a different chunk with the same cost still counted) and a RepositoryTest sequence (miss 253 for a repeated chunk, then a hit for its repeat: spent 253, rows 253/0/253). RED (360 vs 240; 506 vs 253), then GREEN; 87 tests. Mutation spec mutations/FIX-012.json 2 of 2 killed; Credits specs re-anchored and checked.",
+            "Committed fix(android): count a repeated chunk once in spent (e3ff427)."
         ],
-        "commit": null,
+        "commit": "e3ff427",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
         "found_in": "maintainer",
+        "status": "done",
+        "created": "2026-12-26"
+    },
+    {
+        "id": "FIX-013",
+        "category": "fix",
+        "priority": 12,
+        "cycle": "launch",
+        "depends_on": "FIX-012",
+        "description": "Backend: a chunk request with X-Readout-Cached-Only: 1 is answered 404 instead of generating when no audio is stored (joining a running generation stays allowed), so a chunk the app didn't get consent for is never generated.",
+        "steps": [
+            "Stub the parameter; pytest: cached-only miss is 404 with no ElevenLabs call; cached-only hit and range still served; cached-only joins a running generation; without the header a miss still generates",
+            "Implement in ChunkService.serve and the endpoint",
+            "Backend README: the header in the API contract",
+            "Mutation spec run with mutate-python.py",
+            "Commit the change with its own scoped fix(...) message"
+        ],
+        "actual_steps": [
+            "ChunkService.serve takes cached_only; the chunk endpoint sets it when X-Readout-Cached-Only is '1'. With it, a request that finds a spec but no stored audio raises ChunkNotFound (404) instead of starting a generation; hits, ranges and joining a running generation (the earlier in-flight check) are unchanged; without it nothing changes, so older apps are unaffected.",
+            "Amended: the first version also allowed a join found after the store reads; its mutant survived (the join test is caught by the earlier check), so that branch was dropped for the simpler rule: that rare race now gets a 404, which spends nothing.",
+            "pytest: a cached-only miss is 404 with no ElevenLabs call and a value other than '1' still generates; a cached-only hit and range are served; a cached-only request joins a running generation (one call). 294 pass; ruff clean. Mutation spec mutations/FIX-013.json (mutate-python.py) 4 of 4 killed.",
+            "backend/README.md: the header in the chunk audio contract. Deployed with the launch PR's merge (deploy.yml), before the v1.1.0 tag."
+        ],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked",
+            "deployed"
+        ],
+        "found_in": "maintainer",
         "status": "to-be-tested",
+        "created": "2026-12-26"
+    },
+    {
+        "id": "FIX-014",
+        "category": "fix",
+        "priority": 12,
+        "cycle": "launch",
+        "depends_on": "FIX-013",
+        "description": "App: every chunk request carries X-Readout-Cached-Only: 1 unless the play's consent covered it (Play all's counted not-fetched chunks; a tapped not-fetched chunk), so a chunk whose server audio is gone hits the existing 404 → re-post → cost path instead of a silent charge.",
+        "steps": [
+            "ChunkSource holds the consented hashes per play (replacing or alongside expectOnPhone); the key interceptor adds the header to chunk requests outside it",
+            "Tests with MockWebServer: header sent for an uncovered chunk, not for a covered one; Play all and single-chunk wiring",
+            "PRD Update Log entry",
+            "Mutation spec",
+            "Device check against a local backend: spec kept, audio deleted, Play all stops with the cost and makes no generation",
+            "Commit the change with its own scoped fix(...) message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked",
+            "device"
+        ],
+        "found_in": "maintainer",
+        "status": "todo",
         "created": "2026-12-26"
     },
     {
@@ -700,7 +757,9 @@
             "TASK-011",
             "FIX-010",
             "FIX-011",
-            "FIX-012"
+            "FIX-012",
+            "FIX-013",
+            "FIX-014"
         ],
         "description": "Review cycle launch with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
         "steps": [

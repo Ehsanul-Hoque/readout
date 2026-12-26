@@ -123,3 +123,33 @@ async def test_miss_without_a_key_is_unauthorized_and_spends_nothing(
     assert response.status_code == 401
     assert "X-ElevenLabs-Key" in response.json()["detail"]
     assert fake.calls == 0
+
+
+CACHED_ONLY = {**KEY, "X-Readout-Cached-Only": "1"}
+
+
+async def test_cached_only_miss_is_not_found_and_generates_nothing(
+    client: httpx.AsyncClient, fake: FakeElevenLabs
+) -> None:
+    # The app sends this for chunks its consent didn't cover: their audio must never be generated.
+    chunk = await posted_chunk(client)
+
+    response = await client.get(chunk["url"], headers=CACHED_ONLY)
+
+    assert response.status_code == 404
+    assert fake.calls == 0
+    # Only "1" asks for cached audio only; any other value generates, as without the header.
+    other = await client.get(chunk["url"], headers={**KEY, "X-Readout-Cached-Only": "0"})
+    assert other.headers["x-readout-cache"] == "miss"
+
+
+async def test_cached_only_hit_and_range_are_served(
+    client: httpx.AsyncClient, api: FastAPI
+) -> None:
+    chunk = await cached_chunk(client, api)
+
+    whole = await client.get(chunk["url"], headers=CACHED_ONLY)
+    part = await client.get(chunk["url"], headers={**CACHED_ONLY, "Range": "bytes=10-19"})
+
+    assert (whole.status_code, whole.content) == (200, AUDIO)
+    assert (part.status_code, part.content) == (206, AUDIO[10:20])

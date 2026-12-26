@@ -97,3 +97,8 @@
 - Pixel, local release build 1.0.4, sample 2 (all three chunks on the phone, no credits): both cross cases paused at the current position (6.3 s and 15.2 s) and stayed paused.
 - Plan change (maintainer, 2026-12-26): v1.1.0 includes this fix, so REVIEW-002 and the merge come before the tag; TASK-012 and TASK-013 moved to a new "release" cycle with REVIEW-003, for a small records PR after the release.
 - Files modified: ui/LibraryScreen.kt, kanban.json, progress.md.
+
+## [2026-12-26 02:20] Found by the maintainer: a chunk generated without consent (FIX-013, FIX-014)
+- Test: a ten-chunk document all on the phone; chunk 5 played alone; chunks 6-10 removed from the phone (so "Cached in server"); chunk 7's audio (not its spec) deleted from R2 by hand. Play all from chunk 5: chunk 7 was generated with the maintainer's key, **95 credits**, without a consent sheet.
+- Cause (in every release so far): the app only asks for a chunk; the server generates whenever a spec exists without audio. The R2 rules (specs 88 days, audio 90) keep that state from arising on its own, but a hand deletion or a failed audio write after ElevenLabs was paid would still charge without consent.
+- Decision (maintainer, 2026-12-26): a server-side guard in this release. The app marks every chunk request "cached only" unless the play's consent covered it; the server answers such a request 404 instead of generating; the app's existing 404 → re-post → cost path then stops playback with the cost. Backend first (FIX-013, deployed before the v1.1.0 tag), then the app (FIX-014). Older apps send no header and are unaffected.

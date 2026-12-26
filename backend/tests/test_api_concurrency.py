@@ -123,3 +123,20 @@ async def test_request_arriving_as_a_generation_finishes_does_not_pay_again(
     assert second.content == AUDIO
     assert second.headers["x-readout-credits"] == "0"
     assert fake.calls == 1
+
+
+async def test_a_cached_only_request_joins_a_running_generation(build_app: BuildApp) -> None:
+    # Joining spends nothing: the starter's key pays, once.
+    fake = FakeElevenLabs(piece_size=1024, delay=0.002)
+    _, client = build_app(fake)
+    (chunk,) = await chunks_of(client, 1)
+
+    async def joiner() -> httpx.Response:
+        await asyncio.sleep(0.01)  # after the starter has begun
+        return await client.get(chunk["url"], headers={**KEY, "X-Readout-Cached-Only": "1"})
+
+    starter, joined = await asyncio.gather(client.get(chunk["url"], headers=KEY), joiner())
+
+    assert fake.calls == 1
+    assert (starter.status_code, joined.status_code) == (200, 200)
+    assert joined.content == AUDIO
