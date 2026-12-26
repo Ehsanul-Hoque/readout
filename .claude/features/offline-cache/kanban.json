@@ -601,64 +601,51 @@
         "actual_steps": [
             "Branch offline-cache/launch created from main (11668db).",
             "Amended: measured on a local release build of main (1.0.3, prod key) installed over 1.0.2, keeping the Library; five replays from the phone 229-476 ms, median 241; one with the app's network blocked 234 ms. Numbers in progress.md.",
-            "README.md: phone cache under How it works, the replay numbers under Measured, a privacy bullet, What I'd do next updated (cache line removed; a server-side 'cached audio only' request added). android/README.md: labels and cache under What it does, three-way TTFA, a replay table, LocalAudio in the file map, two known limitations. Backend README untouched (it doesn't describe client caching)."
+            "README.md: phone cache under How it works, the replay numbers under Measured, a privacy bullet, What I'd do next updated (cache line removed; a server-side 'cached audio only' request added). android/README.md: labels and cache under What it does, three-way TTFA, a replay table, LocalAudio in the file map, two known limitations. Backend README untouched (it doesn't describe client caching).",
+            "Committed docs: record the phone cache and its replay times (52be3ef)."
         ],
-        "commit": null,
+        "commit": "52be3ef",
         "verify": [
             "device",
             "docs-only"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-24"
     },
     {
-        "id": "TASK-012",
-        "category": "task",
-        "priority": 13,
+        "id": "FIX-010",
+        "category": "fix",
+        "priority": 12,
         "cycle": "launch",
         "depends_on": "TASK-011",
-        "description": "Release v1.1.0: the maintainer tags main, release.yml publishes it, and the Release is checked (APK, checksum, mapping file, prod certificate, version 1.1.0 / 10100).",
+        "description": "A Pause button always pauses: the document's Pause while one chunk plays, and a chunk's Pause during Play all, started a new queue (the player only toggles when the queue matches) and so restarted the chunk.",
         "steps": [
-            "Maintainer tags v1.1.0 on main after its CI passes and pushes the tag; watch release.yml",
-            "Check the Release: readout-1.1.0.apk, .sha256 matching, readout-1.1.0-mapping.txt.gz present, latest and not a pre-release, certificate 8324bce7…ceb6, version 1.1.0 / 10100",
-            "Record it in progress.md",
-            "Commit the records with a scoped docs(offline-cache): record the v1.1.0 release message"
+            "Library: the document's button toggles playback when that document is playing; a chunk's button toggles when that chunk is playing; other taps unchanged",
+            "Check on the Pixel with a local release build: both cross cases pause, and resume continues",
+            "Commit the change with a scoped fix(android): ... message"
         ],
-        "actual_steps": [],
-        "commit": null,
-        "verify": [
-            "deployed"
+        "actual_steps": [
+            "Found by the maintainer on 1.0.3 (also in v1.0.0/v1.0.1): a Pause button started a new queue (all vs one chunk), and PlayerConnection only toggles when the queue matches, so the chunk restarted.",
+            "LibraryScreen: DocumentCard gets onPause (model::togglePlayback); the document's button pauses when the document is playing, a chunk's button pauses when that chunk is playing; other taps unchanged (Play all, a chunk's play, resuming).",
+            "Pixel, local release build 1.0.4 over 1.0.3, sample 2 (all chunks on the phone, so free): one chunk playing, then the document's Pause: PAUSED at 6.3 s, still paused 2 s later; Play all, then chunk 1's Pause: PAUSED at 15.2 s, still paused. testDebugUnitTest, lintDebug, spotlessApply pass. No unit test (UI wiring, checked on the device)."
         ],
-        "status": "todo",
-        "created": "2026-12-24"
-    },
-    {
-        "id": "TASK-013",
-        "category": "task",
-        "priority": 14,
-        "cycle": "launch",
-        "depends_on": "TASK-012",
-        "description": "Install v1.1.0 from the Releases page over v1.0.1 on the Pixel and confirm the key and Library are kept, labels show, and a replay plays offline.",
-        "steps": [
-            "Maintainer downloads readout-1.1.0.apk from the Releases page and installs it over v1.0.1",
-            "Check version 1.1.0, the key saved, the Library intact with 'Cached in server' rows, play a chunk, then replay it in airplane mode as 'Cached locally'",
-            "Record the result in progress.md",
-            "Commit the records with a scoped docs(offline-cache): record the update check message"
-        ],
-        "actual_steps": [],
         "commit": null,
         "verify": [
             "device"
         ],
-        "status": "todo",
-        "created": "2026-12-24"
+        "found_in": "maintainer",
+        "status": "to-be-tested",
+        "created": "2026-12-26"
     },
     {
         "id": "REVIEW-002",
         "category": "review",
         "priority": 15,
         "cycle": "launch",
-        "depends_on": "TASK-013",
+        "depends_on": [
+            "TASK-011",
+            "FIX-010"
+        ],
         "description": "Review cycle launch with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
         "steps": [
             "Run the checks for what the cycle touched (from android/: ./gradlew testDebugUnitTest lintDebug spotlessCheck assembleDebug assembleRelease)",
@@ -678,5 +665,75 @@
         ],
         "status": "todo",
         "created": "2026-12-24"
+    },
+    {
+        "id": "TASK-012",
+        "category": "task",
+        "priority": 13,
+        "cycle": "release",
+        "depends_on": "REVIEW-002",
+        "description": "Release v1.1.0: the maintainer tags main, release.yml publishes it, and the Release is checked (APK, checksum, mapping file, prod certificate, version 1.1.0 / 10100).",
+        "steps": [
+            "Maintainer tags v1.1.0 on main after its CI passes and pushes the tag; watch release.yml",
+            "Check the Release: readout-1.1.0.apk, .sha256 matching, readout-1.1.0-mapping.txt.gz present, latest and not a pre-release, certificate 8324bce7…ceb6, version 1.1.0 / 10100",
+            "Record it in progress.md",
+            "Commit the records with a scoped docs(offline-cache): record the v1.1.0 release message"
+        ],
+        "actual_steps": [
+            "Moved (2026-12-26, maintainer's decision) into a new cycle 'release' after REVIEW-002, so the tag includes FIX-010; its first step now also creates branch offline-cache/release from main for the records."
+        ],
+        "commit": null,
+        "verify": [
+            "deployed"
+        ],
+        "status": "todo",
+        "created": "2026-12-24"
+    },
+    {
+        "id": "TASK-013",
+        "category": "task",
+        "priority": 14,
+        "cycle": "release",
+        "depends_on": "TASK-012",
+        "description": "Install v1.1.0 from the Releases page over v1.0.1 on the Pixel and confirm the key and Library are kept, labels show, and a replay plays offline.",
+        "steps": [
+            "Maintainer downloads readout-1.1.0.apk from the Releases page and installs it over v1.0.1",
+            "Check version 1.1.0, the key saved, the Library intact with 'Cached in server' rows, play a chunk, then replay it in airplane mode as 'Cached locally'",
+            "Record the result in progress.md",
+            "Commit the records with a scoped docs(offline-cache): record the update check message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "device"
+        ],
+        "status": "todo",
+        "created": "2026-12-24"
+    },
+    {
+        "id": "REVIEW-003",
+        "category": "review",
+        "priority": 16,
+        "cycle": "release",
+        "depends_on": "TASK-013",
+        "description": "Review cycle release (the v1.1.0 records) with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
+        "steps": [
+            "Run the checks for what the cycle touched (from android/: ./gradlew testDebugUnitTest lintDebug spotlessCheck assembleDebug assembleRelease)",
+            "Maintainer pushes branch offline-cache/release and opens a draft PR with a real description, so CI runs before the review",
+            "Dispatch the readout-code-reviewer subagent with the folder .claude/features/offline-cache/, base ref = the commit before this cycle's first commit, and tell it to write review-report-release.md; it must check the published Release against the PRD, the READMEs' numbers and privacy text, and that the feature's records carry no personal details; it must not read backend/.env, android/local.properties or android/secrets/, and must not call the real API",
+            "Verify every reviewer claim before reporting it; present open findings with a recommendation each and let the maintainer decide",
+            "Add one FIX item (found_in this review id) per accepted finding, each with its own commit; a BLOCKED verdict means the cycle is not done until they are",
+            "Bring review-report-release.md to its final state: fix status per finding with SHAs, and a Resolution section",
+            "Run validate_kanban.py with --repo . to prove every commit SHA in this cycle exists",
+            "Close with the kanban commit; maintainer runs gh pr ready, then gh pr merge --merge --delete-branch, and checks every recorded SHA is reachable from main",
+            "No commit from this item beyond the review-close docs commit: suggest a scoped docs(offline-cache): ... message for the maintainer"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "review"
+        ],
+        "status": "todo",
+        "created": "2026-12-26"
     }
 ]

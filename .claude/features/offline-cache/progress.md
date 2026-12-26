@@ -90,3 +90,10 @@
 - Time to first audio, the same 91-character chunk, from the phone: 476, 241, 234, 229, 256 ms (median 241 ms); with Readout's network blocked (per-app block, restored after): 234 ms. Baseline from the server's cache on v1.0.1 (TASK-001): median 896 ms. The 1.0.2 test build in TASK-010 measured 536-790 ms; the likely difference is FIX-004 (the per-read file sweep), not measured separately.
 - README.md: "Cached on the phone too" under How it works; the phone replay numbers under Measured; a privacy bullet for played audio on the phone; "Cache audio on the phone" removed from What I'd do next, and a "cached audio only" server request added there. android/README.md: the labels and the phone cache under What it does, the three-way time-to-first-audio, a "Replays from the phone" table, LocalAudio in the file map, two known limitations (a stale "Cached in server", a chunk refused mid-play).
 - Files modified: README.md, android/README.md, progress.md.
+
+## [2026-12-26 01:45] FIX-010: a Pause button always pauses (found by the maintainer)
+- The bug (in every release so far): the document's Pause while a single chunk played, or a chunk's Pause during Play all, called play with the other kind of queue; the player only toggles for the same queue, so it started again from the chunk's beginning.
+- Fix: in the Library, the document's button pauses when that document is playing, and a chunk's button pauses when that chunk is playing. Other taps are unchanged.
+- Pixel, local release build 1.0.4, sample 2 (all three chunks on the phone, no credits): both cross cases paused at the current position (6.3 s and 15.2 s) and stayed paused.
+- Plan change (maintainer, 2026-12-26): v1.1.0 includes this fix, so REVIEW-002 and the merge come before the tag; TASK-012 and TASK-013 moved to a new "release" cycle with REVIEW-003, for a small records PR after the release.
+- Files modified: ui/LibraryScreen.kt, kanban.json, progress.md.
