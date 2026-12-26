@@ -20,8 +20,11 @@ fun DocumentWithChunks.notFetchedOnPhone(local: Set<String>): Map<String, Int> =
 private fun DocumentWithChunks.toGenerate(local: Set<String>) =
     chunks.filter { it.status == ChunkStatus.NOT_FETCHED && it.hash !in local }
 
+// A chunk repeated in a document (same hash) is generated once: the next play finds it cached.
+private fun DocumentWithChunks.toGenerateOnce(local: Set<String>) = toGenerate(local).distinctBy { it.hash }
+
 /** What playing the whole document could still cost: the chunks not yet generated and not on the phone. */
-fun DocumentWithChunks.uncachedCredits(local: Set<String>): Int = toGenerate(local).sumOf { it.chars }
+fun DocumentWithChunks.uncachedCredits(local: Set<String>): Int = toGenerateOnce(local).sumOf { it.chars }
 
 /** What ElevenLabs actually charged for this document's chunks, including ones the server has since forgotten. */
 val DocumentWithChunks.spentCredits: Int
@@ -35,7 +38,7 @@ data class Consent(
 
 /** The confirmation Play all needs first, or null when every chunk is already free to play. */
 fun DocumentWithChunks.consentForPlayAll(local: Set<String>): Consent? {
-    val unpaid = toGenerate(local)
+    val unpaid = toGenerateOnce(local)
     return if (unpaid.isEmpty()) null else Consent(unpaid.size, unpaid.sumOf { it.chars })
 }
 

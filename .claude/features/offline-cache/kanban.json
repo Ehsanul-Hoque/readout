@@ -627,14 +627,63 @@
         "actual_steps": [
             "Found by the maintainer on 1.0.3 (also in v1.0.0/v1.0.1): a Pause button started a new queue (all vs one chunk), and PlayerConnection only toggles when the queue matches, so the chunk restarted.",
             "LibraryScreen: DocumentCard gets onPause (model::togglePlayback); the document's button pauses when the document is playing, a chunk's button pauses when that chunk is playing; other taps unchanged (Play all, a chunk's play, resuming).",
-            "Pixel, local release build 1.0.4 over 1.0.3, sample 2 (all chunks on the phone, so free): one chunk playing, then the document's Pause: PAUSED at 6.3 s, still paused 2 s later; Play all, then chunk 1's Pause: PAUSED at 15.2 s, still paused. testDebugUnitTest, lintDebug, spotlessApply pass. No unit test (UI wiring, checked on the device)."
+            "Pixel, local release build 1.0.4 over 1.0.3, sample 2 (all chunks on the phone, so free): one chunk playing, then the document's Pause: PAUSED at 6.3 s, still paused 2 s later; Play all, then chunk 1's Pause: PAUSED at 15.2 s, still paused. testDebugUnitTest, lintDebug, spotlessApply pass. No unit test (UI wiring, checked on the device).",
+            "Committed fix(android): make every Pause button pause (eae98f6)."
         ],
-        "commit": null,
+        "commit": "eae98f6",
         "verify": [
             "device"
         ],
         "found_in": "maintainer",
+        "status": "done",
+        "created": "2026-12-26"
+    },
+    {
+        "id": "FIX-011",
+        "category": "fix",
+        "priority": 12,
+        "cycle": "launch",
+        "depends_on": "FIX-010",
+        "description": "Play all's consent, the card's '~N cr to play' and the after-re-post cost count each unique chunk (hash) once: a chunk repeated in a document is generated at most once.",
+        "steps": [
+            "CreditsTest: a document with a repeated not-fetched chunk counts it once; the one-chunk re-post cost still finds the repeat",
+            "Mutation spec",
+            "Commit the change with a scoped fix(android): ... message"
+        ],
+        "actual_steps": [
+            "Found by the maintainer: a document of three samples plus a repeated chunk asked consent for 5 chunks where 3 can spend (a repeated hash is generated once, then plays from the phone or the server's cache).",
+            "Credits.kt: toGenerateOnce = toGenerate distinct by hash, used by uncachedCredits and consentForPlayAll (so the card, the sheet and the Play-all re-post cost); the one-chunk re-post cost keeps the full list, so a repeat's own index is still found.",
+            "CreditsTest: a repeated not-fetched chunk counted once, a different chunk of the same size still counted, a repeat's own re-post cost kept. RED (800 vs 500), then GREEN. Mutation spec mutations/FIX-011.json 3 of 3 killed (the same-size case added after 'deduplicated by size' survived); TASK-004 and FIX-008 re-anchored and checked."
+        ],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "found_in": "maintainer",
         "status": "to-be-tested",
+        "created": "2026-12-26"
+    },
+    {
+        "id": "FIX-012",
+        "category": "fix",
+        "priority": 12,
+        "cycle": "launch",
+        "depends_on": "FIX-011",
+        "description": "A document's 'spent' counts each unique chunk once: recordFresh adds a chunk's cost to every row with its hash, so a repeat inside one document doubled it.",
+        "steps": [
+            "CreditsTest: spent with a repeated paid chunk; RepositoryTest sequence: a repeated chunk generated once shows its cost once in spent",
+            "Mutation spec",
+            "Commit the change with a scoped fix(android): ... message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "found_in": "maintainer",
+        "status": "todo",
         "created": "2026-12-26"
     },
     {
@@ -644,7 +693,9 @@
         "cycle": "launch",
         "depends_on": [
             "TASK-011",
-            "FIX-010"
+            "FIX-010",
+            "FIX-011",
+            "FIX-012"
         ],
         "description": "Review cycle launch with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
         "steps": [

@@ -10,7 +10,8 @@ class CreditsTest {
         chars: Int,
         status: ChunkStatus,
         credits: Int = 0,
-    ) = Chunk(1, index, "hash$index", "source", "spoken", chars, status, credits)
+        hash: String = "hash$index",
+    ) = Chunk(1, index, hash, "source", "spoken", chars, status, credits)
 
     private fun document(vararg chunks: Chunk) =
         DocumentWithChunks(
@@ -101,5 +102,21 @@ class CreditsTest {
     @Test
     fun playAllNeedsNoConfirmationWhenEveryUnfetchedChunkIsOnThePhone() {
         assertNull(mixed.consentForPlayAll(setOf("hash2", "hash3")))
+    }
+
+    @Test
+    fun aChunkRepeatedInADocumentIsCountedOnceSinceItIsGeneratedOnce() {
+        val repeated =
+            document(
+                chunk(0, 300, ChunkStatus.NOT_FETCHED, hash = "same"),
+                chunk(1, 300, ChunkStatus.NOT_FETCHED), // another chunk of the same size counts too
+                chunk(2, 300, ChunkStatus.NOT_FETCHED, hash = "same"),
+                chunk(3, 100, ChunkStatus.CACHED),
+            )
+        assertEquals(600, repeated.uncachedCredits(emptySet()))
+        assertEquals(Consent(chunks = 2, credits = 600), repeated.consentForPlayAll(emptySet()))
+        assertEquals(Consent(chunks = 2, credits = 600), repeated.costAfterRepost(onlyChunk = null, emptySet()))
+        // Playing just the repeat still costs its own estimate.
+        assertEquals(Consent(chunks = 1, credits = 300), repeated.costAfterRepost(onlyChunk = 2, emptySet()))
     }
 }
