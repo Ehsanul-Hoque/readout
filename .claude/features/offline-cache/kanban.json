@@ -961,13 +961,14 @@
             "Moved (2026-12-26, maintainer's decision) into a new cycle 'release' after REVIEW-002, so the tag includes FIX-010; its first step now also creates branch offline-cache/release from main for the records.",
             "Branch offline-cache/release created from main (1a1bbe5) for the records.",
             "Before the tag: the merge's deploy run succeeded, and the hosted server refused a cached-only request for a chunk without audio with the new 404 text (no key, nothing generated).",
-            "Maintainer tagged v1.1.0 on main (1a1bbe5) after its CI passed; release.yml run 52070245906 succeeded. Release checked: latest, not a pre-release; APK with matching .sha256; mapping .gz intact; certificate 8324bce7…ceb6; version 1.1.0 / 10100. Numbers in progress.md."
+            "Maintainer tagged v1.1.0 on main (1a1bbe5) after its CI passed; release.yml run 52070245906 succeeded. Release checked: latest, not a pre-release; APK with matching .sha256; mapping .gz intact; certificate 8324bce7…ceb6; version 1.1.0 / 10100. Numbers in progress.md.",
+            "Committed docs(offline-cache): record the v1.1.0 release (27daab6)."
         ],
-        "commit": null,
+        "commit": "27daab6",
         "verify": [
             "deployed"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-24"
     },
     {
@@ -983,12 +984,15 @@
             "Record the result in progress.md",
             "Commit the records with a scoped docs(offline-cache): record the update check message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Amended: installed over the 1.0.5 test build (from FIX-012), not v1.0.1; same prod key, so it installed as an update.",
+            "Pixel: version 1.1.0 / 10100, key and Library kept, labels shown; TASK-001's chunk played from the server (1,420 ms) and turned Cached locally, then replayed with the app's network blocked in 313 ms (phone). Numbers in progress.md."
+        ],
         "commit": null,
         "verify": [
             "device"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-24"
     },
     {

@@ -107,3 +107,7 @@
 - Launch cycle merged as PR 25 (main 1a1bbe5); the backend deploy run on that commit succeeded. A live check against the hosted server: a new one-line document posted (free), then its chunk asked for with X-Readout-Cached-Only: 1 and no key: 404 "Not cached: generating it needs the listener's consent.", nothing generated.
 - The maintainer tagged v1.1.0 on main (1a1bbe5) after its android, backend and deploy runs passed; release.yml run 52070245906 succeeded.
 - The Release: latest, not a pre-release; readout-1.1.0.apk (3.3 MB) with a matching .sha256, readout-1.1.0-mapping.txt.gz (intact); certificate SHA-256 8324bce7…ceb6 (the pinned prod key); version 1.1.0 / 10100.
+
+## [2026-12-27 12:55] TASK-013: v1.1.0 installed from the Releases page
+- The maintainer downloaded readout-1.1.0.apk from the Releases page on the Pixel 7 Pro and installed it over the 1.0.5 test build (same prod key): version 1.1.0 / 10100, key and Library kept, labels shown.
+- TASK-001's chunk read "Cached in server" (no longer on the phone after the maintainer's own testing); played once from the server (1,420 ms, tagged server), it turned "Cached locally"; replayed with Readout's network blocked: 313 ms, tagged phone. Per-app network block restored.
