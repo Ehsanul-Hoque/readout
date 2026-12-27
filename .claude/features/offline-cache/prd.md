@@ -66,6 +66,8 @@ Time to first audio gets a third reading, "phone", next to "fresh" and "server",
 38. As a listener whose document was re-posted after the server forgot it, I want Play all not to ask me to pay for chunks my phone still holds, so that I'm only asked about audio that will really be generated.
 39. As a listener, I want playback to stop, without any request, at a chunk that was on my phone when I agreed to Play all but has disappeared since (cleared or evicted), so that nothing is generated that I didn't agree to pay for.
 40. As a listener, I want that stop to tell me what playing the chunk would cost, as the expired path does, so that I can choose to play it again.
+41. As a listener, I want a chunk the app shows as cached never to be generated and charged without asking, even if its audio has gone from the server while its text remains, so that every credit spent was one I agreed to.
+42. As a listener, I want a repeated chunk in a document counted once in the estimate, the consent and "spent", so that the numbers match what I pay.
 
 ## Implementation Decisions
 
@@ -85,6 +87,10 @@ Time to first audio gets a third reading, "phone", next to "fresh" and "server",
 **Credits.** Unchanged code path: a chunk is recorded the first time a response for it reaches the recording interceptor. A local hit makes no request, so nothing is recorded. A partly cached chunk continued from the server sends a Range request; the server answers it as a hit, and recording a hit never overwrites a fresh chunk's credits (the existing `recordCached` rule). Consent and estimates still count only `NOT_FETCHED` chunks. (Corrected on 2026-12-25: a played chunk can be `NOT_FETCHED` again after a re-post, which takes each chunk's status from what the server still has; see the consent guard below.)
 
 **Consent guard (2026-12-25, from REVIEW-001).** Play all's consent sheet and the card's "~N cr to play" count `NOT_FETCHED` chunks that are not complete on the phone; the consent records which hashes it covered. Because the player loads chunks shortly before their turn (about 50 s of audio ahead), a chunk that was local at the tap can be cleared or evicted before it loads, and after a re-post the server would generate it. So the download step refuses to open, without any request, a chunk that is `NOT_FETCHED`, not complete on the phone and not covered by the consent; playback stops with the existing "Play again to generate it (~N credits)." message, and the next Play all asks as usual. Chunks before it play as normal. No backend change.
+
+**Cached-only requests (2026-12-26, from the maintainer's testing).** The server generates whenever a chunk's spec exists without audio; the R2 rules expire specs first, but a hand deletion or a failed audio write could still leave that state, and the app, showing the chunk as cached, would be charged without consent. So each play records the hashes its consent covers (Play all: the unique chunks it counted; a tapped chunk: itself, if not fetched), and every other chunk request carries `X-Readout-Cached-Only: 1`. The backend answers such a request 404 instead of generating (hits, ranges and joining a running generation unchanged; requests without the header unchanged, so older apps behave as before). The app's existing 404 path then re-posts, the chunk becomes not fetched, and playback stops with the cost. The backend change deploys before the release. This is a backend change, an exception to "Out of Scope: Backend changes", approved by the maintainer.
+
+**Repeated chunks (2026-12-26).** A chunk repeated in one document (same hash) is generated once, so the consent, the card's estimate, the Play-all re-post cost and "spent" count each hash once; each row still shows its own cost.
 
 **Row labels (decision 1).** The status line becomes, with "fresh" dropped since the credits show it:
 
@@ -131,6 +137,7 @@ A not-fetched chunk can be complete on the phone only through a response the int
 - Each tested item gets a mutation spec run with the Android mutation script, every mutation killed.
 - On a device (not unit-tested): the labels and their live updates, the long-press menu and its absence for the playing chunk, airplane-mode replay, replay after R2 is emptied, Android's "Clear cache" (while running and after restart), eviction with a small test limit in a debug build, delete with shared sample paragraphs, background playback, notification and Bluetooth controls unchanged.
 
+- Cached-only: backend tests for a cached-only miss (404, no ElevenLabs call), hit, range and joining a running generation; app tests that only consented chunks are requested without the header and voice samples never carry it; credit tests for repeated chunks in the estimate, consent and "spent" (with a repository sequence).
 - Consent guard: Play all's consent and estimate skip chunks on the phone; a `NOT_FETCHED` chunk that is neither on the phone nor covered by the consent is refused without a request (no request reaches MockWebServer); a covered one still loads. Checked on a device with a re-posted document whose local chunk is removed before its turn.
 
 ## Out of Scope
@@ -155,4 +162,9 @@ A not-fetched chunk can be complete on the phone only through a response the int
 - **Why:** REVIEW-001 found that after a re-post, chunks the phone still holds are `NOT_FETCHED` again, so Play all asks to pay for them every time although they play locally for free. Not counting them alone would let a chunk cleared or evicted between the consent and its load be generated without consent, since the player loads chunks shortly before their turn. The maintainer chose an app-only guard over keeping the over-asking or adding a backend "cached only" request.
 - **What changed:** corrected the Credits decision (a played chunk can be `NOT_FETCHED` again); added user stories 38-40; added the "Consent guard" implementation decision; added a Testing Decisions bullet for it.
 - **Superseded items:** none (new item FIX-008).
+
+### [2026-12-26] Pause buttons, repeated chunks and cached-only requests (launch cycle)
+- **Why:** the maintainer's own testing of the 1.0.3 build found three things before the release: a Pause button that restarted the chunk (FIX-010, in every release so far); a repeated chunk counted more than once in the consent and "spent" (FIX-011, FIX-012); and a chunk whose server audio was deleted by hand, while its text remained, generated without consent (95 credits; FIX-013, FIX-014, in every release so far). The maintainer chose to fix all of them in v1.1.0, including a small backend change, and to release after the launch review (REVIEW-002), with the release records in a new "release" cycle.
+- **What changed:** added user stories 41-42; added the "Cached-only requests" and "Repeated chunks" implementation decisions; added a Testing Decisions bullet. "Backend changes" stays out of scope apart from this one header.
+- **Superseded items:** none (new items FIX-010 to FIX-014; TASK-012 and TASK-013 moved to the "release" cycle with REVIEW-003).
 
