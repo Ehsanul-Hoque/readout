@@ -171,9 +171,9 @@ class ChunkService:
         spec = await self.store.get_spec(key)
         if spec is None:
             raise ChunkNotFound(key)
-        # The app marks chunks its listener didn't agree to pay for: never generate those.
-        # (Joining a generation already running, above, is free.)
-        if cached_only:
+        # The app marks chunks its listener didn't agree to pay for: never generate those. Joining
+        # is free, including a generation that began during the store reads (joined just below).
+        if cached_only and key not in self._in_flight:
             raise ChunkNotFound(key)
         if api_key is None:
             raise KeyRequired(key)

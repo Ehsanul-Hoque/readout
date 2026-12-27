@@ -140,3 +140,42 @@ async def test_a_cached_only_request_joins_a_running_generation(build_app: Build
     assert fake.calls == 1
     assert (starter.status_code, joined.status_code) == (200, 200)
     assert joined.content == AUDIO
+
+
+async def test_a_cached_only_request_joins_a_generation_that_starts_while_it_reads_the_store(
+    build_app: BuildApp,
+) -> None:
+    # Found nothing running when it arrived, but a generation began during its store reads.
+    fake = FakeElevenLabs(piece_size=1024, delay=0.002)
+    api, client = build_app(fake)
+    (chunk,) = await chunks_of(client, 1)
+    store = api.state.store
+    audio_size = store.audio_size
+    reading, generating, go_on = asyncio.Event(), asyncio.Event(), asyncio.Event()
+    stream_speech = fake.stream_speech
+
+    def noted_stream_speech(spec: ChunkSpec, key: str):
+        generating.set()
+        return stream_speech(spec, key)
+
+    fake.stream_speech = noted_stream_speech
+
+    async def held_audio_size(key: str) -> int | None:
+        if not reading.is_set():  # only the cached-only request's read is held
+            reading.set()
+            await go_on.wait()
+        return await audio_size(key)
+
+    store.audio_size = held_audio_size
+    cached_only = asyncio.create_task(
+        client.get(chunk["url"], headers={**KEY, "X-Readout-Cached-Only": "1"})
+    )
+    async with asyncio.timeout(5):
+        await reading.wait()
+        starter = asyncio.create_task(client.get(chunk["url"], headers=KEY))
+        await generating.wait()
+        go_on.set()
+        joined, started = await cached_only, await starter
+    assert fake.calls == 1
+    assert (joined.status_code, started.status_code) == (200, 200)
+    assert joined.content == AUDIO

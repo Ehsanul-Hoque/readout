@@ -22,15 +22,15 @@
       "name": "cached-only ignored",
       "file": "backend/app/chunks.py",
       "line": 176,
-      "old": "if cached_only:",
+      "old": "if cached_only and key not in self._in_flight:",
       "new": "if False:"
     },
     {
       "name": "every miss refused",
       "file": "backend/app/chunks.py",
       "line": 176,
-      "old": "if cached_only:",
-      "new": "if True:"
+      "old": "if cached_only and key not in self._in_flight:",
+      "new": "if key not in self._in_flight:"
     }
   ]
 }

@@ -771,14 +771,15 @@
             "Commit the change with its own scoped message"
         ],
         "actual_steps": [
-            "Reviewer's README.md edit kept: the 'cached audio only' bullet left What I'd do next (it ships here, FIX-013/014), and 'Cached on the phone too' gained a sentence on X-Readout-Cached-Only and the server's 404."
+            "Reviewer's README.md edit kept: the 'cached audio only' bullet left What I'd do next (it ships here, FIX-013/014), and 'Cached on the phone too' gained a sentence on X-Readout-Cached-Only and the server's 404.",
+            "Committed docs: move the cached-only request out of What I'd do next (2a9e396)."
         ],
-        "commit": null,
+        "commit": "2a9e396",
         "verify": [
             "docs-only"
         ],
         "found_in": "REVIEW-002",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-27"
     },
     {
@@ -792,13 +793,16 @@
             "Make the change",
             "Commit the change with its own scoped message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Design doc's GET /v1/chunks row: a dated amendment for X-Readout-Cached-Only (would-be generation → 404; hits, ranges and joins unchanged; sent for chunks the consent didn't cover).",
+            "docs/plans/ is gitignored (the design doc is local only), so the edit is saved locally and there is no commit for this item."
+        ],
         "commit": null,
         "verify": [
             "docs-only"
         ],
         "found_in": "REVIEW-002",
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-27"
     },
     {
@@ -812,14 +816,18 @@
             "Make the change",
             "Commit the change with its own scoped message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "ChunkService.serve: the cached-only refusal applies only when nothing is in flight for the chunk, so a generation that began during this request's store reads is joined (by the existing second lookup) instead of a needless 404.",
+            "New test: the cached-only request's store read is held until the other request's generation has begun (events, no sleeps; a 5 s timeout so a broken build fails instead of hanging); it joins: one ElevenLabs call, both 200, the whole audio. RED (404), then GREEN; 295 tests, ruff clean.",
+            "Mutation spec mutations/FIX-017.json 1 of 1 killed; FIX-013's spec rewritten for the new condition, 4 of 4."
+        ],
         "commit": null,
         "verify": [
             "host-test",
             "mutation-checked"
         ],
         "found_in": "REVIEW-002",
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-27"
     },
     {

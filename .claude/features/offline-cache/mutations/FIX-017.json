@@ -1,0 +1,15 @@
+{
+  "tests": [
+    "tests/test_api_concurrency.py",
+    "tests/test_api_chunks.py"
+  ],
+  "mutations": [
+    {
+      "name": "cached-only refuses to join a late start",
+      "file": "backend/app/chunks.py",
+      "line": 176,
+      "old": "if cached_only and key not in self._in_flight:",
+      "new": "if cached_only:"
+    }
+  ]
+}
