@@ -1031,14 +1031,15 @@
             "Commit the change"
         ],
         "actual_steps": [
-            "qa.md's part-way chunk edge case now says to use the local backend behind a slow proxy (a pause doesn't stop the download, and a cached chunk arrives whole in under a second)."
+            "qa.md's part-way chunk edge case now says to use the local backend behind a slow proxy (a pause doesn't stop the download, and a cached chunk arrives whole in under a second).",
+            "Committed (795256e)."
         ],
-        "commit": null,
+        "commit": "795256e",
         "verify": [
             "docs-only"
         ],
         "found_in": "REVIEW-003",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-27"
     },
     {
@@ -1053,14 +1054,15 @@
             "Commit the change"
         ],
         "actual_steps": [
-            "qa.md: case 17 checks the privacy copy (About's 'Cache on this phone' and the README's Privacy bullet); an edge-case note that a download failing part-way is covered by ChunkSourceTest rather than by hand."
+            "qa.md: case 17 checks the privacy copy (About's 'Cache on this phone' and the README's Privacy bullet); an edge-case note that a download failing part-way is covered by ChunkSourceTest rather than by hand.",
+            "Committed (56250a6)."
         ],
-        "commit": null,
+        "commit": "56250a6",
         "verify": [
             "docs-only"
         ],
         "found_in": "REVIEW-003",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-27"
     },
     {
@@ -1086,12 +1088,16 @@
             "Close with the kanban commit; maintainer runs gh pr ready, then gh pr merge --merge --delete-branch, and checks every recorded SHA is reachable from main",
             "No commit from this item beyond the review-close docs commit: suggest a scoped docs(offline-cache): ... message for the maintainer"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Draft PR 26 opened by the maintainer (docs only).",
+            "readout-code-reviewer over 1a1bbe5..be384ea plus the working tree: PASS-WITH-FIXES, no P0/P1; the published v1.1.0 Release matches the records; no personal details. Its qa.md fix (case 13) kept as FIX-021; maintainer accepted the recommendations for the two P3s (FIX-022, FIX-023).",
+            "review-report-release.md brought to its final state with a Resolution section; validate_kanban.py --repo . passes. No commit from this item beyond the review-close docs commit."
+        ],
         "commit": null,
         "verify": [
             "review"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-26"
     }
 ]
