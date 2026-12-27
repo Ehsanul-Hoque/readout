@@ -958,13 +958,17 @@
             "Commit the records with a scoped docs(offline-cache): record the v1.1.0 release message"
         ],
         "actual_steps": [
-            "Moved (2026-12-26, maintainer's decision) into a new cycle 'release' after REVIEW-002, so the tag includes FIX-010; its first step now also creates branch offline-cache/release from main for the records."
+            "Moved (2026-12-26, maintainer's decision) into a new cycle 'release' after REVIEW-002, so the tag includes FIX-010; its first step now also creates branch offline-cache/release from main for the records.",
+            "Branch offline-cache/release created from main (1a1bbe5) for the records.",
+            "Before the tag: the merge's deploy run succeeded, and the hosted server refused a cached-only request for a chunk without audio with the new 404 text (no key, nothing generated).",
+            "Maintainer tagged v1.1.0 on main (1a1bbe5) after its CI passed; release.yml run 52070245906 succeeded. Release checked: latest, not a pre-release; APK with matching .sha256; mapping .gz intact; certificate 8324bce7…ceb6; version 1.1.0 / 10100. Numbers in progress.md.",
+            "Committed docs(offline-cache): record the v1.1.0 release (27daab6)."
         ],
-        "commit": null,
+        "commit": "27daab6",
         "verify": [
             "deployed"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-24"
     },
     {
@@ -980,20 +984,98 @@
             "Record the result in progress.md",
             "Commit the records with a scoped docs(offline-cache): record the update check message"
         ],
-        "actual_steps": [],
-        "commit": null,
+        "actual_steps": [
+            "Amended: installed over the 1.0.5 test build (from FIX-012), not v1.0.1; same prod key, so it installed as an update.",
+            "Pixel: version 1.1.0 / 10100, key and Library kept, labels shown; TASK-001's chunk played from the server (1,420 ms) and turned Cached locally, then replayed with the app's network blocked in 313 ms (phone). Numbers in progress.md.",
+            "Committed docs(offline-cache): record the v1.1.0 update check (0e9a176)."
+        ],
+        "commit": "0e9a176",
         "verify": [
             "device"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-24"
+    },
+    {
+        "id": "FIX-021",
+        "category": "fix",
+        "priority": 16,
+        "cycle": "release",
+        "depends_on": "TASK-013",
+        "description": "Keep the reviewer's qa.md fix: case 13 rewritten so it can run (the whole document forgotten on a local backend, chunk 2 off the phone), plus cross-references.",
+        "steps": [
+            "Edit qa.md",
+            "Commit the change"
+        ],
+        "actual_steps": [
+            "Reviewer's qa.md edits kept: case 13 rewritten (play a short document to the end, remove chunk 2 from the phone, delete the local backend's whole .audio-cache, Play all: chunk 1 plays from the phone, only chunk 2 is counted), Setup lists cases 13/15/16, the gone-before-its-turn edge case points at case 13, case 6 quotes the menu note.",
+            "Committed docs(offline-cache): make the consent QA case runnable (1946643)."
+        ],
+        "commit": "1946643",
+        "verify": [
+            "docs-only"
+        ],
+        "found_in": "REVIEW-003",
+        "status": "done",
+        "created": "2026-12-27"
+    },
+    {
+        "id": "FIX-022",
+        "category": "fix",
+        "priority": 16,
+        "cycle": "release",
+        "depends_on": "FIX-021",
+        "description": "qa.md's part-way chunk edge case says to slow the responses with a delay proxy, since a cached chunk otherwise arrives whole before a pause.",
+        "steps": [
+            "Edit qa.md",
+            "Commit the change"
+        ],
+        "actual_steps": [
+            "qa.md's part-way chunk edge case now says to use the local backend behind a slow proxy (a pause doesn't stop the download, and a cached chunk arrives whole in under a second).",
+            "Committed (795256e)."
+        ],
+        "commit": "795256e",
+        "verify": [
+            "docs-only"
+        ],
+        "found_in": "REVIEW-003",
+        "status": "done",
+        "created": "2026-12-27"
+    },
+    {
+        "id": "FIX-023",
+        "category": "fix",
+        "priority": 16,
+        "cycle": "release",
+        "depends_on": "FIX-022",
+        "description": "qa.md: a case for the privacy copy (About's phone-cache section, the README's privacy bullet); a note that a failed download leaving no bytes is covered by a unit test.",
+        "steps": [
+            "Edit qa.md",
+            "Commit the change"
+        ],
+        "actual_steps": [
+            "qa.md: case 17 checks the privacy copy (About's 'Cache on this phone' and the README's Privacy bullet); an edge-case note that a download failing part-way is covered by ChunkSourceTest rather than by hand.",
+            "Committed (56250a6)."
+        ],
+        "commit": "56250a6",
+        "verify": [
+            "docs-only"
+        ],
+        "found_in": "REVIEW-003",
+        "status": "done",
+        "created": "2026-12-27"
     },
     {
         "id": "REVIEW-003",
         "category": "review",
-        "priority": 16,
+        "priority": 17,
         "cycle": "release",
-        "depends_on": "TASK-013",
+        "depends_on": [
+            "TASK-013",
+            "FIX-021",
+            "FIX-022",
+            "FIX-023"
+        ],
         "description": "Review cycle release (the v1.1.0 records) with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
         "steps": [
             "Run the checks for what the cycle touched (from android/: ./gradlew testDebugUnitTest lintDebug spotlessCheck assembleDebug assembleRelease)",
@@ -1006,12 +1088,16 @@
             "Close with the kanban commit; maintainer runs gh pr ready, then gh pr merge --merge --delete-branch, and checks every recorded SHA is reachable from main",
             "No commit from this item beyond the review-close docs commit: suggest a scoped docs(offline-cache): ... message for the maintainer"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Draft PR 26 opened by the maintainer (docs only).",
+            "readout-code-reviewer over 1a1bbe5..be384ea plus the working tree: PASS-WITH-FIXES, no P0/P1; the published v1.1.0 Release matches the records; no personal details. Its qa.md fix (case 13) kept as FIX-021; maintainer accepted the recommendations for the two P3s (FIX-022, FIX-023).",
+            "review-report-release.md brought to its final state with a Resolution section; validate_kanban.py --repo . passes. No commit from this item beyond the review-close docs commit."
+        ],
         "commit": null,
         "verify": [
             "review"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-26"
     }
 ]
