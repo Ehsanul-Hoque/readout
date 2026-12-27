@@ -986,13 +986,14 @@
         ],
         "actual_steps": [
             "Amended: installed over the 1.0.5 test build (from FIX-012), not v1.0.1; same prod key, so it installed as an update.",
-            "Pixel: version 1.1.0 / 10100, key and Library kept, labels shown; TASK-001's chunk played from the server (1,420 ms) and turned Cached locally, then replayed with the app's network blocked in 313 ms (phone). Numbers in progress.md."
+            "Pixel: version 1.1.0 / 10100, key and Library kept, labels shown; TASK-001's chunk played from the server (1,420 ms) and turned Cached locally, then replayed with the app's network blocked in 313 ms (phone). Numbers in progress.md.",
+            "Committed docs(offline-cache): record the v1.1.0 update check (0e9a176)."
         ],
-        "commit": null,
+        "commit": "0e9a176",
         "verify": [
             "device"
         ],
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-24"
     },
     {
