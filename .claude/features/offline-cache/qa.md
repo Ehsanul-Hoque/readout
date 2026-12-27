@@ -45,7 +45,7 @@ Since `v1.1.0` (versionCode 10100) the app keeps every chunk it downloads on the
 
 ## Edge cases
 
-- **Part-way chunk:** stop a chunk a second in, then play it again. *Expected:* it finishes (a Range request for the rest), credits unchanged, and only then reads "Cached locally".
+- **Part-way chunk** (local backend behind a slow proxy): a pause doesn't stop the download, and a cached chunk arrives in under a second, so slow the responses first (a small proxy that sends the body in pieces with pauses, with `adb reverse` pointed at it). Skip to the next chunk a second into one, then play it again. *Expected:* it finishes with a Range request for the rest, credits unchanged, and only then reads "Cached locally".
 - **Chunk gone between consent and its turn** (case 13's setup, after the stop): a chunk Play all skipped as on the phone that is cleared or evicted before its turn is refused without a request: playback stops with "No longer on this phone. Play again to generate it (~N credits)."
 - **Eviction:** with a build whose limit is tiny (change `LOCAL_AUDIO_BYTES` locally, don't commit), playing a third chunk drops the one played longest ago, and its row turns "Cached in server" at once.
 - **Large font:** About's "Cache on this phone" section and the chunk labels at font scale 1.5.
