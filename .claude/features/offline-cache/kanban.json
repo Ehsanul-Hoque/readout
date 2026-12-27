@@ -958,13 +958,16 @@
             "Commit the records with a scoped docs(offline-cache): record the v1.1.0 release message"
         ],
         "actual_steps": [
-            "Moved (2026-12-26, maintainer's decision) into a new cycle 'release' after REVIEW-002, so the tag includes FIX-010; its first step now also creates branch offline-cache/release from main for the records."
+            "Moved (2026-12-26, maintainer's decision) into a new cycle 'release' after REVIEW-002, so the tag includes FIX-010; its first step now also creates branch offline-cache/release from main for the records.",
+            "Branch offline-cache/release created from main (1a1bbe5) for the records.",
+            "Before the tag: the merge's deploy run succeeded, and the hosted server refused a cached-only request for a chunk without audio with the new 404 text (no key, nothing generated).",
+            "Maintainer tagged v1.1.0 on main (1a1bbe5) after its CI passed; release.yml run 52070245906 succeeded. Release checked: latest, not a pre-release; APK with matching .sha256; mapping .gz intact; certificate 8324bce7…ceb6; version 1.1.0 / 10100. Numbers in progress.md."
         ],
         "commit": null,
         "verify": [
             "deployed"
         ],
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-24"
     },
     {

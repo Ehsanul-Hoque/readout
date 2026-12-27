@@ -102,3 +102,8 @@
 - Test: a ten-chunk document all on the phone; chunk 5 played alone; chunks 6-10 removed from the phone (so "Cached in server"); chunk 7's audio (not its spec) deleted from R2 by hand. Play all from chunk 5: chunk 7 was generated with the maintainer's key, **95 credits**, without a consent sheet.
 - Cause (in every release so far): the app only asks for a chunk; the server generates whenever a spec exists without audio. The R2 rules (specs 88 days, audio 90) keep that state from arising on its own, but a hand deletion or a failed audio write after ElevenLabs was paid would still charge without consent.
 - Decision (maintainer, 2026-12-26): a server-side guard in this release. The app marks every chunk request "cached only" unless the play's consent covered it; the server answers such a request 404 instead of generating; the app's existing 404 → re-post → cost path then stops playback with the cost. Backend first (FIX-013, deployed before the v1.1.0 tag), then the app (FIX-014). Older apps send no header and are unaffected.
+
+## [2026-12-27 12:50] TASK-012: v1.1.0 released
+- Launch cycle merged as PR 25 (main 1a1bbe5); the backend deploy run on that commit succeeded. A live check against the hosted server: a new one-line document posted (free), then its chunk asked for with X-Readout-Cached-Only: 1 and no key: 404 "Not cached: generating it needs the listener's consent.", nothing generated.
+- The maintainer tagged v1.1.0 on main (1a1bbe5) after its android, backend and deploy runs passed; release.yml run 52070245906 succeeded.
+- The Release: latest, not a pre-release; readout-1.1.0.apk (3.3 MB) with a matching .sha256, readout-1.1.0-mapping.txt.gz (intact); certificate SHA-256 8324bce7…ceb6 (the pinned prod key); version 1.1.0 / 10100.
