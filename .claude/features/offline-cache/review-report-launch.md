@@ -8,12 +8,12 @@ No P0 or P1. One stale README line fixed in the working tree; the rest are P2/P3
 ## Findings
 | # | Severity | Category | Location (file:line) | Finding | Fix status |
 |---|---|---|---|---|---|
-| 1 | P2 | A7 / docs | README.md:156 (before the fix) | "What I'd do next" still listed "Let the server refuse to generate: a cached audio only request", which FIX-013/FIX-014 ship in this cycle. The README sold a shipped guard as future work and didn't mention it under How it works. | fixed-in-working-tree |
-| 2 | P2 | B contract | docs/plans/2026-12-13-readout-v1-design.md:77 | The design's `GET /v1/chunks/{hash}.mp3` row doesn't mention the new `X-Readout-Cached-Only` request header. backend/README.md and the PRD do. Checklist B wants the design doc updated in the same cycle. | suggested-patch-below |
-| 3 | P3 | C correctness | backend/app/chunks.py:174-177 | `cached_only` is checked before the second `_in_flight` lookup. A cached-only request whose chunk starts generating while this request reads the store gets 404 instead of joining. backend/README.md says joining works "as usual", which holds only for the first lookup. The only cost is a spurious stop (re-post, then "Expired ... (~N credits)"), and nothing is charged. The new concurrency test passes only because its 10 ms sleep lands in the first lookup. | suggested-patch-below |
-| 4 | P3 | G names | backend/app/main.py:166-167 | A cached-only refusal reuses `ChunkNotFound`, so its 404 body says "Unknown chunk: post the document again." The hash is known; only its audio is missing. The app ignores 404 bodies, but anyone reading the API with curl is misled. | suggested-patch-below |
-| 5 | P3 | G names | android/.../playback/PlaybackService.kt:83-87, :102 | The re-post comment says "The server forgot this chunk (its spec expired)", and the stop message says "Expired on the server". Both now also cover a cached-only refusal, where the spec still exists and only the audio is gone. | suggested-patch-below |
-| 6 | P3 | G names | android/.../playback/ChunkSource.kt:66, :71, :75 | The parameter is now `skippedOnPhone`, but the field it fills is still `expected` (its first-cycle name). With `mayGenerate` next to it, `expected` no longer says what it holds. | suggested-patch-below |
+| 1 | P2 | A7 / docs | README.md:156 (before the fix) | "What I'd do next" still listed "Let the server refuse to generate: a cached audio only request", which FIX-013/FIX-014 ship in this cycle. The README sold a shipped guard as future work and didn't mention it under How it works. | fixed by the reviewer; committed as FIX-015 in 2a9e396 |
+| 2 | P2 | B contract | docs/plans/2026-12-13-readout-v1-design.md:77 | The design's `GET /v1/chunks/{hash}.mp3` row doesn't mention the new `X-Readout-Cached-Only` request header. backend/README.md and the PRD do. Checklist B wants the design doc updated in the same cycle. | fixed as FIX-016 (docs/plans/ is gitignored: local edit, no commit) |
+| 3 | P3 | C correctness | backend/app/chunks.py:174-177 | `cached_only` is checked before the second `_in_flight` lookup. A cached-only request whose chunk starts generating while this request reads the store gets 404 instead of joining. backend/README.md says joining works "as usual", which holds only for the first lookup. The only cost is a spurious stop (re-post, then "Expired ... (~N credits)"), and nothing is charged. The new concurrency test passes only because its 10 ms sleep lands in the first lookup. | fixed as FIX-017 in 4706ce8 |
+| 4 | P3 | G names | backend/app/main.py:166-167 | A cached-only refusal reuses `ChunkNotFound`, so its 404 body says "Unknown chunk: post the document again." The hash is known; only its audio is missing. The app ignores 404 bodies, but anyone reading the API with curl is misled. | fixed as FIX-018 in b61d6ed |
+| 5 | P3 | G names | android/.../playback/PlaybackService.kt:83-87, :102 | The re-post comment says "The server forgot this chunk (its spec expired)", and the stop message says "Expired on the server". Both now also cover a cached-only refusal, where the spec still exists and only the audio is gone. | fixed as FIX-019 in 701d3d1 (comment; the user-facing message kept, maintainer decision) |
+| 6 | P3 | G names | android/.../playback/ChunkSource.kt:66, :71, :75 | The parameter is now `skippedOnPhone`, but the field it fills is still `expected` (its first-cycle name). With `mayGenerate` next to it, `expected` no longer says what it holds. | fixed as FIX-020 in 27c2ca3 |
 
 ### Focus areas checked (no finding)
 - **Consent end to end.**
@@ -59,10 +59,16 @@ Comment: "The server has no audio for this chunk (its spec expired, or the app a
 ### 6. ChunkSource field name
 Rename `expected` to `skippedOnPhone` (field and its use in `refuse`). If you do, re-anchor any mutation spec that names `expected`.
 
-## Auto-fixes applied (working tree, uncommitted)
+## Auto-fixes applied (committed as FIX-015 in 2a9e396)
 - README.md: removed the "Let the server refuse to generate" bullet from What I'd do next, because it shipped in this cycle. Added one sentence to "Cached on the phone too": every chunk request the consent didn't cover is sent as cached only (`X-Readout-Cached-Only`), so the server answers 404 instead of generating it. This matches `ChunkSource.kt:201` and `chunks.py:176`.
 
-## Left for the maintainer
+## Resolution
+All six findings closed (2026-12-27), every recommendation accepted by the maintainer; verdict unchanged, PASS-WITH-FIXES.
+- 3 was the join check the first FIX-013 version had and dropped when no test could reach it; it is back with a deterministic test that holds the store read until the other generation starts.
+- 5 changed only the comment: "Expired on the server" stays as the stop message, since the server has lost the audio in both cases.
+- The deploy check before the tag is part of TASK-012.
+
+## Left for the maintainer (at review time)
 - Findings 2-6 above (design-doc amendment, serve() ordering, 404 detail, comment and message wording, field rename).
 - Before tagging v1.1.0, confirm the merge's `deploy` run succeeded.
 

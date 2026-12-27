@@ -843,14 +843,15 @@
             "Commit the change with its own scoped message"
         ],
         "actual_steps": [
-            "chunks.py: NotCached (a ChunkNotFound) for a cached-only refusal; main.py maps it to 404 'Not cached: generating it needs the listener's consent.' before the generic 'Unknown chunk' case. The cached-only test asserts the text (RED, then GREEN); 295 tests, ruff clean; FIX-013 and FIX-017 specs re-anchored, all killed."
+            "chunks.py: NotCached (a ChunkNotFound) for a cached-only refusal; main.py maps it to 404 'Not cached: generating it needs the listener's consent.' before the generic 'Unknown chunk' case. The cached-only test asserts the text (RED, then GREEN); 295 tests, ruff clean; FIX-013 and FIX-017 specs re-anchored, all killed.",
+            "Committed fix(backend): say why a cached-only request was refused (b61d6ed)."
         ],
-        "commit": null,
+        "commit": "b61d6ed",
         "verify": [
             "host-test"
         ],
         "found_in": "REVIEW-002",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-27"
     },
     {
@@ -865,14 +866,15 @@
             "Commit the change with its own scoped message"
         ],
         "actual_steps": [
-            "PlaybackService's re-post comment now covers a cached-only refusal (audio gone) taking the same path; the user-facing 'Expired on the server' message is unchanged, since the server has indeed lost the audio."
+            "PlaybackService's re-post comment now covers a cached-only refusal (audio gone) taking the same path; the user-facing 'Expired on the server' message is unchanged, since the server has indeed lost the audio.",
+            "Committed docs(android): cover cached-only refusals in the re-post comment (701d3d1)."
         ],
-        "commit": null,
+        "commit": "701d3d1",
         "verify": [
             "docs-only"
         ],
         "found_in": "REVIEW-002",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-27"
     },
     {
@@ -887,14 +889,15 @@
             "Commit the change with its own scoped message"
         ],
         "actual_steps": [
-            "ChunkSource's field expected renamed skippedOnPhone (assignment, declaration, lookup); FIX-008's mutants updated for the new name, 10 of 10 killed; 90 app tests pass, lint and spotless clean; every spec anchor checked."
+            "ChunkSource's field expected renamed skippedOnPhone (assignment, declaration, lookup); FIX-008's mutants updated for the new name, 10 of 10 killed; 90 app tests pass, lint and spotless clean; every spec anchor checked.",
+            "Committed refactor(android): name the skipped-on-phone set after its parameter (27c2ca3)."
         ],
-        "commit": null,
+        "commit": "27c2ca3",
         "verify": [
             "host-test"
         ],
         "found_in": "REVIEW-002",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-27"
     },
     {
@@ -928,12 +931,17 @@
             "Close with the kanban commit; maintainer runs gh pr ready, then gh pr merge --merge --delete-branch, and checks every recorded SHA is reachable from main",
             "No commit from this item beyond the review-close docs commit: suggest a scoped docs(offline-cache): ... message for the maintainer"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Amended plan (maintainer, 2026-12-26): the maintainer's own testing found FIX-010 to FIX-014 before the review, and the release moved after it (TASK-012/013 into cycle 'release').",
+            "Draft PR 25 opened by the maintainer; backend (15 s) and android (3m23s) CI passed before the review.",
+            "readout-code-reviewer over 11668db..6aef163 plus the working tree: PASS-WITH-FIXES, no P0/P1; 2 P2, 4 P3; no path found that generates a chunk without consent or blocks a consented one. Its README edit kept as FIX-015.",
+            "Every claim checked; maintainer accepted all recommendations (2026-12-27): FIX-016 to FIX-020. review-report-launch.md brought to its final state with a Resolution section. validate_kanban.py --repo . passes. No commit from this item beyond the review-close docs commit."
+        ],
         "commit": null,
         "verify": [
             "review"
         ],
-        "status": "todo",
+        "status": "done",
         "created": "2026-12-24"
     },
     {
