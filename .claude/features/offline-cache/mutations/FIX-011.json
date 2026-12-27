@@ -20,7 +20,7 @@
     {
       "name": "repeat's own repost cost lost",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Credits.kt",
-      "line": 58,
+      "line": 62,
       "old": "val chunk = toGenerate(local).find { it.index == onlyChunk }",
       "new": "val chunk = toGenerateOnce(local).find { it.index == onlyChunk }"
     }

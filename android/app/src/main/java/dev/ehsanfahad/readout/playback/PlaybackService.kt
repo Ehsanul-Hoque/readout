@@ -102,8 +102,8 @@ class PlaybackService : MediaSessionService() {
                 container.chunks.report("Expired on the server. Play again to generate it (~$credits credits).")
                 return null
             }
-            // Going on for free skipped the re-posted chunks that are on the phone: guard them as Play all does.
-            container.chunks.expectOnPhone(if (single) emptyMap() else doc.notFetchedOnPhone(local))
+            // Going on for free: nothing may be generated, and re-posted chunks on the phone are guarded.
+            container.chunks.consented(emptySet(), if (single) emptyMap() else doc.notFetchedOnPhone(local))
             if (!single) return Queue.all(doc, BuildConfig.BASE_URL)
             val again = doc.chunks.find { it.index == chunk.index }
             if (again == null) container.chunks.report(ApiError.NotFound.message) // the new manifest is shorter

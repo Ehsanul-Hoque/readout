@@ -23,6 +23,10 @@ private fun DocumentWithChunks.toGenerate(local: Set<String>) =
 // A chunk repeated in a document (same hash) is generated once: the next play finds it cached.
 private fun DocumentWithChunks.toGenerateOnce(local: Set<String>) = toGenerate(local).distinctBy { it.hash }
 
+/** The chunks Play all's consent counts, by hash: the only ones it may have generated. */
+fun DocumentWithChunks.needsGenerating(local: Set<String>): Set<String> =
+    toGenerateOnce(local).mapTo(mutableSetOf()) { it.hash }
+
 /** What playing the whole document could still cost: the chunks not yet generated and not on the phone. */
 fun DocumentWithChunks.uncachedCredits(local: Set<String>): Int = toGenerateOnce(local).sumOf { it.chars }
 

@@ -1,0 +1,50 @@
+{
+  "tests": [
+    "*ChunkSourceTest",
+    "*CreditsTest"
+  ],
+  "mutations": [
+    {
+      "name": "header never sent",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
+      "line": 201,
+      "old": "if (hash?.let(cachedOnly) == true) spec =",
+      "new": "if (false) spec ="
+    },
+    {
+      "name": "covered chunks asked as cached only",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
+      "line": 201,
+      "old": "if (hash?.let(cachedOnly) == true) spec =",
+      "new": "if (true) spec ="
+    },
+    {
+      "name": "consent never kept",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
+      "line": 65,
+      "old": "this.mayGenerate = mayGenerate",
+      "new": "Unit"
+    },
+    {
+      "name": "consent inverted",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
+      "line": 105,
+      "old": "{ it !in mayGenerate }",
+      "new": "{ it in mayGenerate }"
+    },
+    {
+      "name": "consent covers nothing",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Credits.kt",
+      "line": 28,
+      "old": "toGenerateOnce(local).mapTo(mutableSetOf()) { it.hash }",
+      "new": "toGenerate(local).filter { false }.mapTo(mutableSetOf()) { it.hash }"
+    },
+    {
+      "name": "consent covers every chunk",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Credits.kt",
+      "line": 28,
+      "old": "toGenerateOnce(local).mapTo(mutableSetOf()) { it.hash }",
+      "new": "chunks.mapTo(mutableSetOf()) { it.hash }"
+    }
+  ]
+}

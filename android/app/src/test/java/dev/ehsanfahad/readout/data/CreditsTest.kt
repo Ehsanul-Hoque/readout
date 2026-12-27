@@ -130,4 +130,11 @@ class CreditsTest {
             )
         assertEquals(240, repeated.spentCredits)
     }
+
+    @Test
+    fun theConsentCoversOnlyTheChunksItCounted() {
+        // Chunk 2 is on the phone, so not counted; chunk 3 is: only it may be generated.
+        assertEquals(setOf("hash3"), mixed.needsGenerating(setOf("hash2")))
+        assertEquals(setOf("hash2", "hash3"), mixed.needsGenerating(emptySet()))
+    }
 }
