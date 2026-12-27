@@ -69,6 +69,8 @@ flowchart LR
   storage, works offline and outlives the server's copy. Each chunk says whether it is cached
   locally, cached on the server or not fetched; Play all only asks about chunks that really need
   generating, and refuses, without a request, any it skipped that has left the phone by its turn.
+  Every chunk request the consent didn't cover is sent as cached only (`X-Readout-Cached-Only`),
+  so the server answers 404 instead of generating it.
 - **An A/B test of text preparation.** Each install is given one of two variants, half and half:
   `rules` (Readout's own rules rewrite numbers, maths, links and email addresses, ElevenLabs'
   normalisation off) or `api` (those are left to ElevenLabs' normalisation). The metric to compare
@@ -153,8 +155,6 @@ cycle, and mutation specs (each test was broken on purpose to prove it catches t
   reads).
 - **Try a Flash model as the next experiment:** lower latency and about half the credits per
   character, at some cost in quality; the model is already part of the cache key.
-- **Let the server refuse to generate:** a "cached audio only" request, answered with a 404 instead
-  of a new generation, would back up the app's own rule that nothing is generated without consent.
 - **More than one server instance:** generation de-duplication and rate limits live in one
   process's memory, so scaling out needs shared state, such as Redis.
 

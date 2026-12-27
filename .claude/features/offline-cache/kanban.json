@@ -743,17 +743,144 @@
             "Wiring: Play all covers needsGenerating(local) (the unique not-fetched chunks its consent counted); a tapped chunk covers itself only if not fetched; the re-post path, which plays on only when free, covers nothing. A cached-only 404 takes the existing path: re-post, the chunk becomes not fetched, playback stops with its cost.",
             "Tests: ChunkSourceTest (a covered chunk is requested without the header, an uncovered one with it; a voice sample never), CreditsTest (needsGenerating counts only what the consent counted). 90 tests. Mutation spec mutations/FIX-014.json 6 of 6 killed (an equivalent 'samples as chunks' mutant dropped); TASK-003, FIX-001, FIX-005, FIX-008 re-anchored, with anchors fixed by hand where open() changed, and every anchor checked.",
             "Emulator with this branch's backend (fake ElevenLabs): sample 5's chunks played; chunk 2 removed from the phone and its audio (not its spec) deleted from the local store; Play all: chunk 2 got 404 with no generation, the document was re-posted, playback stopped with 'Expired on the server ... (~264 credits)' and the row read Not fetched; the next Play all asked for 1 chunk (~264), and after accepting it generated.",
-            "PRD: user stories 41-42, the 'Cached-only requests' and 'Repeated chunks' decisions, a testing bullet and an Update Log entry for the launch-cycle fixes."
+            "PRD: user stories 41-42, the 'Cached-only requests' and 'Repeated chunks' decisions, a testing bullet and an Update Log entry for the launch-cycle fixes.",
+            "Committed docs(offline-cache): record the launch-cycle fixes in the PRD (b2739b6) and fix(android): ask for uncovered chunks as cached only (6aef163)."
         ],
-        "commit": null,
+        "commit": [
+            "b2739b6",
+            "6aef163"
+        ],
         "verify": [
             "host-test",
             "mutation-checked",
             "device"
         ],
         "found_in": "maintainer",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-26"
+    },
+    {
+        "id": "FIX-015",
+        "category": "fix",
+        "priority": 12,
+        "cycle": "launch",
+        "depends_on": "FIX-014",
+        "description": "Keep the reviewer's README edit: the cached-only request ships in this release, so it leaves What I'd do next and How it works says what the app sends.",
+        "steps": [
+            "Make the change",
+            "Commit the change with its own scoped message"
+        ],
+        "actual_steps": [
+            "Reviewer's README.md edit kept: the 'cached audio only' bullet left What I'd do next (it ships here, FIX-013/014), and 'Cached on the phone too' gained a sentence on X-Readout-Cached-Only and the server's 404."
+        ],
+        "commit": null,
+        "verify": [
+            "docs-only"
+        ],
+        "found_in": "REVIEW-002",
+        "status": "to-be-tested",
+        "created": "2026-12-27"
+    },
+    {
+        "id": "FIX-016",
+        "category": "fix",
+        "priority": 12,
+        "cycle": "launch",
+        "depends_on": "FIX-015",
+        "description": "Design doc's chunk endpoint row mentions X-Readout-Cached-Only.",
+        "steps": [
+            "Make the change",
+            "Commit the change with its own scoped message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "docs-only"
+        ],
+        "found_in": "REVIEW-002",
+        "status": "todo",
+        "created": "2026-12-27"
+    },
+    {
+        "id": "FIX-017",
+        "category": "fix",
+        "priority": 12,
+        "cycle": "launch",
+        "depends_on": "FIX-016",
+        "description": "A cached-only request joins a generation that starts while it reads the store, instead of a needless 404; a deterministic test holds the store read while the other request starts.",
+        "steps": [
+            "Make the change",
+            "Commit the change with its own scoped message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "found_in": "REVIEW-002",
+        "status": "todo",
+        "created": "2026-12-27"
+    },
+    {
+        "id": "FIX-018",
+        "category": "fix",
+        "priority": 12,
+        "cycle": "launch",
+        "depends_on": "FIX-017",
+        "description": "A cached-only refusal gets its own 404 text ('Not cached: generating it needs the listener's consent.') instead of 'Unknown chunk'.",
+        "steps": [
+            "Make the change",
+            "Commit the change with its own scoped message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test"
+        ],
+        "found_in": "REVIEW-002",
+        "status": "todo",
+        "created": "2026-12-27"
+    },
+    {
+        "id": "FIX-019",
+        "category": "fix",
+        "priority": 12,
+        "cycle": "launch",
+        "depends_on": "FIX-018",
+        "description": "PlaybackService's 404 comment covers a cached-only refusal taking the same re-post path.",
+        "steps": [
+            "Make the change",
+            "Commit the change with its own scoped message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "docs-only"
+        ],
+        "found_in": "REVIEW-002",
+        "status": "todo",
+        "created": "2026-12-27"
+    },
+    {
+        "id": "FIX-020",
+        "category": "fix",
+        "priority": 12,
+        "cycle": "launch",
+        "depends_on": "FIX-019",
+        "description": "Rename ChunkSource's field expected to skippedOnPhone, matching its parameter.",
+        "steps": [
+            "Make the change",
+            "Commit the change with its own scoped message"
+        ],
+        "actual_steps": [],
+        "commit": null,
+        "verify": [
+            "host-test"
+        ],
+        "found_in": "REVIEW-002",
+        "status": "todo",
+        "created": "2026-12-27"
     },
     {
         "id": "REVIEW-002",
@@ -766,7 +893,13 @@
             "FIX-011",
             "FIX-012",
             "FIX-013",
-            "FIX-014"
+            "FIX-014",
+            "FIX-015",
+            "FIX-016",
+            "FIX-017",
+            "FIX-018",
+            "FIX-019",
+            "FIX-020"
         ],
         "description": "Review cycle launch with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
         "steps": [
