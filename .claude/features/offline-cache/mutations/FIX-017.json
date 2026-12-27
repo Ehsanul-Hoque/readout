@@ -7,7 +7,7 @@
     {
       "name": "cached-only refuses to join a late start",
       "file": "backend/app/chunks.py",
-      "line": 176,
+      "line": 180,
       "old": "if cached_only and key not in self._in_flight:",
       "new": "if cached_only:"
     }

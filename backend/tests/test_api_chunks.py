@@ -137,6 +137,7 @@ async def test_cached_only_miss_is_not_found_and_generates_nothing(
     response = await client.get(chunk["url"], headers=CACHED_ONLY)
 
     assert response.status_code == 404
+    assert response.json()["detail"] == "Not cached: generating it needs the listener's consent."
     assert fake.calls == 0
     # Only "1" asks for cached audio only; any other value generates, as without the header.
     other = await client.get(chunk["url"], headers={**KEY, "X-Readout-Cached-Only": "0"})

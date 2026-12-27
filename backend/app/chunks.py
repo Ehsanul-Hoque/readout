@@ -25,6 +25,10 @@ class ChunkNotFound(Exception):
     """No spec under this hash: the app should post its document again."""
 
 
+class NotCached(ChunkNotFound):
+    """A cached-only request for audio that isn't stored: generating it needs consent."""
+
+
 class KeyRequired(Exception):
     """The audio isn't cached, and generating it needs the caller's ElevenLabs key."""
 
@@ -149,7 +153,7 @@ class ChunkService:
     ) -> ChunkAudio:
         """The audio for one chunk hash. A hit needs no key and honours Range; a miss doesn't.
 
-        With `cached_only`, a miss that would start a generation raises ChunkNotFound instead.
+        With `cached_only`, a miss that would start a generation raises NotCached instead.
         Raises ChunkNotFound, KeyRequired, RangeNotSatisfiable or TooManyMisses, or an
         ElevenLabsError when a miss fails before its first byte. A failure after that ends the
         body stream instead.
@@ -174,7 +178,7 @@ class ChunkService:
         # The app marks chunks its listener didn't agree to pay for: never generate those. Joining
         # is free, including a generation that began during the store reads (joined just below).
         if cached_only and key not in self._in_flight:
-            raise ChunkNotFound(key)
+            raise NotCached(key)
         if api_key is None:
             raise KeyRequired(key)
         # Checked again after the awaits above, with no await before _start, so two requests for
