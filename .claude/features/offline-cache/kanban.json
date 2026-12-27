@@ -819,15 +819,16 @@
         "actual_steps": [
             "ChunkService.serve: the cached-only refusal applies only when nothing is in flight for the chunk, so a generation that began during this request's store reads is joined (by the existing second lookup) instead of a needless 404.",
             "New test: the cached-only request's store read is held until the other request's generation has begun (events, no sleeps; a 5 s timeout so a broken build fails instead of hanging); it joins: one ElevenLabs call, both 200, the whole audio. RED (404), then GREEN; 295 tests, ruff clean.",
-            "Mutation spec mutations/FIX-017.json 1 of 1 killed; FIX-013's spec rewritten for the new condition, 4 of 4."
+            "Mutation spec mutations/FIX-017.json 1 of 1 killed; FIX-013's spec rewritten for the new condition, 4 of 4.",
+            "Committed fix(backend): let a cached-only request join a late generation (4706ce8)."
         ],
-        "commit": null,
+        "commit": "4706ce8",
         "verify": [
             "host-test",
             "mutation-checked"
         ],
         "found_in": "REVIEW-002",
-        "status": "to-be-tested",
+        "status": "done",
         "created": "2026-12-27"
     },
     {
@@ -841,13 +842,15 @@
             "Make the change",
             "Commit the change with its own scoped message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "chunks.py: NotCached (a ChunkNotFound) for a cached-only refusal; main.py maps it to 404 'Not cached: generating it needs the listener's consent.' before the generic 'Unknown chunk' case. The cached-only test asserts the text (RED, then GREEN); 295 tests, ruff clean; FIX-013 and FIX-017 specs re-anchored, all killed."
+        ],
         "commit": null,
         "verify": [
             "host-test"
         ],
         "found_in": "REVIEW-002",
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-27"
     },
     {
@@ -861,13 +864,15 @@
             "Make the change",
             "Commit the change with its own scoped message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "PlaybackService's re-post comment now covers a cached-only refusal (audio gone) taking the same path; the user-facing 'Expired on the server' message is unchanged, since the server has indeed lost the audio."
+        ],
         "commit": null,
         "verify": [
             "docs-only"
         ],
         "found_in": "REVIEW-002",
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-27"
     },
     {
@@ -881,13 +886,15 @@
             "Make the change",
             "Commit the change with its own scoped message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "ChunkSource's field expected renamed skippedOnPhone (assignment, declaration, lookup); FIX-008's mutants updated for the new name, 10 of 10 killed; 90 app tests pass, lint and spotless clean; every spec anchor checked."
+        ],
         "commit": null,
         "verify": [
             "host-test"
         ],
         "found_in": "REVIEW-002",
-        "status": "todo",
+        "status": "to-be-tested",
         "created": "2026-12-27"
     },
     {

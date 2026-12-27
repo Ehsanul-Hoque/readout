@@ -30,15 +30,15 @@
       "name": "expectation never kept",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
       "line": 66,
-      "old": "expected = skippedOnPhone",
+      "old": "this.skippedOnPhone = skippedOnPhone",
       "new": "Unit"
     },
     {
       "name": "every chunk expected",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
       "line": 75,
-      "old": "val credits = expected[hash] ?: return false",
-      "new": "val credits = expected[hash] ?: 0"
+      "old": "val credits = skippedOnPhone[hash] ?: return false",
+      "new": "val credits = skippedOnPhone[hash] ?: 0"
     },
     {
       "name": "local copy ignored",

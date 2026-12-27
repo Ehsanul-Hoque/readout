@@ -63,16 +63,16 @@ class ChunkSource(
         skippedOnPhone: Map<String, Int> = emptyMap(),
     ) {
         this.mayGenerate = mayGenerate
-        expected = skippedOnPhone
+        this.skippedOnPhone = skippedOnPhone
     }
 
     @Volatile private var mayGenerate: Set<String> = emptySet()
 
-    @Volatile private var expected: Map<String, Int> = emptyMap()
+    @Volatile private var skippedOnPhone: Map<String, Int> = emptyMap()
 
     /** Whether to refuse [hash]: skipped by the consent and no longer on the phone. Reports why if so. */
     private fun refuse(hash: String): Boolean {
-        val credits = expected[hash] ?: return false
+        val credits = skippedOnPhone[hash] ?: return false
         if (local.holds(hash)) return false
         val estimate = NumberFormat.getIntegerInstance().format(credits)
         _error.value = "No longer on this phone. Play again to generate it (~$estimate credits)."
