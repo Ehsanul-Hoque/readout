@@ -1,0 +1,28 @@
+{
+  "tests": [
+    "*CreditsTest"
+  ],
+  "mutations": [
+    {
+      "name": "repeats counted twice",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Credits.kt",
+      "line": 24,
+      "old": "toGenerate(local).distinctBy { it.hash }",
+      "new": "toGenerate(local)"
+    },
+    {
+      "name": "deduplicated by size",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Credits.kt",
+      "line": 24,
+      "old": "toGenerate(local).distinctBy { it.hash }",
+      "new": "toGenerate(local).distinctBy { it.chars }"
+    },
+    {
+      "name": "repeat's own repost cost lost",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Credits.kt",
+      "line": 62,
+      "old": "val chunk = toGenerate(local).find { it.index == onlyChunk }",
+      "new": "val chunk = toGenerateOnce(local).find { it.index == onlyChunk }"
+    }
+  ]
+}

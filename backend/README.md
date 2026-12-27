@@ -112,6 +112,11 @@ bound, one credit per spoken character of the chunks not cached yet. That is the
   is sent.
 - Simultaneous requests for the same chunk share one generation; only the first is charged. At
   most two generations call ElevenLabs at once.
+- **Cached only** (`X-Readout-Cached-Only: 1`): a miss that would start a generation gets 404
+  instead, and nothing is generated; hits, ranges and joining a running generation work as
+  usual. The app sends it for every chunk its listener's consent didn't cover, so audio the app
+  shows as cached is never generated, and charged, without asking (for example if the audio was
+  deleted but its text was not).
 - **Unknown hash**: 404. The app posts the document again to recreate it.
 
 ElevenLabs' live error responses differ from its documentation in three cases (a wrong key, a

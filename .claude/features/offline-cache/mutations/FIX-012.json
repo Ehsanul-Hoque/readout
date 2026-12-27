@@ -1,0 +1,22 @@
+{
+  "tests": [
+    "*CreditsTest",
+    "*RepositoryTest"
+  ],
+  "mutations": [
+    {
+      "name": "repeats counted twice in spent",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Credits.kt",
+      "line": 38,
+      "old": "chunks.distinctBy { it.hash }.sumOf",
+      "new": "chunks.sumOf"
+    },
+    {
+      "name": "spent deduplicated by cost",
+      "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Credits.kt",
+      "line": 38,
+      "old": "distinctBy { it.hash }",
+      "new": "distinctBy { it.credits }"
+    }
+  ]
+}

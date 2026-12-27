@@ -5,10 +5,12 @@ import androidx.lifecycle.viewModelScope
 import dev.ehsanfahad.readout.AppContainer
 import dev.ehsanfahad.readout.BuildConfig
 import dev.ehsanfahad.readout.data.Chunk
+import dev.ehsanfahad.readout.data.ChunkStatus
 import dev.ehsanfahad.readout.data.DocumentWithChunks
 import dev.ehsanfahad.readout.data.FirstAudioTimes
 import dev.ehsanfahad.readout.data.SampleDocuments
 import dev.ehsanfahad.readout.data.VoiceDto
+import dev.ehsanfahad.readout.data.needsGenerating
 import dev.ehsanfahad.readout.data.notFetchedOnPhone
 import dev.ehsanfahad.readout.data.toApiError
 import dev.ehsanfahad.readout.playback.NowPlaying
@@ -200,14 +202,14 @@ class ReadoutViewModel(
     val playbackError: StateFlow<String?> = container.chunks.error
 
     /**
-     * Plays the whole document from where it was left. [local] is the set the consent was decided with: chunks
-     * it skipped as on the phone must not be generated if they leave it before their turn.
+     * Plays the whole document from where it was left. [local] is the set the consent was decided with: only the
+     * chunks it counted may be generated, and those it skipped as on the phone are guarded.
      */
     fun playAll(
         doc: DocumentWithChunks,
         local: Set<String>,
     ) {
-        container.chunks.expectOnPhone(doc.notFetchedOnPhone(local))
+        container.chunks.consented(doc.needsGenerating(local), doc.notFetchedOnPhone(local))
         play(Queue.all(doc, BuildConfig.BASE_URL))
     }
 
@@ -216,7 +218,8 @@ class ReadoutViewModel(
         doc: DocumentWithChunks,
         chunk: Chunk,
     ) {
-        container.chunks.expectOnPhone(emptyMap()) // tapping one chunk is its own consent
+        // Tapping a chunk is its own consent (its row shows the cost), but only for a chunk not yet fetched.
+        container.chunks.consented(if (chunk.status == ChunkStatus.NOT_FETCHED) setOf(chunk.hash) else emptySet())
         play(Queue.one(doc, chunk, BuildConfig.BASE_URL))
     }
 

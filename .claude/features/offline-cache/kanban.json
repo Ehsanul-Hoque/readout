@@ -598,21 +598,358 @@
             "android/README.md: how the cache works, its limit, remove and delete, Clear cache, the numbers; README.md: Measured, Privacy, What I'd do next; backend README untouched unless it mentions client caching",
             "Commit the change with a scoped docs: record the phone cache and its replay times message"
         ],
-        "actual_steps": [],
-        "commit": null,
+        "actual_steps": [
+            "Branch offline-cache/launch created from main (11668db).",
+            "Amended: measured on a local release build of main (1.0.3, prod key) installed over 1.0.2, keeping the Library; five replays from the phone 229-476 ms, median 241; one with the app's network blocked 234 ms. Numbers in progress.md.",
+            "README.md: phone cache under How it works, the replay numbers under Measured, a privacy bullet, What I'd do next updated (cache line removed; a server-side 'cached audio only' request added). android/README.md: labels and cache under What it does, three-way TTFA, a replay table, LocalAudio in the file map, two known limitations. Backend README untouched (it doesn't describe client caching).",
+            "Committed docs: record the phone cache and its replay times (52be3ef)."
+        ],
+        "commit": "52be3ef",
         "verify": [
             "device",
             "docs-only"
         ],
-        "status": "todo",
+        "status": "done",
+        "created": "2026-12-24"
+    },
+    {
+        "id": "FIX-010",
+        "category": "fix",
+        "priority": 12,
+        "cycle": "launch",
+        "depends_on": "TASK-011",
+        "description": "A Pause button always pauses: the document's Pause while one chunk plays, and a chunk's Pause during Play all, started a new queue (the player only toggles when the queue matches) and so restarted the chunk.",
+        "steps": [
+            "Library: the document's button toggles playback when that document is playing; a chunk's button toggles when that chunk is playing; other taps unchanged",
+            "Check on the Pixel with a local release build: both cross cases pause, and resume continues",
+            "Commit the change with a scoped fix(android): ... message"
+        ],
+        "actual_steps": [
+            "Found by the maintainer on 1.0.3 (also in v1.0.0/v1.0.1): a Pause button started a new queue (all vs one chunk), and PlayerConnection only toggles when the queue matches, so the chunk restarted.",
+            "LibraryScreen: DocumentCard gets onPause (model::togglePlayback); the document's button pauses when the document is playing, a chunk's button pauses when that chunk is playing; other taps unchanged (Play all, a chunk's play, resuming).",
+            "Pixel, local release build 1.0.4 over 1.0.3, sample 2 (all chunks on the phone, so free): one chunk playing, then the document's Pause: PAUSED at 6.3 s, still paused 2 s later; Play all, then chunk 1's Pause: PAUSED at 15.2 s, still paused. testDebugUnitTest, lintDebug, spotlessApply pass. No unit test (UI wiring, checked on the device).",
+            "Committed fix(android): make every Pause button pause (eae98f6)."
+        ],
+        "commit": "eae98f6",
+        "verify": [
+            "device"
+        ],
+        "found_in": "maintainer",
+        "status": "done",
+        "created": "2026-12-26"
+    },
+    {
+        "id": "FIX-011",
+        "category": "fix",
+        "priority": 12,
+        "cycle": "launch",
+        "depends_on": "FIX-010",
+        "description": "Play all's consent, the card's '~N cr to play' and the after-re-post cost count each unique chunk (hash) once: a chunk repeated in a document is generated at most once.",
+        "steps": [
+            "CreditsTest: a document with a repeated not-fetched chunk counts it once; the one-chunk re-post cost still finds the repeat",
+            "Mutation spec",
+            "Commit the change with a scoped fix(android): ... message"
+        ],
+        "actual_steps": [
+            "Found by the maintainer: a document of three samples plus a repeated chunk asked consent for 5 chunks where 3 can spend (a repeated hash is generated once, then plays from the phone or the server's cache).",
+            "Credits.kt: toGenerateOnce = toGenerate distinct by hash, used by uncachedCredits and consentForPlayAll (so the card, the sheet and the Play-all re-post cost); the one-chunk re-post cost keeps the full list, so a repeat's own index is still found.",
+            "CreditsTest: a repeated not-fetched chunk counted once, a different chunk of the same size still counted, a repeat's own re-post cost kept. RED (800 vs 500), then GREEN. Mutation spec mutations/FIX-011.json 3 of 3 killed (the same-size case added after 'deduplicated by size' survived); TASK-004 and FIX-008 re-anchored and checked.",
+            "Committed fix(android): count a repeated chunk once in estimates (8febd4b)."
+        ],
+        "commit": "8febd4b",
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "found_in": "maintainer",
+        "status": "done",
+        "created": "2026-12-26"
+    },
+    {
+        "id": "FIX-012",
+        "category": "fix",
+        "priority": 12,
+        "cycle": "launch",
+        "depends_on": "FIX-011",
+        "description": "A document's 'spent' counts each unique chunk once: recordFresh adds a chunk's cost to every row with its hash, so a repeat inside one document doubled it.",
+        "steps": [
+            "CreditsTest: spent with a repeated paid chunk; RepositoryTest sequence: a repeated chunk generated once shows its cost once in spent",
+            "Mutation spec",
+            "Commit the change with a scoped fix(android): ... message"
+        ],
+        "actual_steps": [
+            "Found while checking FIX-011: recordFresh adds a chunk's cost to every row with its hash (on purpose across documents), so a chunk repeated inside one document doubled that document's 'spent'.",
+            "Credits.kt: spentCredits sums one row per distinct hash; each row keeps its own credits (rows of a hash always hold the same value: recordFresh updates them together, a re-post keeps them).",
+            "Tests: CreditsTest (a repeated paid chunk counted once, a different chunk with the same cost still counted) and a RepositoryTest sequence (miss 253 for a repeated chunk, then a hit for its repeat: spent 253, rows 253/0/253). RED (360 vs 240; 506 vs 253), then GREEN; 87 tests. Mutation spec mutations/FIX-012.json 2 of 2 killed; Credits specs re-anchored and checked.",
+            "Committed fix(android): count a repeated chunk once in spent (e3ff427)."
+        ],
+        "commit": "e3ff427",
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "found_in": "maintainer",
+        "status": "done",
+        "created": "2026-12-26"
+    },
+    {
+        "id": "FIX-013",
+        "category": "fix",
+        "priority": 12,
+        "cycle": "launch",
+        "depends_on": "FIX-012",
+        "description": "Backend: a chunk request with X-Readout-Cached-Only: 1 is answered 404 instead of generating when no audio is stored (joining a running generation stays allowed), so a chunk the app didn't get consent for is never generated.",
+        "steps": [
+            "Stub the parameter; pytest: cached-only miss is 404 with no ElevenLabs call; cached-only hit and range still served; cached-only joins a running generation; without the header a miss still generates",
+            "Implement in ChunkService.serve and the endpoint",
+            "Backend README: the header in the API contract",
+            "Mutation spec run with mutate-python.py",
+            "Commit the change with its own scoped fix(...) message"
+        ],
+        "actual_steps": [
+            "ChunkService.serve takes cached_only; the chunk endpoint sets it when X-Readout-Cached-Only is '1'. With it, a request that finds a spec but no stored audio raises ChunkNotFound (404) instead of starting a generation; hits, ranges and joining a running generation (the earlier in-flight check) are unchanged; without it nothing changes, so older apps are unaffected.",
+            "Amended: the first version also allowed a join found after the store reads; its mutant survived (the join test is caught by the earlier check), so that branch was dropped for the simpler rule: that rare race now gets a 404, which spends nothing.",
+            "pytest: a cached-only miss is 404 with no ElevenLabs call and a value other than '1' still generates; a cached-only hit and range are served; a cached-only request joins a running generation (one call). 294 pass; ruff clean. Mutation spec mutations/FIX-013.json (mutate-python.py) 4 of 4 killed.",
+            "backend/README.md: the header in the chunk audio contract. Deployed with the launch PR's merge (deploy.yml), before the v1.1.0 tag.",
+            "Committed fix(backend): never generate a chunk asked for as cached only (4a82d51); deploy proof with the launch merge (before TASK-012)."
+        ],
+        "commit": "4a82d51",
+        "verify": [
+            "host-test",
+            "mutation-checked",
+            "deployed"
+        ],
+        "found_in": "maintainer",
+        "status": "done",
+        "created": "2026-12-26"
+    },
+    {
+        "id": "FIX-014",
+        "category": "fix",
+        "priority": 12,
+        "cycle": "launch",
+        "depends_on": "FIX-013",
+        "description": "App: every chunk request carries X-Readout-Cached-Only: 1 unless the play's consent covered it (Play all's counted not-fetched chunks; a tapped not-fetched chunk), so a chunk whose server audio is gone hits the existing 404 → re-post → cost path instead of a silent charge.",
+        "steps": [
+            "ChunkSource holds the consented hashes per play (replacing or alongside expectOnPhone); the key interceptor adds the header to chunk requests outside it",
+            "Tests with MockWebServer: header sent for an uncovered chunk, not for a covered one; Play all and single-chunk wiring",
+            "PRD Update Log entry",
+            "Mutation spec",
+            "Device check against a local backend: spec kept, audio deleted, Play all stops with the cost and makes no generation",
+            "Commit the change with its own scoped fix(...) message"
+        ],
+        "actual_steps": [
+            "ChunkSource.consented(mayGenerate, skippedOnPhone) replaces expectOnPhone: the hashes this play's consent covers, plus FIX-008's skipped-on-phone guard. ChunkOrSample adds X-Readout-Cached-Only: 1 (DataSpec.withAdditionalHeaders) to every chunk request whose hash isn't covered; voice samples take their own branch and never carry it.",
+            "Wiring: Play all covers needsGenerating(local) (the unique not-fetched chunks its consent counted); a tapped chunk covers itself only if not fetched; the re-post path, which plays on only when free, covers nothing. A cached-only 404 takes the existing path: re-post, the chunk becomes not fetched, playback stops with its cost.",
+            "Tests: ChunkSourceTest (a covered chunk is requested without the header, an uncovered one with it; a voice sample never), CreditsTest (needsGenerating counts only what the consent counted). 90 tests. Mutation spec mutations/FIX-014.json 6 of 6 killed (an equivalent 'samples as chunks' mutant dropped); TASK-003, FIX-001, FIX-005, FIX-008 re-anchored, with anchors fixed by hand where open() changed, and every anchor checked.",
+            "Emulator with this branch's backend (fake ElevenLabs): sample 5's chunks played; chunk 2 removed from the phone and its audio (not its spec) deleted from the local store; Play all: chunk 2 got 404 with no generation, the document was re-posted, playback stopped with 'Expired on the server ... (~264 credits)' and the row read Not fetched; the next Play all asked for 1 chunk (~264), and after accepting it generated.",
+            "PRD: user stories 41-42, the 'Cached-only requests' and 'Repeated chunks' decisions, a testing bullet and an Update Log entry for the launch-cycle fixes.",
+            "Committed docs(offline-cache): record the launch-cycle fixes in the PRD (b2739b6) and fix(android): ask for uncovered chunks as cached only (6aef163)."
+        ],
+        "commit": [
+            "b2739b6",
+            "6aef163"
+        ],
+        "verify": [
+            "host-test",
+            "mutation-checked",
+            "device"
+        ],
+        "found_in": "maintainer",
+        "status": "done",
+        "created": "2026-12-26"
+    },
+    {
+        "id": "FIX-015",
+        "category": "fix",
+        "priority": 12,
+        "cycle": "launch",
+        "depends_on": "FIX-014",
+        "description": "Keep the reviewer's README edit: the cached-only request ships in this release, so it leaves What I'd do next and How it works says what the app sends.",
+        "steps": [
+            "Make the change",
+            "Commit the change with its own scoped message"
+        ],
+        "actual_steps": [
+            "Reviewer's README.md edit kept: the 'cached audio only' bullet left What I'd do next (it ships here, FIX-013/014), and 'Cached on the phone too' gained a sentence on X-Readout-Cached-Only and the server's 404.",
+            "Committed docs: move the cached-only request out of What I'd do next (2a9e396)."
+        ],
+        "commit": "2a9e396",
+        "verify": [
+            "docs-only"
+        ],
+        "found_in": "REVIEW-002",
+        "status": "done",
+        "created": "2026-12-27"
+    },
+    {
+        "id": "FIX-016",
+        "category": "fix",
+        "priority": 12,
+        "cycle": "launch",
+        "depends_on": "FIX-015",
+        "description": "Design doc's chunk endpoint row mentions X-Readout-Cached-Only.",
+        "steps": [
+            "Make the change",
+            "Commit the change with its own scoped message"
+        ],
+        "actual_steps": [
+            "Design doc's GET /v1/chunks row: a dated amendment for X-Readout-Cached-Only (would-be generation → 404; hits, ranges and joins unchanged; sent for chunks the consent didn't cover).",
+            "docs/plans/ is gitignored (the design doc is local only), so the edit is saved locally and there is no commit for this item."
+        ],
+        "commit": null,
+        "verify": [
+            "docs-only"
+        ],
+        "found_in": "REVIEW-002",
+        "status": "done",
+        "created": "2026-12-27"
+    },
+    {
+        "id": "FIX-017",
+        "category": "fix",
+        "priority": 12,
+        "cycle": "launch",
+        "depends_on": "FIX-016",
+        "description": "A cached-only request joins a generation that starts while it reads the store, instead of a needless 404; a deterministic test holds the store read while the other request starts.",
+        "steps": [
+            "Make the change",
+            "Commit the change with its own scoped message"
+        ],
+        "actual_steps": [
+            "ChunkService.serve: the cached-only refusal applies only when nothing is in flight for the chunk, so a generation that began during this request's store reads is joined (by the existing second lookup) instead of a needless 404.",
+            "New test: the cached-only request's store read is held until the other request's generation has begun (events, no sleeps; a 5 s timeout so a broken build fails instead of hanging); it joins: one ElevenLabs call, both 200, the whole audio. RED (404), then GREEN; 295 tests, ruff clean.",
+            "Mutation spec mutations/FIX-017.json 1 of 1 killed; FIX-013's spec rewritten for the new condition, 4 of 4.",
+            "Committed fix(backend): let a cached-only request join a late generation (4706ce8)."
+        ],
+        "commit": "4706ce8",
+        "verify": [
+            "host-test",
+            "mutation-checked"
+        ],
+        "found_in": "REVIEW-002",
+        "status": "done",
+        "created": "2026-12-27"
+    },
+    {
+        "id": "FIX-018",
+        "category": "fix",
+        "priority": 12,
+        "cycle": "launch",
+        "depends_on": "FIX-017",
+        "description": "A cached-only refusal gets its own 404 text ('Not cached: generating it needs the listener's consent.') instead of 'Unknown chunk'.",
+        "steps": [
+            "Make the change",
+            "Commit the change with its own scoped message"
+        ],
+        "actual_steps": [
+            "chunks.py: NotCached (a ChunkNotFound) for a cached-only refusal; main.py maps it to 404 'Not cached: generating it needs the listener's consent.' before the generic 'Unknown chunk' case. The cached-only test asserts the text (RED, then GREEN); 295 tests, ruff clean; FIX-013 and FIX-017 specs re-anchored, all killed.",
+            "Committed fix(backend): say why a cached-only request was refused (b61d6ed)."
+        ],
+        "commit": "b61d6ed",
+        "verify": [
+            "host-test"
+        ],
+        "found_in": "REVIEW-002",
+        "status": "done",
+        "created": "2026-12-27"
+    },
+    {
+        "id": "FIX-019",
+        "category": "fix",
+        "priority": 12,
+        "cycle": "launch",
+        "depends_on": "FIX-018",
+        "description": "PlaybackService's 404 comment covers a cached-only refusal taking the same re-post path.",
+        "steps": [
+            "Make the change",
+            "Commit the change with its own scoped message"
+        ],
+        "actual_steps": [
+            "PlaybackService's re-post comment now covers a cached-only refusal (audio gone) taking the same path; the user-facing 'Expired on the server' message is unchanged, since the server has indeed lost the audio.",
+            "Committed docs(android): cover cached-only refusals in the re-post comment (701d3d1)."
+        ],
+        "commit": "701d3d1",
+        "verify": [
+            "docs-only"
+        ],
+        "found_in": "REVIEW-002",
+        "status": "done",
+        "created": "2026-12-27"
+    },
+    {
+        "id": "FIX-020",
+        "category": "fix",
+        "priority": 12,
+        "cycle": "launch",
+        "depends_on": "FIX-019",
+        "description": "Rename ChunkSource's field expected to skippedOnPhone, matching its parameter.",
+        "steps": [
+            "Make the change",
+            "Commit the change with its own scoped message"
+        ],
+        "actual_steps": [
+            "ChunkSource's field expected renamed skippedOnPhone (assignment, declaration, lookup); FIX-008's mutants updated for the new name, 10 of 10 killed; 90 app tests pass, lint and spotless clean; every spec anchor checked.",
+            "Committed refactor(android): name the skipped-on-phone set after its parameter (27c2ca3)."
+        ],
+        "commit": "27c2ca3",
+        "verify": [
+            "host-test"
+        ],
+        "found_in": "REVIEW-002",
+        "status": "done",
+        "created": "2026-12-27"
+    },
+    {
+        "id": "REVIEW-002",
+        "category": "review",
+        "priority": 15,
+        "cycle": "launch",
+        "depends_on": [
+            "TASK-011",
+            "FIX-010",
+            "FIX-011",
+            "FIX-012",
+            "FIX-013",
+            "FIX-014",
+            "FIX-015",
+            "FIX-016",
+            "FIX-017",
+            "FIX-018",
+            "FIX-019",
+            "FIX-020"
+        ],
+        "description": "Review cycle launch with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
+        "steps": [
+            "Run the checks for what the cycle touched (from android/: ./gradlew testDebugUnitTest lintDebug spotlessCheck assembleDebug assembleRelease)",
+            "Maintainer pushes branch offline-cache/launch and opens a draft PR with a real description, so CI runs before the review",
+            "Dispatch the readout-code-reviewer subagent with the folder .claude/features/offline-cache/, base ref = the commit before this cycle's first commit, and tell it to write review-report-launch.md; it must check the published Release against the PRD, the READMEs' numbers and privacy text, and that the feature's records carry no personal details; it must not read backend/.env, android/local.properties or android/secrets/, and must not call the real API",
+            "Verify every reviewer claim before reporting it; present open findings with a recommendation each and let the maintainer decide",
+            "Add one FIX item (found_in this review id) per accepted finding, each with its own commit; a BLOCKED verdict means the cycle is not done until they are",
+            "Bring review-report-launch.md to its final state: fix status per finding with SHAs, and a Resolution section",
+            "Run validate_kanban.py with --repo . to prove every commit SHA in this cycle exists",
+            "Close with the kanban commit; maintainer runs gh pr ready, then gh pr merge --merge --delete-branch, and checks every recorded SHA is reachable from main",
+            "No commit from this item beyond the review-close docs commit: suggest a scoped docs(offline-cache): ... message for the maintainer"
+        ],
+        "actual_steps": [
+            "Amended plan (maintainer, 2026-12-26): the maintainer's own testing found FIX-010 to FIX-014 before the review, and the release moved after it (TASK-012/013 into cycle 'release').",
+            "Draft PR 25 opened by the maintainer; backend (15 s) and android (3m23s) CI passed before the review.",
+            "readout-code-reviewer over 11668db..6aef163 plus the working tree: PASS-WITH-FIXES, no P0/P1; 2 P2, 4 P3; no path found that generates a chunk without consent or blocks a consented one. Its README edit kept as FIX-015.",
+            "Every claim checked; maintainer accepted all recommendations (2026-12-27): FIX-016 to FIX-020. review-report-launch.md brought to its final state with a Resolution section. validate_kanban.py --repo . passes. No commit from this item beyond the review-close docs commit."
+        ],
+        "commit": null,
+        "verify": [
+            "review"
+        ],
+        "status": "done",
         "created": "2026-12-24"
     },
     {
         "id": "TASK-012",
         "category": "task",
         "priority": 13,
-        "cycle": "launch",
-        "depends_on": "TASK-011",
+        "cycle": "release",
+        "depends_on": "REVIEW-002",
         "description": "Release v1.1.0: the maintainer tags main, release.yml publishes it, and the Release is checked (APK, checksum, mapping file, prod certificate, version 1.1.0 / 10100).",
         "steps": [
             "Maintainer tags v1.1.0 on main after its CI passes and pushes the tag; watch release.yml",
@@ -620,7 +957,9 @@
             "Record it in progress.md",
             "Commit the records with a scoped docs(offline-cache): record the v1.1.0 release message"
         ],
-        "actual_steps": [],
+        "actual_steps": [
+            "Moved (2026-12-26, maintainer's decision) into a new cycle 'release' after REVIEW-002, so the tag includes FIX-010; its first step now also creates branch offline-cache/release from main for the records."
+        ],
         "commit": null,
         "verify": [
             "deployed"
@@ -632,7 +971,7 @@
         "id": "TASK-013",
         "category": "task",
         "priority": 14,
-        "cycle": "launch",
+        "cycle": "release",
         "depends_on": "TASK-012",
         "description": "Install v1.1.0 from the Releases page over v1.0.1 on the Pixel and confirm the key and Library are kept, labels show, and a replay plays offline.",
         "steps": [
@@ -650,19 +989,19 @@
         "created": "2026-12-24"
     },
     {
-        "id": "REVIEW-002",
+        "id": "REVIEW-003",
         "category": "review",
-        "priority": 15,
-        "cycle": "launch",
+        "priority": 16,
+        "cycle": "release",
         "depends_on": "TASK-013",
-        "description": "Review cycle launch with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
+        "description": "Review cycle release (the v1.1.0 records) with the readout-code-reviewer agent, then hand the branch to the maintainer for the PR.",
         "steps": [
             "Run the checks for what the cycle touched (from android/: ./gradlew testDebugUnitTest lintDebug spotlessCheck assembleDebug assembleRelease)",
-            "Maintainer pushes branch offline-cache/launch and opens a draft PR with a real description, so CI runs before the review",
-            "Dispatch the readout-code-reviewer subagent with the folder .claude/features/offline-cache/, base ref = the commit before this cycle's first commit, and tell it to write review-report-launch.md; it must check the published Release against the PRD, the READMEs' numbers and privacy text, and that the feature's records carry no personal details; it must not read backend/.env, android/local.properties or android/secrets/, and must not call the real API",
+            "Maintainer pushes branch offline-cache/release and opens a draft PR with a real description, so CI runs before the review",
+            "Dispatch the readout-code-reviewer subagent with the folder .claude/features/offline-cache/, base ref = the commit before this cycle's first commit, and tell it to write review-report-release.md; it must check the published Release against the PRD, the READMEs' numbers and privacy text, and that the feature's records carry no personal details; it must not read backend/.env, android/local.properties or android/secrets/, and must not call the real API",
             "Verify every reviewer claim before reporting it; present open findings with a recommendation each and let the maintainer decide",
             "Add one FIX item (found_in this review id) per accepted finding, each with its own commit; a BLOCKED verdict means the cycle is not done until they are",
-            "Bring review-report-launch.md to its final state: fix status per finding with SHAs, and a Resolution section",
+            "Bring review-report-release.md to its final state: fix status per finding with SHAs, and a Resolution section",
             "Run validate_kanban.py with --repo . to prove every commit SHA in this cycle exists",
             "Close with the kanban commit; maintainer runs gh pr ready, then gh pr merge --merge --delete-branch, and checks every recorded SHA is reachable from main",
             "No commit from this item beyond the review-close docs commit: suggest a scoped docs(offline-cache): ... message for the maintainer"
@@ -673,6 +1012,6 @@
             "review"
         ],
         "status": "todo",
-        "created": "2026-12-24"
+        "created": "2026-12-26"
     }
 ]

@@ -53,19 +53,26 @@ class ChunkSource(
     val error: StateFlow<String?> = _error.asStateFlow()
 
     /**
-     * Chunks Play all didn't count in its consent because their audio was on the phone (hash to estimate). If one
-     * has left the phone by the time it loads, it is refused without a request, so nothing is generated that the
-     * listener didn't agree to. Set for each play; empty for a single chunk, whose tap is its own consent.
+     * What this play's consent covers, set for each play. Only [mayGenerate] chunks may be generated: every other
+     * chunk is asked for as cached only, so the server answers 404 (and the expired path asks) instead of
+     * charging. [skippedOnPhone] are chunks Play all didn't count because their audio was on the phone (hash to
+     * estimate): if one has left it by its turn, it is refused without a request.
      */
-    fun expectOnPhone(chunks: Map<String, Int>) {
-        expected = chunks
+    fun consented(
+        mayGenerate: Set<String>,
+        skippedOnPhone: Map<String, Int> = emptyMap(),
+    ) {
+        this.mayGenerate = mayGenerate
+        this.skippedOnPhone = skippedOnPhone
     }
 
-    @Volatile private var expected: Map<String, Int> = emptyMap()
+    @Volatile private var mayGenerate: Set<String> = emptySet()
+
+    @Volatile private var skippedOnPhone: Map<String, Int> = emptyMap()
 
     /** Whether to refuse [hash]: skipped by the consent and no longer on the phone. Reports why if so. */
     private fun refuse(hash: String): Boolean {
-        val credits = expected[hash] ?: return false
+        val credits = skippedOnPhone[hash] ?: return false
         if (local.holds(hash)) return false
         val estimate = NumberFormat.getIntegerInstance().format(credits)
         _error.value = "No longer on this phone. Play again to generate it (~$estimate credits)."
@@ -95,7 +102,7 @@ class ChunkSource(
                 .setCacheKeyFactory(LocalAudio.keyFactory)
                 .setUpstreamDataSourceFactory(server)
         return DataSource.Factory {
-            ChunkOrSample(cached.createDataSource(), server.createDataSource(), local, ::refuse)
+            ChunkOrSample(cached.createDataSource(), server.createDataSource(), local, ::refuse) { it !in mayGenerate }
         }
     }
 
@@ -162,6 +169,8 @@ private class ChunkOrSample(
     private val sample: DataSource,
     private val local: LocalAudio,
     private val refuse: (hash: String) -> Boolean,
+    /** Whether to ask for [hash] as cached only: the server then answers 404 rather than generate it. */
+    private val cachedOnly: (hash: String) -> Boolean,
 ) : DataSource {
     private var current: DataSource? = null
     private var hash: String? = null
@@ -181,10 +190,15 @@ private class ChunkOrSample(
         failed = false
         wasComplete = hash in local.complete.value
         if (hash?.let(refuse) == true) throw ChunkSource.NotOnPhone()
-        current = if (isChunk) chunk else sample
+        if (!isChunk) {
+            current = sample
+            return failOnError { sample.open(dataSpec) }
+        }
+        current = chunk
         // The player asks the cache to skip audio of unknown length (a live stream could be endless). A fresh
         // chunk streams without a length while it is generated, yet always ends: keep it.
-        val spec = if (isChunk) dataSpec.withoutFlag(DataSpec.FLAG_DONT_CACHE_IF_LENGTH_UNKNOWN) else dataSpec
+        var spec = dataSpec.withoutFlag(DataSpec.FLAG_DONT_CACHE_IF_LENGTH_UNKNOWN)
+        if (hash?.let(cachedOnly) == true) spec = spec.withAdditionalHeaders(mapOf(CACHED_ONLY_HEADER to "1"))
         return failOnError { current!!.open(spec) }
     }
 
@@ -218,3 +232,6 @@ private class ChunkOrSample(
             throw e
         }
 }
+
+/** Asks the server for a chunk's stored audio only: it answers 404 instead of generating (and charging for) it. */
+private const val CACHED_ONLY_HEADER = "X-Readout-Cached-Only"

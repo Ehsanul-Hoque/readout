@@ -20,12 +20,22 @@ fun DocumentWithChunks.notFetchedOnPhone(local: Set<String>): Map<String, Int> =
 private fun DocumentWithChunks.toGenerate(local: Set<String>) =
     chunks.filter { it.status == ChunkStatus.NOT_FETCHED && it.hash !in local }
 
-/** What playing the whole document could still cost: the chunks not yet generated and not on the phone. */
-fun DocumentWithChunks.uncachedCredits(local: Set<String>): Int = toGenerate(local).sumOf { it.chars }
+// A chunk repeated in a document (same hash) is generated once: the next play finds it cached.
+private fun DocumentWithChunks.toGenerateOnce(local: Set<String>) = toGenerate(local).distinctBy { it.hash }
 
-/** What ElevenLabs actually charged for this document's chunks, including ones the server has since forgotten. */
+/** The chunks Play all's consent counts, by hash: the only ones it may have generated. */
+fun DocumentWithChunks.needsGenerating(local: Set<String>): Set<String> =
+    toGenerateOnce(local).mapTo(mutableSetOf()) { it.hash }
+
+/** What playing the whole document could still cost: the chunks not yet generated and not on the phone. */
+fun DocumentWithChunks.uncachedCredits(local: Set<String>): Int = toGenerateOnce(local).sumOf { it.chars }
+
+/**
+ * What ElevenLabs actually charged for this document's chunks, including ones the server has since forgotten.
+ * A charge is recorded on every row with the chunk's hash, so a chunk repeated in the document counts once.
+ */
 val DocumentWithChunks.spentCredits: Int
-    get() = chunks.sumOf { it.credits }
+    get() = chunks.distinctBy { it.hash }.sumOf { it.credits }
 
 /** What Play all asks the user to confirm: [chunks] not yet generated, about [credits] credits. */
 data class Consent(
@@ -35,7 +45,7 @@ data class Consent(
 
 /** The confirmation Play all needs first, or null when every chunk is already free to play. */
 fun DocumentWithChunks.consentForPlayAll(local: Set<String>): Consent? {
-    val unpaid = toGenerate(local)
+    val unpaid = toGenerateOnce(local)
     return if (unpaid.isEmpty()) null else Consent(unpaid.size, unpaid.sumOf { it.chars })
 }
 

@@ -308,7 +308,7 @@ class ChunkSourceTest {
     fun aChunkThatLeftThePhoneAfterTheConsentSkippedItIsRefusedWithoutARequest() {
         // After a re-post the chunk is marked not fetched; Play all didn't count it because it was local.
         library("aaaa")
-        chunks.expectOnPhone(mapOf("aaaa" to 237))
+        chunks.consented(emptySet(), mapOf("aaaa" to 237))
 
         try {
             read(chunkUrl("aaaa"))
@@ -320,7 +320,7 @@ class ChunkSourceTest {
         assertEquals("No longer on this phone. Play again to generate it (~237 credits).", chunks.error.value)
 
         // A play that doesn't skip it (a single chunk's tap is its own consent) loads it as usual.
-        chunks.expectOnPhone(emptyMap())
+        chunks.consented(setOf("aaaa"))
         answerFresh(credits = 253)
         assertEquals(AUDIO.toList(), read(chunkUrl("aaaa")).toList())
     }
@@ -330,7 +330,7 @@ class ChunkSourceTest {
         library("aaaa")
         answerFresh(credits = 253)
         read(chunkUrl("aaaa"))
-        chunks.expectOnPhone(mapOf("aaaa" to 237))
+        chunks.consented(emptySet(), mapOf("aaaa" to 237))
 
         assertEquals(AUDIO.toList(), read(chunkUrl("aaaa")).toList())
         assertEquals(1, server.requestCount)
@@ -346,7 +346,7 @@ class ChunkSourceTest {
             .walkBottomUp()
             .filter { it.isFile && !it.name.endsWith(".uid") }
             .forEach { it.delete() }
-        chunks.expectOnPhone(mapOf("aaaa" to 237))
+        chunks.consented(emptySet(), mapOf("aaaa" to 237))
 
         try {
             read(chunkUrl("aaaa"))
@@ -354,6 +354,31 @@ class ChunkSourceTest {
         } catch (_: ChunkSource.NotOnPhone) {
         }
         assertEquals(1, server.requestCount)
+    }
+
+    @Test
+    fun onlyChunksTheConsentCoveredMayBeGenerated() {
+        // Every other chunk is asked for as cached only: if the server lost its audio, it answers 404, not a charge.
+        library("aaaa", "bbbb")
+        chunks.consented(mayGenerate = setOf("aaaa"))
+        answerFresh(credits = 253)
+        answer(404)
+
+        read(chunkUrl("aaaa"))
+        try {
+            read(chunkUrl("bbbb"))
+        } catch (_: HttpDataSource.InvalidResponseCodeException) {
+        }
+
+        assertNull(server.takeRequest(5, TimeUnit.SECONDS)!!.headers["X-Readout-Cached-Only"])
+        assertEquals("1", server.takeRequest(5, TimeUnit.SECONDS)!!.headers["X-Readout-Cached-Only"])
+    }
+
+    @Test
+    fun aVoiceSampleIsNeverAskedForAsCachedOnly() {
+        answer(200)
+        read(server.url("/voices/preview.mp3").toString())
+        assertNull(server.takeRequest(5, TimeUnit.SECONDS)!!.headers["X-Readout-Cached-Only"])
     }
 
     @Test

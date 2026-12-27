@@ -143,6 +143,7 @@ fun LibraryScreen(
                                 if (needsConsent) confirming = id else model.playAll(doc, localChunks)
                             },
                             onPlayChunk = { chunk -> model.playChunk(doc, chunk) },
+                            onPause = model::togglePlayback,
                             onRemoveFromPhone = { chunk -> model.removeFromPhone(chunk.hash) },
                             onDelete = { deleting = id },
                         )
@@ -191,6 +192,8 @@ private fun DocumentCard(
     localChunks: Set<String>,
     onPlayAll: (needsConsent: Boolean) -> Unit,
     onPlayChunk: (Chunk) -> Unit,
+    /** Pauses what plays. A Pause button always pauses: playing the other queue (all vs one chunk) would restart. */
+    onPause: () -> Unit,
     onRemoveFromPhone: (Chunk) -> Unit,
     onDelete: () -> Unit,
 ) {
@@ -230,7 +233,9 @@ private fun DocumentCard(
             ) {
                 val docPlaying = playing && current?.documentId == doc.document.id
                 // Pausing is free; starting asks first when some chunks would be generated.
-                FilledTonalButton(onClick = { onPlayAll(!docPlaying && doc.consentForPlayAll(localChunks) != null) }) {
+                FilledTonalButton(
+                    onClick = { if (docPlaying) onPause() else onPlayAll(doc.consentForPlayAll(localChunks) != null) },
+                ) {
                     // Audio still loading: a spinner in the icon slot (the chunk rows may be hidden), still Pause.
                     if (docPlaying && loading) {
                         CircularProgressIndicator(
@@ -267,7 +272,7 @@ private fun DocumentCard(
                             playing = isCurrent && playing,
                             loading = isCurrent && loading,
                             local = local,
-                            onToggle = { onPlayChunk(chunk) },
+                            onToggle = { if (isCurrent && playing) onPause() else onPlayChunk(chunk) },
                             // Not for the chunk in the player: its audio may still be being read.
                             onRemoveFromPhone = if (local && !isCurrent) ({ onRemoveFromPhone(chunk) }) else null,
                         )

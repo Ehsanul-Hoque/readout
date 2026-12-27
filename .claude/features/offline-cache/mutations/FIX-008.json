@@ -22,49 +22,49 @@
     {
       "name": "one-chunk repost cost ignores the phone",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/data/Credits.kt",
-      "line": 52,
+      "line": 62,
       "old": "toGenerate(local).find { it.index == onlyChunk }",
       "new": "chunks.filter { it.status == ChunkStatus.NOT_FETCHED }.find { it.index == onlyChunk }"
     },
     {
       "name": "expectation never kept",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
-      "line": 61,
-      "old": "expected = chunks",
+      "line": 66,
+      "old": "this.skippedOnPhone = skippedOnPhone",
       "new": "Unit"
     },
     {
       "name": "every chunk expected",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
-      "line": 68,
-      "old": "val credits = expected[hash] ?: return false",
-      "new": "val credits = expected[hash] ?: 0"
+      "line": 75,
+      "old": "val credits = skippedOnPhone[hash] ?: return false",
+      "new": "val credits = skippedOnPhone[hash] ?: 0"
     },
     {
       "name": "local copy ignored",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
-      "line": 69,
+      "line": 76,
       "old": "if (local.holds(hash)) return false",
       "new": "if (false) return false"
     },
     {
       "name": "stale set trusted",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
-      "line": 69,
+      "line": 76,
       "old": "if (local.holds(hash)) return false",
       "new": "if (hash in local.complete.value) return false"
     },
     {
       "name": "refusal never thrown",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
-      "line": 183,
+      "line": 192,
       "old": "if (hash?.let(refuse) == true) throw ChunkSource.NotOnPhone()",
       "new": "Unit"
     },
     {
       "name": "refusal retried",
       "file": "android/app/src/main/java/dev/ehsanfahad/readout/playback/ChunkSource.kt",
-      "line": 148,
+      "line": 155,
       "old": "if (info.exception is NotOnPhone) return C.TIME_UNSET",
       "new": "Unit"
     },

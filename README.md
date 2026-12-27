@@ -64,6 +64,13 @@ flowchart LR
 - **A shared cache.** A chunk's cache key is a hash of its spoken text, the voice, the model, the
   voice settings and the text-preparation version; playback speed and the text around it are not
   part of it. Whoever plays a chunk first pays for it, and everyone after replays it free.
+- **Cached on the phone too.** Since v1.1.0 every chunk the phone downloads is kept there (Media3's
+  `SimpleCache`, up to 200 MB, the audio played longest ago dropped first), so a replay starts from
+  storage, works offline and outlives the server's copy. Each chunk says whether it is cached
+  locally, cached on the server or not fetched; Play all only asks about chunks that really need
+  generating, and refuses, without a request, any it skipped that has left the phone by its turn.
+  Every chunk request the consent didn't cover is sent as cached only (`X-Readout-Cached-Only`),
+  so the server answers 404 instead of generating it.
 - **An A/B test of text preparation.** Each install is given one of two variants, half and half:
   `rules` (Readout's own rules rewrite numbers, maths, links and email addresses, ElevenLabs'
   normalisation off) or `api` (those are left to ElevenLabs' normalisation). The metric to compare
@@ -85,6 +92,9 @@ server, real ElevenLabs):
 | Cached chunk | 1.0 s |
 | Cached chunk, server cold after 21 minutes idle | 7.9 s |
 
+**Replays from the phone** (v1.1.0 code, same Pixel, 2026-12-26): 0.24 s median over five replays
+(0.23 s with the app's network blocked), against 0.9 s median from the server's cache on v1.0.1.
+
 The cold case is Cloud Run starting a container; opening the app usually wakes the server before
 the first Play. More numbers, from two phones, are in the [Android README](android/README.md#measured-on-real-phones).
 
@@ -96,6 +106,10 @@ mapping file, so a crash from a published APK can be traced back to the source.
 
 - **Your key** stays encrypted on your phone and is sent only to the Readout server, which never
   saves or logs it.
+- **Played audio stays on your phone** in Readout's private storage, which other apps can't read; it
+  isn't encrypted beyond that. It leaves when the 200 MB limit pushes it out, when you choose Remove
+  from phone, when its document is deleted (unless another document shares the chunk), or when you
+  clear Readout's cache in Android's settings.
 - **Don't paste personal or sensitive information.** Text and generated audio stay on the server
   until 90 days after anyone last generates the same text or first plays its audio, and replay for
   anyone who submits it.
@@ -133,7 +147,6 @@ cycle, and mutation specs (each test was broken on purpose to prove it catches t
 
 ## What I'd do next
 
-- **Cache audio on the phone** (Media3's `SimpleCache`), so a replay starts without the network.
 - **Collect the A/B events.** The variants and the listen-through metric are designed, but the
   events only reach the phone's log. A small `POST /v1/events` endpoint counting listen-through per
   variant would close the loop; it needs durable storage, abuse limits and a privacy note.

@@ -80,11 +80,11 @@ class PlaybackService : MediaSessionService() {
         // The chunk last re-created after a 404, so a second 404 on it stops instead of looping.
         var reposted: ChunkRef? = null
 
-        // The server forgot this chunk (its spec expired): post the document again, which re-creates every chunk,
-        // and return the same queue to play again, or null (with the reason reported) to stop. Runs after the
-        // resume point taken at the error is saved. A 404 means the audio is gone too, so playing on would generate
-        // it: that only happens when it is free (costAfterRepost); otherwise playback stops with the cost, and the
-        // next play asks as usual.
+        // The server forgot this chunk (its spec expired), or refused a cached-only request because its audio is
+        // gone: post the document again, which re-creates every chunk and says which are cached, and return the
+        // same queue to play again, or null (with the reason reported) to stop. Runs after the resume point taken
+        // at the error is saved. Playing on would generate the lost audio: that only happens when it is free
+        // (costAfterRepost); otherwise playback stops with the cost, and the next play asks as usual.
         suspend fun queueAfterRepost(
             chunk: ChunkRef,
             single: Boolean,
@@ -102,8 +102,8 @@ class PlaybackService : MediaSessionService() {
                 container.chunks.report("Expired on the server. Play again to generate it (~$credits credits).")
                 return null
             }
-            // Going on for free skipped the re-posted chunks that are on the phone: guard them as Play all does.
-            container.chunks.expectOnPhone(if (single) emptyMap() else doc.notFetchedOnPhone(local))
+            // Going on for free: nothing may be generated, and re-posted chunks on the phone are guarded.
+            container.chunks.consented(emptySet(), if (single) emptyMap() else doc.notFetchedOnPhone(local))
             if (!single) return Queue.all(doc, BuildConfig.BASE_URL)
             val again = doc.chunks.find { it.index == chunk.index }
             if (again == null) container.chunks.report(ApiError.NotFound.message) // the new manifest is shorter

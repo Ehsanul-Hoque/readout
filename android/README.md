@@ -21,13 +21,22 @@ Retrofit with kotlinx.serialization, OkHttp. No DI framework: one `AppContainer`
   titled "Sample N" in the Library.
 - **Library:** each document with its chunks, what is left to play and what was spent, and the A/B
   text-preparation variant it was made with. Play all or one chunk; tap a chunk to see the text as
-  it is spoken (numbers, code and URLs rewritten for speech).
+  it is spoken (numbers, code and URLs rewritten for speech). Each chunk says where its audio is:
+  "Cached locally", "Cached in server" or "Not fetched".
+- **Cache on the phone (v1.1.0):** every chunk the player downloads stays on the phone, in the app's
+  cache folder (Media3's `SimpleCache`, 200 MB, least recently played dropped first), so replays
+  start from storage, work offline and survive the server forgetting the chunk. Long-press a
+  "Cached locally" chunk for "Remove from phone"; deleting a document frees its chunks unless another
+  document shares them; Android's "Clear cache" for Readout empties it. The labels are read from the
+  cache itself, never stored, so they follow eviction and clearing. Play all's consent skips chunks
+  on the phone and refuses, without a request, one that has left the phone by its turn.
 - **Playback:** a mini player with speed, the media notification (with a speed button that shows
   the current speed), Bluetooth controls, pause when headphones disconnect, and resume points saved
   on pause, on each chunk change and every 5 seconds.
 - **About:** a short page, from the info icon on Home, on the key, credits, the shared cache and
   its key, the sample documents, and the A/B variants, linking here for the details.
-- **Measurements:** time to first audio (from the tap to the first sound, fresh or cached) on Home
+- **Measurements:** time to first audio (from the tap to the first sound: fresh, from the server's
+  cache, or from the phone) on Home
   and in Logcat (`TTFA`), and chunks heard through and replayed (`Experiment`).
 
 ## Run it
@@ -94,6 +103,19 @@ The estimate counts one credit per character on purpose, as an upper bound; plan
 app's records matched the account's balance exactly (950 credits in all). On the Poco, playback ran
 to the end with the screen off under MIUI's default battery settings.
 
+### Replays from the phone
+
+The same 91-character chunk on the Pixel 7 Pro, against the hosted server:
+
+| | Time to first audio |
+|---|---|
+| v1.0.1, from the server's cache (five replays, 2026-12-24) | 805–903 ms, median 896 |
+| v1.1.0 code, from the phone (five replays, 2026-12-26) | 229–476 ms, median 241 |
+| v1.1.0 code, from the phone, app's network blocked | 234 ms |
+
+A Poco X3 replayed a chunk from the phone in 335 ms. An earlier test build that checked every cached
+file after each read measured 536–790 ms; the check now runs only when the Library shows.
+
 ### Size
 
 Release builds run R8 (code shrinking, optimisation and obfuscation) and drop unused resources. Measured
@@ -131,7 +153,9 @@ app/src/main/java/dev/ehsanfahad/readout/
     PlaybackService.kt     Media3 session service: the player, resume saving, speed, expired-chunk re-post,
                            and which controllers may do what
     PlayerConnection.kt    The UI's MediaController: play, pause, now playing, loading
-    ChunkSource.kt         Chunk downloads: the key, X-Readout-Cache and X-Readout-Credits, errors, no retries
+    ChunkSource.kt         Chunk downloads: the phone's cache first, the key, X-Readout-Cache and
+                           X-Readout-Credits, errors, no retries, the consent guard
+    LocalAudio.kt          The phone's chunk cache: one SimpleCache, which chunks are whole, removal
     Queue.kt               Media items for Play all, one chunk, or a voice sample; the resume rule
     Speeds.kt              The speed list and the next-speed rule
     FirstAudio.kt          The time-to-first-audio clock
@@ -168,5 +192,11 @@ Each tested change has a mutation spec in `.claude/features/android-app/mutation
   right. A possible fix needs the backend to tell the paying install about the charge later.
 - **The credit estimate is an upper bound**, one credit per character; the real charge depends on
   your plan.
+- **"Cached in server" can be out of date.** The server forgets audio 90 days after its last use and
+  the app doesn't ask; playing such a chunk takes the expired path (re-post, then play if free, else
+  stop with the cost).
+- **A chunk can be refused mid-play.** If Play all skipped a chunk as on the phone and it is cleared
+  or evicted before its turn, playback stops there with what generating it would cost, and the next
+  Play all asks for it.
 - **A fresh chunk has no seekbar** in the notification until it is cached: it streams while
   ElevenLabs generates it, so its length isn't known yet.

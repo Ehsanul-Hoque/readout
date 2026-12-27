@@ -84,3 +84,21 @@
 - **Emulator, fake backend**, scratch debug build with a 40 KB limit (not committed): three 16.7 KB chunks played in turn; the third evicted the first, whose row turned "Cached in server" at once.
 - Not checked: the notification's own buttons (same media session as the headphone buttons), and the expired path for a chunk not on the phone (unchanged code; can't be staged against the hosted server).
 - Device state now: Pixel, Poco and HONOR run 1.0.2 (prod key); the emulator runs the debug build with a fake key.
+
+## [2026-12-26 01:20] TASK-011: replay times from the phone, and the READMEs
+- Build: branch offline-cache/launch from main (11668db); a local release build of main as 1.0.3 (prod key, certificate matching the pin) installed over 1.0.2 on the Pixel 7 Pro, key and Library kept. No credits spent (TASK-001's chunk, already on the phone).
+- Time to first audio, the same 91-character chunk, from the phone: 476, 241, 234, 229, 256 ms (median 241 ms); with Readout's network blocked (per-app block, restored after): 234 ms. Baseline from the server's cache on v1.0.1 (TASK-001): median 896 ms. The 1.0.2 test build in TASK-010 measured 536-790 ms; the likely difference is FIX-004 (the per-read file sweep), not measured separately.
+- README.md: "Cached on the phone too" under How it works; the phone replay numbers under Measured; a privacy bullet for played audio on the phone; "Cache audio on the phone" removed from What I'd do next, and a "cached audio only" server request added there. android/README.md: the labels and the phone cache under What it does, the three-way time-to-first-audio, a "Replays from the phone" table, LocalAudio in the file map, two known limitations (a stale "Cached in server", a chunk refused mid-play).
+- Files modified: README.md, android/README.md, progress.md.
+
+## [2026-12-26 01:45] FIX-010: a Pause button always pauses (found by the maintainer)
+- The bug (in every release so far): the document's Pause while a single chunk played, or a chunk's Pause during Play all, called play with the other kind of queue; the player only toggles for the same queue, so it started again from the chunk's beginning.
+- Fix: in the Library, the document's button pauses when that document is playing, and a chunk's button pauses when that chunk is playing. Other taps are unchanged.
+- Pixel, local release build 1.0.4, sample 2 (all three chunks on the phone, no credits): both cross cases paused at the current position (6.3 s and 15.2 s) and stayed paused.
+- Plan change (maintainer, 2026-12-26): v1.1.0 includes this fix, so REVIEW-002 and the merge come before the tag; TASK-012 and TASK-013 moved to a new "release" cycle with REVIEW-003, for a small records PR after the release.
+- Files modified: ui/LibraryScreen.kt, kanban.json, progress.md.
+
+## [2026-12-26 02:20] Found by the maintainer: a chunk generated without consent (FIX-013, FIX-014)
+- Test: a ten-chunk document all on the phone; chunk 5 played alone; chunks 6-10 removed from the phone (so "Cached in server"); chunk 7's audio (not its spec) deleted from R2 by hand. Play all from chunk 5: chunk 7 was generated with the maintainer's key, **95 credits**, without a consent sheet.
+- Cause (in every release so far): the app only asks for a chunk; the server generates whenever a spec exists without audio. The R2 rules (specs 88 days, audio 90) keep that state from arising on its own, but a hand deletion or a failed audio write after ElevenLabs was paid would still charge without consent.
+- Decision (maintainer, 2026-12-26): a server-side guard in this release. The app marks every chunk request "cached only" unless the play's consent covered it; the server answers such a request 404 instead of generating; the app's existing 404 → re-post → cost path then stops playback with the cost. Backend first (FIX-013, deployed before the v1.1.0 tag), then the app (FIX-014). Older apps send no header and are unaffected.

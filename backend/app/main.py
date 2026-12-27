@@ -20,6 +20,7 @@ from app.chunks import (
     ChunkNotFound,
     ChunkService,
     KeyRequired,
+    NotCached,
     RangeNotSatisfiable,
     TooManyMisses,
 )
@@ -157,9 +158,16 @@ def create_app(
         chunk_hash: str,
         key: Annotated[str | None, Depends(caller_key)],
         range_header: Annotated[str | None, Header(alias="Range")] = None,
+        cached_only: Annotated[str | None, Header(alias="X-Readout-Cached-Only")] = None,
     ) -> StreamingResponse:
         try:
-            audio = await chunks.serve(chunk_hash, key, range_header)
+            audio = await chunks.serve(
+                chunk_hash, key, range_header, cached_only=cached_only == "1"
+            )
+        except NotCached as error:
+            raise HTTPException(
+                404, "Not cached: generating it needs the listener's consent."
+            ) from error
         except ChunkNotFound as error:
             raise HTTPException(404, "Unknown chunk: post the document again.") from error
         except KeyRequired as error:

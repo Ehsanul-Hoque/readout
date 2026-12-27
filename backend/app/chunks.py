@@ -25,6 +25,10 @@ class ChunkNotFound(Exception):
     """No spec under this hash: the app should post its document again."""
 
 
+class NotCached(ChunkNotFound):
+    """A cached-only request for audio that isn't stored: generating it needs consent."""
+
+
 class KeyRequired(Exception):
     """The audio isn't cached, and generating it needs the caller's ElevenLabs key."""
 
@@ -144,9 +148,12 @@ class ChunkService:
         self._upstream_slots = asyncio.Semaphore(MAX_UPSTREAM)
         self._tasks: set[asyncio.Task[None]] = set()  # held so running tasks aren't collected
 
-    async def serve(self, key: str, api_key: str | None, range_header: str | None) -> ChunkAudio:
+    async def serve(
+        self, key: str, api_key: str | None, range_header: str | None, cached_only: bool = False
+    ) -> ChunkAudio:
         """The audio for one chunk hash. A hit needs no key and honours Range; a miss doesn't.
 
+        With `cached_only`, a miss that would start a generation raises NotCached instead.
         Raises ChunkNotFound, KeyRequired, RangeNotSatisfiable or TooManyMisses, or an
         ElevenLabsError when a miss fails before its first byte. A failure after that ends the
         body stream instead.
@@ -168,6 +175,10 @@ class ChunkService:
         spec = await self.store.get_spec(key)
         if spec is None:
             raise ChunkNotFound(key)
+        # The app marks chunks its listener didn't agree to pay for: never generate those. Joining
+        # is free, including a generation that began during the store reads (joined just below).
+        if cached_only and key not in self._in_flight:
+            raise NotCached(key)
         if api_key is None:
             raise KeyRequired(key)
         # Checked again after the awaits above, with no await before _start, so two requests for
