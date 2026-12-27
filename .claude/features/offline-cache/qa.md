@@ -43,9 +43,14 @@ Since `v1.1.0` (versionCode 10100) the app keeps every chunk it downloads on the
 15. **Audio gone, text kept.** Play a document's chunks; remove chunk 2 from the phone; delete only `.audio-cache/audio/<chunk 2 hash>.mp3` from the backend's store. Play all. *Expected:* the backend log shows `GET …/<hash>.mp3` → 404 and no `first byte` for that hash (nothing generated); the app re-posts the document and stops with "Expired on the server. Play again to generate it (~N credits)."; chunk 2 reads "Not fetched". The next Play all asks for that one chunk, and after accepting it generates.
 16. **The header on the wire.** `curl -i -H "X-Readout-Cached-Only: 1" <server>/v1/chunks/<hash>.mp3` for a posted, never-played chunk. *Expected:* `404 {"detail":"Not cached: generating it needs the listener's consent."}`; for a cached chunk, the audio (Range works too).
 
+### Privacy copy
+
+17. **What the app says about kept audio.** Open About → "Cache on this phone", and the README's Privacy section. *Expected:* both say that played audio stays in Readout's private storage, isn't encrypted beyond that, and leaves when evicted (200 MB), removed from the phone, its document is deleted (unless another document shares the chunk) or the cache is cleared in Android's settings.
+
 ## Edge cases
 
 - **Part-way chunk** (local backend behind a slow proxy): a pause doesn't stop the download, and a cached chunk arrives in under a second, so slow the responses first (a small proxy that sends the body in pieces with pauses, with `adb reverse` pointed at it). Skip to the next chunk a second into one, then play it again. *Expected:* it finishes with a Range request for the rest, credits unchanged, and only then reads "Cached locally".
+- **A download that fails part-way** leaves no bytes on the phone, so the next play starts from scratch rather than joining two recordings. This is hard to stage by hand; it is covered by `ChunkSourceTest` (`aChunkWhoseDownloadFailsLeavesNothingOnThePhone`).
 - **Chunk gone between consent and its turn** (case 13's setup, after the stop): a chunk Play all skipped as on the phone that is cleared or evicted before its turn is refused without a request: playback stops with "No longer on this phone. Play again to generate it (~N credits)."
 - **Eviction:** with a build whose limit is tiny (change `LOCAL_AUDIO_BYTES` locally, don't commit), playing a third chunk drops the one played longest ago, and its row turns "Cached in server" at once.
 - **Large font:** About's "Cache on this phone" section and the chunk labels at font scale 1.5.
