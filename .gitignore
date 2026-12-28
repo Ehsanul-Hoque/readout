@@ -41,3 +41,6 @@ skills-lock.json
 .claude/skills/update-skills-from-changelog
 .claude/skills/voice-changer
 .claude/skills/voice-isolator
+
+# Generic Claude Code kit for other projects (kept local)
+.claude-base/
